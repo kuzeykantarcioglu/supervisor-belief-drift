@@ -19,6 +19,8 @@
 \theoremstyle{definition}
 \newtheorem{assumption}{Assumption}
 \newcommand{\thetastar}{\theta^{*}}
+\setlength{\emergencystretch}{2.5em}
+\def\UrlBreaks{\do\/\do\_\do\-\do\.}
 
 \title{Learning from Human Interventions under Changing Supervisor Beliefs:\\ In a Controlled Simulation, Intervention-Cost Errors Outweigh Belief Drift}
 
@@ -208,7 +210,7 @@ Three readings limit the claim. (i) \emph{Size, not kind.} The ignored belief dr
 
 \section*{Reproducibility}
 \label{sec:repro}
-Every result number, table and figure is generated from saved outputs by committed scripts in \texttt{experiments/}: \texttt{run\_sweep.py} (simulation and fits), \texttt{analyze.py}, \texttt{figures.py}, \texttt{mechanism\_diagnostics.py}, and \texttt{paper\_numbers.py}, which writes the \LaTeX{} macros used in the text. The environment is pinned in \texttt{requirements-lock.txt}. With 10 worker processes on a laptop CPU, wall-clock times were 753\,s (main sweep), 218\,s (mismatch) and about 4.5\,h (profiles). \texttt{configs/FROZEN.json} pins the configurations and code. A post-freeze audit (\texttt{docs/AUDIT.md}) reproduced H1, H3, the data and the fits bit-identically. Reporting revisions R1--R2 (\texttt{configs/REPORTING\_REVISION\_R*.json}) changed reporting code only and reran nothing, and a verifier confirms that every frozen number is unchanged. No external code was adapted.
+Every result number, table and figure is generated from saved outputs by committed scripts in \path{experiments/}: \path{run_sweep.py} (simulation and fits), \path{analyze.py}, \path{figures.py}, \path{mechanism_diagnostics.py}, and \path{paper_numbers.py}, which writes the \LaTeX{} macros used in the text. The environment is pinned in \path{requirements-lock.txt}. With 10 worker processes on a laptop CPU, wall-clock times were 753\,s (main sweep), 218\,s (mismatch) and about 4.5\,h (profiles). \path{configs/FROZEN.json} pins the configurations and code. A post-freeze audit (\path{docs/AUDIT.md}) reproduced H1, H3, the data and the fits bit-identically. Reporting revisions R1--R2 (\path{configs/REPORTING_REVISION_R*.json}) changed reporting code only and reran nothing, and a verifier confirms that every frozen number is unchanged. No external code was adapted.
 
 {\small
 \bibliographystyle{plainnat}
