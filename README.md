@@ -10,9 +10,15 @@ A decline in interventions may reflect improved robot competence, increased supe
 - H3: Is the dynamic model practically equivalent to the stationary model when beliefs are constant?
 
 ## Status
-The simulator, the four estimators, the evaluation pipeline and a theory draft are implemented and
-tested on **pilot seeds only**. The prespecified zero-drift go/no-go check passed on pilot seeds. The
-main experiments (H1-H3) have **not** been run, so no hypothesis results are claimed. The theory in
+The configs and code were frozen on 2026-11-29 (`configs/FROZEN.json`). The main experiments ran
+on seeds 0-19 and their results are in `results/main/` and `results/mismatch/`, with the analysis in
+`results/main/analysis/report.md`. An independent audit is in `docs/AUDIT.md`. In summary:
+- H1 (confirmatory) passes, with a small effect: 0.006 nats per decision and 0.75° of reward angle.
+- H3 (confirmatory) passes, but the prespecified margins barely discriminate.
+- H2 (probes) is null on every estimation endpoint.
+- β/c misspecification is the dominant failure mode.
+
+`paper/OUTLINE.md` organises the manuscript around these findings. The theory in
 `docs/IDENTIFIABILITY.md` is an AI-drafted, adversarially reviewed draft that the researcher has not
 yet verified. The core study uses synthetic supervision, not physical-robot or human-subject data.
 See `PROGRESS.md` for the current state and `docs/DESIGN.md` for the design.

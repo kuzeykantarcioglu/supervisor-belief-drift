@@ -1,8 +1,8 @@
 # Progress log
 
 The branch is `phase1-foundation`. Nothing has been pushed. Every number in this log comes from code
-that was actually run, with the command recorded. All data so far use **pilot seeds 1000-1009**. No
-main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main seeds by default.
+that was actually run, with the command recorded. Pilot data use seeds 1000-1009. Main-seed (0-19)
+data were generated only after the freeze (M3), through `run_sweep.py --main`.
 
 ## Milestone checklist
 - [x] **M0 Audit and design.** `docs/DESIGN.md`, plus the shared interfaces `config.py`, `rng.py`,
@@ -20,7 +20,10 @@ main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main 
   Rothenberg (1971) citation (Econometrica 39(3):577-591, doi:10.2307/1913267) is checked:
   bibliographic details against Crossref, the Econometric Society and RePEc; the statement of
   Theorem 1 against the abstract and a secondary summary only, not the full text. The researcher's own verification is pending.
-- [ ] **M5 Results.** Figures, tables, failure analysis and manuscript.
+- [~] **M5 Results.** Main, mismatch and profile runs are done on the frozen code. Results commit
+  `60a1577`. The analysis, figures and independent audit (`docs/AUDIT.md`) are done, and the
+  manuscript outline is in `paper/OUTLINE.md`. Still to do: manuscript prose, plus the open items
+  in AUDIT.md, which need the researcher's decision.
 
 ## Reproduce
 ```
@@ -44,6 +47,30 @@ Environment: Python 3.13.11, NumPy 2.5.5, SciPy 1.18.1 on an Apple M3 Pro (macOS
 arrays are written to `results/raw/`, which is gitignored and regenerable.
 
 ## Log
+
+### 2026-11-29 — M5: main runs, analysis, audit
+- **Runs.** `run_sweep.py configs/sweep_main.json --main --workers 10` took 753 s. The mismatch
+  sweep took 218 s. The profile stage took 11,289 s by the manifest timer and 4 h 33 min by wall
+  clock; the timer excludes about 85 min when macOS slept on battery, after which `caffeinate` was
+  held for the rest of the run. Exit code 0. The code was clean at 89496dc. The log is in
+  `results/main/run_log_2026-11-29.txt`.
+- **Analysis.** `analyze.py` (7 s) and `figures.py` (5 s) ran on the main and mismatch sweeps, with
+  outputs in `results/main/analysis` and `results/main/figures`.
+  - H1, primary cell: A − C NLL is 0.0063 [0.0034, 0.0095] and C − A cosine is 4.7e-4
+    [1.8e-4, 7.8e-4]. **PASS** (percentile, BCa and t agree). d_z is 0.88 and 0.66, and the angle
+    gain is 0.75°.
+  - H3: **PASS** under the IUT, but the margins are non-discriminative: the same test passes in
+    33 of 52 cells, including the H1 cell.
+  - H2: null on every estimation endpoint. The raw-NLL interval in the H1 cell is an artifact of
+    held-out labels that differ between arms (AUDIT F1).
+  - Mismatch: when c is wrong, C collapses to A. At c×2, A, C and D reach cosine ≈ −0.5. B stays at
+    cosine ≥ 0.97.
+- **Audit.** Five auditors plus five adversarial verifiers reviewed the results (`docs/AUDIT.md`).
+  - Nothing critical was found. H1, H3, provenance, bit-level determinism and leakage were all
+    reproduced independently.
+  - The confirmed reporting issues are resolved in the documentation and the outline only. Frozen
+    code and report.md are unchanged.
+  - DESIGN §1, §3, §6.6 and §9 were corrected or extended.
 
 ### 2026-11-28 — M0
 - I extracted the submitted plan from `private/` for reference only (macOS Vision OCR). The extract

@@ -91,8 +91,11 @@ results, and are recorded so they can be checked against the final code:
   error through its intercepts. Mismatch-grid rankings therefore reflect each model's intercept-like
   slack and are reported with flags (§6.3).
 - *Optimistic and pessimistic b0 converge.* Under common random numbers and outcome feedback (rescued
-  episodes raise belief), the two conditions converge within about 20-40 episodes. They are not
-  independent replications, and the fraction of identical episodes is reported.
+  episodes raise belief), the two conditions converge. They are not independent replications, and
+  the fraction of identical episodes is reported. Main-run measurement (post-freeze audit,
+  docs/AUDIT.md SIM-2): at α = 0.05 the belief paths are within 0.05 after about 27 episodes
+  (max 44), but trajectories keep differing until episode 72 on average (max 134); at α = 0.3 the
+  beliefs are within 0.05 by about episode 5 (max 8) and trajectories differ until episode 7 (max 17).
 - *Percentile bootstrap at n = 20 undercovers.* Monte Carlo coverage of nominal 95% was 0.93 (normal)
   and 0.86 (skewed). The literal percentile interval is kept as primary. BCa and t intervals are
   sensitivity checks, and disagreements are flagged as fragile **[R]**.
@@ -177,8 +180,11 @@ rates and Fisher conditioning. No fit on drifting data informed any choice.
 - **Intervention mechanics** **[R]**. This is a single-step override: the executed action is
   argmax_a Q_θ\*(s,a), with ties going to the lowest index. The robot resumes control at the next step.
 - **Outcome** **[R]**. o_e = 1 iff the goal is reached within T with no obstacle contact, interventions
-  included. This is what the supervisor sees. Robot-only success is not defined counterfactually.
-  The trace logs reach and contact.
+  included. This is what the supervisor sees. The trace logs reach and contact. Robot-only
+  (autonomous) success is defined counterfactually for evaluation only (§0 condition 3): the same
+  episode re-run without a supervisor (`simulate.autonomous_outcomes`, `Trace.ep_autonomous_*`).
+  It never enters the belief update or the fits. (This sentence corrects stale text that said
+  autonomous success was undefined; post-freeze audit SIM-3.)
 - **Budget.** At most B interventions per episode. Once the cap is reached, the remaining steps are
   `eligible = False` with I = 0. They are forced non-choices, excluded from the likelihood and the
   metrics, and counted. Levels are unlimited (primary), 6 and 3 **[R]**.
@@ -422,8 +428,9 @@ mismatch cells on the same saved datasets. Both are marked unfrozen until M3.
     `analysis.json` (`H2_profiles.limitations`) and `report.md`.
 - **Matched-prefix intervention rates by probe round (exploratory).** These count only steps whose
   states are identical in all three probe rounds. On the pilot data this measure is nearly
-  uninformative: about 21 common decisions per round, and the probe states and supervisor uniforms
-  are shared across rounds.
+  uninformative: about 21 common decisions per round. The probe states are shared across rounds;
+  the supervisor uniforms are keyed by episode (§3) and hence shared across cells and conditions of
+  a seed, not across rounds. (Corrected after the post-freeze audit, F12.)
 - **Directional bias (exploratory).** The gap is g = ψ(a\*) − μ_b at the true belief, compared between
   rounds {0,1,2} and {7,8,9}. θ̂_A − θ\* is projected on the tangent component of the mean-gap shift.
 - **Bootstrap.** Each comparison family shares one fixed resample stream, keyed by the family name.
@@ -496,3 +503,7 @@ The live checklist is in `PROGRESS.md`.
 | 2026-11-29 | Researcher approved decision 9 (§6.6 grids, H2 cells, sensitivity scope, margin-calibration cells, directional bias) with profile conditions 10-12 (§0) | Sign-off | Before any main-seed data |
 | 2026-11-29 | Profile θ optimisation: single warm start replaced by multi-start continuation (warm start + 6-direction Fibonacci seeding + neighbour continuation); the nuisance check became an independent 11-direction final check | Implementation fix for condition 11 (grid, cells and thresholds unchanged) | On the pilot smoke profiles the single warm start missed θ optima: up to 0.06 nats at contour or minimum points, the grid minimum beaten in 3 of 42, one joint-95% membership change, and up to 498 nats at far points. Fixed before the freeze; no main-seed data existed |
 | 2026-11-29 | Observation: about 5% of interventions execute WAIT, which is argmax Q\* in 1.4% of decisions under the H = 5 fixed-continuation Q, so a takeover can mean "pause" | Limitation (no change) | Found while drawing pilot illustrations, before the freeze. The likelihood is unaffected; to discuss in the paper |
+| 2026-11-29 | M3 freeze: `configs/FROZEN.json` (commit 89496dc; code 94b0462; sweep hashes 7e66aeb4…, 07a458d9…). Freeze status lives in FROZEN.json; the per-config `"frozen": false` flag is stale and deliberately not edited (it is excluded from the sweep hash and the guard honours FROZEN.json) | Freeze | No main-seed data before the freeze (audit PROV checks) |
+| 2026-11-29 | Main, mismatch and profile stages run on a clean tree at 89496dc; results committed in 60a1577; no deviation from the frozen plan. Profile stage: 11,289 s by the manifest timer, 16,373 s wall clock (macOS sleep on battery is excluded by the monotonic timer) | Run record | |
+| 2026-11-29 | Main-run WAIT share: 7.5% of executed takeover actions in the H1 cell (pilot estimate above: about 5%). Takeovers are argmax-Q\* overrides, not WAIT-only | Measurement update (no change) | Audit SIM-4 |
+| 2026-11-29 | Independent post-freeze audit (5 auditors + 5 adversarial verifiers): no critical finding; confirmed reporting issues recorded in `docs/AUDIT.md`. Resolved in documentation and the paper only; frozen code (incl. analysis.py and figures.py, which are in the freeze hash) and report.md are NOT changed | Post-freeze review | Any code-side reporting fix would need a re-freeze on the researcher's instruction |
