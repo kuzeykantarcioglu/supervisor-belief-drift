@@ -87,3 +87,28 @@ The verifiers' consensus is that **neither is required**. The weaknesses that ma
 - **Diverse θ\*.** This tests reading (ii), geometry, but it confounds direction with the supervision regime: with c fixed, the intervention rate rises to about 30%. The mechanism is predicted to recur, because Δ exceeds 2c in under 2% of decisions for every direction checked, so only the size of the effect would change. If run at all, use a small, labelled, post-freeze extension: three directions with similar regimes, on the H1 cell, comparing matched with c×{0.5, 2}.
 - **Joint cost estimation.** B already acts as a free-intercept estimator. Theory predicts (b0, c) confounding at small α. A C+c variant would change at most one sentence of the conclusion.
 - **Cheapest informative option, if any.** A finer cost dose-response (c ratios 0.8–1.25) on the existing data: one config file, no new data, about a minute of CPU. It would test "size versus kind" directly. Not run (scope locked); this is the researcher's decision.
+
+## Final check of the revised manuscript (2026-11-29)
+
+Three further independent read-only checkers reviewed the revised manuscript.
+
+**Audit fixes and regressions.**
+- All 55 findings of minor severity or above were addressed, or left as justified author actions.
+- One pre-existing mathematical slip was found and fixed. Theorem 2(d) needs both reference policies on action 0, not merely h = 0.
+- Other fixes made:
+  - the sweep size is now "26 configurations × 2 arms";
+  - a broken cross-reference is repaired;
+  - B's robustness is now split into the β-correct and β-wrong rows;
+  - the toy-design reversals are stated;
+  - the small-α confounding claim is restricted to what is proved;
+  - the R2 diagnostics are labelled post hoc;
+  - the deviation-log scope is corrected;
+  - bound statements are now rounded conservatively.
+
+**Numbers.** Every number was recomputed independently. None is wrong in substance, and none is mislabelled.
+
+**Citations.**
+- All five added references were verified, and the lecture mapping was confirmed against the course page.
+- The Reddy et al. sentence was corrected, "non-monotone" was replaced with "opposite direction in some conditions", and White (1982) was added for misspecification.
+
+**Layout.** The Reproducibility statement was moved after the references. The main text now ends at about 70% of page 8.

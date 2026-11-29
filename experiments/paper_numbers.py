@@ -38,6 +38,24 @@ def g(x: float, sig: int = 2) -> str:
     return f"{m:.{sig - 1}f}\\times 10^{{{e}}}"
 
 
+def gu(x: float, sig: int = 2) -> str:
+    """Round UP at ``sig`` significant figures (for 'at most' / 'within' bounds)."""
+    if x == 0:
+        return "0"
+    e = math.floor(math.log10(abs(x)))
+    q = 10 ** (e - sig + 1)
+    return g(math.ceil(x / q - 1e-9) * q, sig)
+
+
+def gd(x: float, sig: int = 2) -> str:
+    """Round DOWN at ``sig`` significant figures (for 'at least' bounds)."""
+    if x == 0:
+        return "0"
+    e = math.floor(math.log10(abs(x)))
+    q = 10 ** (e - sig + 1)
+    return g(math.floor(x / q + 1e-9) * q, sig)
+
+
 def ci(v: dict, sig: int = 2, lo: str = "pct_lo", hi: str = "pct_hi") -> str:
     return f"{g(v['mean'], sig)}\\;[{g(v[lo], sig)},\\,{g(v[hi], sig)}]"
 
@@ -80,8 +98,8 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
              HthreeDiscCbetter=str(d["n_pass_with_C_better_nll95"]),
              HthreeDiscCbetterAny=str(d["n_pass_with_C_better_nll_or_cos95"]),
              HthreeDiscFailCos=str(d["n_fail_cos"]), HthreeMaxSeedDcos=g(d["max_abs_seed_dcos_all_cells"]),
-             HthreeNllUsed=g(100 * d["h3_cells_max_nll_margin_used"]),
-             HthreeCosUsed=g(100 * d["h3_cells_max_cos_margin_used"], 1),
+             HthreeNllUsed=gu(100 * d["h3_cells_max_nll_margin_used"]),
+             HthreeCosUsed=gu(100 * d["h3_cells_max_cos_margin_used"], 1),
              HthreeHonePasses="yes" if d["h1_primary_passes_tost"] else "no")
     if rows is not None:   # alpha_hat = 0 fits of C in the H3 cells (from the verified rows.json)
         for tag, c in (("A", H3A), ("B", H3B)):
@@ -131,13 +149,15 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     mm = s["mismatch"]["result"]
     grid = [x for x in mm["grid"] if x["cell"] == H1]
     G = {(x["beta_ratio"], x["c_ratio"], x["estimator"]): x for x in grid}
-    M.update(MmMatchedA=g(G[(1.0, 1.0, "A")]["angle_mean"], 2), MmMatchedC=g(G[(1.0, 1.0, "C")]["angle_mean"], 2),
+    M.update(MmMatchedA=gu(max(G[(1.0, 1.0, e)]["angle_mean"] for e in "ABCD"), 2), MmMatchedC=g(G[(1.0, 1.0, "C")]["angle_mean"], 2),
              MmCtwoA=g(G[(1.0, 2.0, "A")]["angle_mean"], 3), MmCtwoC=g(G[(1.0, 2.0, "C")]["angle_mean"], 3),
              MmCtwoD=g(G[(1.0, 2.0, "D")]["angle_mean"], 3), MmCtwoCosC=g(G[(1.0, 2.0, "C")]["cos_mean"], 2),
              MmChalfA=g(G[(1.0, 0.5, "A")]["angle_mean"], 2), MmChalfC=g(G[(1.0, 0.5, "C")]["angle_mean"], 2),
              MmBtwoA=g(G[(2.0, 1.0, "A")]["angle_mean"], 2), MmBtwoC=g(G[(2.0, 1.0, "C")]["angle_mean"], 2),
              MmBhalfC=g(G[(0.5, 1.0, "C")]["angle_mean"], 2),
-             MmBmaxAngle=g(max(G[(b, c, "B")]["angle_mean"] for b in (0.5, 1.0, 2.0) for c in (0.5, 1.0, 2.0)), 2),
+             MmBmaxAngle=g(max(G[(b, c, "B")]["angle_mean"] for b in (0.5, 1.0, 2.0) for c in (0.5, 1.0, 2.0)), 3),
+             MmBcOnly=gu(max(G[(1.0, c, "B")]["angle_mean"] for c in (0.5, 2.0)), 2),
+             MmNestLo=g(G[(0.5, 1.0, "C")]["angle_mean"], 3), MmNestHi=g(G[(2.0, 1.0, "C")]["angle_mean"], 3),
              MmBminCos=g(min(G[(b, c, "B")]["cos_min"] for b in (0.5, 1.0, 2.0) for c in (0.5, 1.0, 2.0)), 3),
              MmCtwoNeg=str(G[(1.0, 2.0, "C")]["n_cos_negative"]),
              MmChalfD=g(G[(1.0, 0.5, "D")]["angle_mean"], 2),
@@ -186,9 +206,11 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     if MM:
         R0 = "recency-a0-b00.2-Binf-P0"
         bb = [x for x in mism if x["cell"].startswith("betabern") and x["c_ratio"] != 1.0]
-        M.update(MmAmatchedMax=g(mext(H1, 1.0, 1.0, "A", "angle_deg", max), 2),
-                 MmActwoMin=g(mext(H1, 1.0, 2.0, "A", "angle_deg", min), 3),
-                 MmBseedMaxHone=g(max(mext(H1, b_, c_, "B", "angle_deg", max) for b_, c_ in order), 2),
+        M.update(MmAmatchedMax=gu(max(mext(H1, 1.0, 1.0, e, "angle_deg", max) for e in "ABCD"), 2),
+                 MmActwoMin=gd(mext(H1, 1.0, 2.0, "A", "angle_deg", min), 3),
+                 MmBseedMaxHone=gu(max(mext(H1, b_, c_, "B", "angle_deg", max) for b_, c_ in order), 2),
+                 MmBcOnlySeed=gu(max(mext(H1, 1.0, c_, "B", "angle_deg", max) for c_ in (0.5, 2.0)), 2),
+                 MmChalfMinAll=gd(min(mext(H1, 1.0, 0.5, e, "angle_deg", min) for e in "ACD"), 3),
                  MmBmeanMaxRec=g(max(mmean(R0, b_, c_, "B", "angle_deg") for b_, c_ in order), 2),
                  MmBseedMaxRec=g(max(mext(R0, b_, c_, "B", "angle_deg", max) for b_, c_ in order), 2),
                  MmRankActwo=g(mmean(H1, 1.0, 2.0, "A", "ranking_accuracy"), 2),
@@ -207,13 +229,13 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     if mech:
         mc = mech["cells"][H1]
         M.update(MechDrift=g(mc["drift_logit_mean"]), MechDriftP=g(mc["drift_logit_p95_mean"]),
-                 MechAbove=g(100 * mc["frac_delta_above_2c_any_belief"]), MechRate=g(100 * mc["train_intervention_rate"]))
+                 MechAbove=gu(100 * mc["frac_delta_above_2c_any_belief"]), MechRate=g(100 * mc["train_intervention_rate"]))
     # ---------------- secondary / exploratory
     sm = {(x["cell"], x["estimator"]): x for x in s["secondary_metrics"]["result"]}
-    M.update(RegretMax=g(max(sm[(H1, e)]["regret_mean"] for e in "ABCD"), 2),
-             RankAccMin=g(min(sm[(H1, e)]["ranking_accuracy_mean"] for e in "ABCD"), 3))
+    M.update(RegretMax=gu(max(sm[(H1, e)]["regret_mean"] for e in "ABCD"), 2),
+             RankAccMin=gd(min(sm[(H1, e)]["ranking_accuracy_mean"] for e in "ABCD"), 3))
     bud = s["budget"]["result"]
-    M["BudgetEligMin"] = g(100 * min(x["eligible_frac_mean"] for x in bud if x["budget"] != -1 and x["budget"] is not None))
+    M["BudgetEligMin"] = gd(100 * min(x["eligible_frac_mean"] for x in bud if x["budget"] != -1 and x["budget"] is not None))
     cva = {x["cell"]: x for x in s["C_vs_A_all_cells"]["result"]}
     nonrec = [c for c in cva if not c.startswith("recency")]
     drift = [c for c in cva if c.startswith("recency") and not c.startswith("recency-a0-")]
@@ -248,7 +270,7 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     M.update(CvbNll=f"{g(cvb['nll_mean'])}\\;[{g(cvb['nll_lo'])},\\,{g(cvb['nll_hi'])}]",
              CvbAng=f"{g(cvb['angle_deg_mean'])}\\;[{g(cvb['angle_deg_lo'])},\\,{g(cvb['angle_deg_hi'])}]")
     rec = [c for c in cva if c.startswith("recency") and not c.startswith("recency-a0-")]
-    M["CvaDriftAngMax"] = g(max(cva[c]["angle_deg_mean"] for c in rec), 2)
+    M["CvaDriftAngMax"] = gu(max(cva[c]["angle_deg_mean"] for c in rec), 2)
     budc = [c for c in rec if "-Binf-" not in c]
     M.update(CvaBudN=str(len(budc)), CvaBudNllPos=str(sum(cva[c]["nll_lo"] > 0 for c in budc)))
     fat = cvd["threshold_fatigue-s2-m00.5-Binf-P0"]
@@ -260,8 +282,9 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
              DirAneg=str(20 - int(d1["proj_tangent_A_n_pos"])),
              DirAzero=f"{g(d0['proj_tangent_A_mean'])}\\;[{g(d0['proj_tangent_A_lo'])},\\,{g(d0['proj_tangent_A_hi'])}]")
     sens = s["sensitivity"]["result"]
-    M.update(SensTau=g(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_tau")), 2),
-             SensSigma=g(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_sigma")), 2))
+    M.update(SensTau=gu(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_tau")), 2),
+             SensSigma=gu(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_sigma")), 2),
+             SensCells=str(len({x["cell"] for x in sens})))
     M["HthreeANllMean"] = g(h3["intervals"][f"{H3A}/nll"]["mean"])
     import math as _m
     ts = [2.0, 2.0, 1.0]
@@ -270,7 +293,9 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     M.update(EqCos=g(eq, 3), EqAng=g(_m.degrees(_m.acos(eq)), 3))
     if gonogo:
         cs = gonogo["cells"].values()
-        M.update(GoCosMin=g(min(x["mean_cosine"] for x in cs), 4), GoNullMax=g(max(x["perm_null"]["mean_cosine"] for x in cs), 2))
+        M.update(GoCosLo=gd(min(x["mean_cosine"] for x in cs), 4), GoCosHi=g(max(x["mean_cosine"] for x in cs), 4),
+                 GoNullLo=gd(min(x["perm_null"]["mean_cosine"] for x in cs), 2),
+                 GoNullHi=gu(max(x["perm_null"]["mean_cosine"] for x in cs), 2))
 
     def sc(v: dict, f: float, sig: int = 2) -> str:
         return f"{g(v['mean'] * f, sig)}\\;[{g(v['pct_lo'] * f, sig)},\\,{g(v['pct_hi'] * f, sig)}]"

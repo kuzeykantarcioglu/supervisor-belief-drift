@@ -64,7 +64,7 @@ cd paper && tectonic main.tex     # any LaTeX engine; put the official neurips_2
 ```
 - Analysis and figures take seconds. They re-verify every input's sha256, and they refuse to
   overwrite the historical `results/main/analysis` and `results/main/figures`.
-- Every number in the manuscript is a macro in `paper/generated/numbers.tex` produced by
+- Every result number in the manuscript (apart from design constants cited to docs/) is a macro in `paper/generated/numbers.tex` produced by
   `paper_numbers.py`. Every figure is produced by `figures.py`. The appendix simulator illustration
   is produced by `experiments/visualize_simulator.py` (pilot seed).
 - Two outputs need the gitignored `results/raw/` directory, which the main runs regenerate:
