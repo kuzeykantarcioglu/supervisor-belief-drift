@@ -19,3 +19,4 @@ submission*.pdf
 *.synctex.gz
 results/raw/
 *.egg-info/
+paper/main.pdf
