@@ -1,0 +1,22 @@
+Sun Nov 29 03:13:18 PST 2026
+sweep 'main' -> results/main  hash 7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb  seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  52 cells, 1040 datasets, 1360 fit jobs ({'matched': 1040, 'sens_sigma_gamma_0.3': 80, 'sens_sigma_gamma_3': 80, 'sens_tau_0.01': 80, 'sens_tau_0.05': 80})
+  data phase: 351.3 s  {'simulated': 1040}
+  fit phase: 399.6 s  ran 1360, skipped 0  (worker-seconds 3976)
+  wrote /Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/rows.csv (4640 rows), datasets.json, manifest.json; total 753.4 s
+.venv/bin/python experiments/run_sweep.py configs/sweep_main.json --main  10  6904.06s user 208.70s system 942% cpu 12:34.46 total
+Sun Nov 29 03:25:53 PST 2026
+sweep 'mismatch' -> results/mismatch  hash 07a458d9ccc57f46e1220d4c3d807d250266ecf62444b3488624339465f07313  seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  3 cells, 60 datasets, 540 fit jobs ({'mismatch_b0.5_c0.5': 60, 'mismatch_b0.5_c1': 60, 'mismatch_b0.5_c2': 60, 'mismatch_b1_c0.5': 60, 'mismatch_b1_c1': 60, 'mismatch_b1_c2': 60, 'mismatch_b2_c0.5': 60, 'mismatch_b2_c1': 60, 'mismatch_b2_c2': 60})
+  data phase: 0.9 s  {'loaded': 60}
+  fit phase: 216.5 s  ran 540, skipped 0  (worker-seconds 2145)
+  wrote /Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/mismatch/rows.csv (2160 rows), datasets.json, manifest.json; total 218.2 s
+.venv/bin/python experiments/run_sweep.py configs/sweep_mismatch.json --main   1990.49s user 88.15s system 948% cpu 3:39.10 total
+Sun Nov 29 03:29:32 PST 2026
+sweep 'main' profiles -> results/main/profiles  hash 7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb
+  280 profile jobs: 14 cells x 20 seeds, grid 41 b0 x 66 alpha
+  profile phase: 11288.7 s  ran 280, skipped 0  (worker-seconds 110930)
+  wrote /Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/profiles/profiles.json (280 records), manifest.json
+.venv/bin/python experiments/run_sweep.py configs/sweep_main.json --main    1  107995.04s user 1749.67s system 670% cpu 4:32:53.09 total
+exit 0
+Sun Nov 29 08:02:25 PST 2026

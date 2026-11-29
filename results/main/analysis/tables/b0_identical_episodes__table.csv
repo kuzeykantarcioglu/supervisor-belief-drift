@@ -1,0 +1,20 @@
+# category: exploratory; final
+alpha,budget,probes,cells,n,identical_frac_mean,identical_frac_min,identical_frac_max,first_differing_episode_mean
+0.0,-1,False,"[""recency-a0-b00.2-Binf-P0"", ""recency-a0-b00.8-Binf-P0""]",20,0.09425,0.06,0.135,0.0
+0.0,-1,True,"[""recency-a0-b00.2-Binf-P1"", ""recency-a0-b00.8-Binf-P1""]",20,0.09325,0.05,0.135,0.0
+0.0,3,False,"[""recency-a0-b00.2-B3-P0"", ""recency-a0-b00.8-B3-P0""]",20,0.153,0.105,0.2,0.25
+0.0,3,True,"[""recency-a0-b00.2-B3-P1"", ""recency-a0-b00.8-B3-P1""]",20,0.15175,0.11,0.22,0.25
+0.0,6,False,"[""recency-a0-b00.2-B6-P0"", ""recency-a0-b00.8-B6-P0""]",20,0.10024999999999999,0.06,0.135,0.0
+0.0,6,True,"[""recency-a0-b00.2-B6-P1"", ""recency-a0-b00.8-B6-P1""]",20,0.09825000000000002,0.05,0.135,0.0
+0.05,-1,False,"[""recency-a0.05-b00.2-Binf-P0"", ""recency-a0.05-b00.8-Binf-P0""]",20,0.8645000000000002,0.815,0.915,0.0
+0.05,-1,True,"[""recency-a0.05-b00.2-Binf-P1"", ""recency-a0.05-b00.8-Binf-P1""]",20,0.8647499999999999,0.81,0.905,0.0
+0.05,3,False,"[""recency-a0.05-b00.2-B3-P0"", ""recency-a0.05-b00.8-B3-P0""]",20,0.8612499999999998,0.81,0.9,0.25
+0.05,3,True,"[""recency-a0.05-b00.2-B3-P1"", ""recency-a0.05-b00.8-B3-P1""]",20,0.86525,0.825,0.9,0.25
+0.05,6,False,"[""recency-a0.05-b00.2-B6-P0"", ""recency-a0.05-b00.8-B6-P0""]",20,0.8752500000000001,0.81,0.925,0.0
+0.05,6,True,"[""recency-a0.05-b00.2-B6-P1"", ""recency-a0.05-b00.8-B6-P1""]",20,0.8710000000000001,0.8,0.915,0.0
+0.3,-1,False,"[""recency-a0.3-b00.2-Binf-P0"", ""recency-a0.3-b00.8-Binf-P0""]",20,0.9775,0.93,0.99,0.0
+0.3,-1,True,"[""recency-a0.3-b00.2-Binf-P1"", ""recency-a0.3-b00.8-Binf-P1""]",20,0.9739999999999999,0.9,0.99,0.0
+0.3,3,False,"[""recency-a0.3-b00.2-B3-P0"", ""recency-a0.3-b00.8-B3-P0""]",20,0.9807499999999999,0.96,0.995,0.3
+0.3,3,True,"[""recency-a0.3-b00.2-B3-P1"", ""recency-a0.3-b00.8-B3-P1""]",20,0.9795,0.96,0.995,0.6
+0.3,6,False,"[""recency-a0.3-b00.2-B6-P0"", ""recency-a0.3-b00.8-B6-P0""]",20,0.9722500000000001,0.93,0.99,0.0
+0.3,6,True,"[""recency-a0.3-b00.2-B6-P1"", ""recency-a0.3-b00.8-B6-P1""]",20,0.9654999999999999,0.865,0.99,0.0

@@ -1,0 +1,66 @@
+{
+ "label": "",
+ "figures": {
+  "paired_differences": [
+   "results/main/figures/paired_differences.png"
+  ],
+  "mismatch": [
+   "results/main/figures/mismatch_betabern-s2-m00.5-Binf-P0.png",
+   "results/main/figures/mismatch_betabern-s2-m00.5-Binf-P1.png",
+   "results/main/figures/mismatch_recency-a0-b00.2-Binf-P0.png"
+  ],
+  "belief_paths": [
+   "results/main/figures/belief_paths.png"
+  ],
+  "intervention_by_round": [
+   "results/main/figures/intervention_by_round.png"
+  ],
+  "recovery_angles": [
+   "results/main/figures/recovery_angles.png"
+  ],
+  "h2_profiles": [
+   "results/main/figures/h2_profiles.png"
+  ],
+  "matched_prefix": [
+   "results/main/figures/matched_prefix.png"
+  ],
+  "assisted_vs_autonomous": [
+   "results/main/figures/assisted_vs_autonomous.png"
+  ],
+  "likelihood_profiles": [
+   "results/main/figures/likelihood_profiles.png"
+  ]
+ },
+ "skipped_missing_inputs": [],
+ "inputs": {
+  "results/main/analysis/analysis.json": "c028a8178c3926728ecc765a921d31f8adb31dbbbde1df3fa1bed4513aea4dca",
+  "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/rows.json": "8960c41897391c8b4310339260a107c99ada90861a02e64c0653eb77eea4b307",
+  "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/datasets.json": "934e7b61a26e7ff6344a74356617ff049fb8109241757052fb164f9ced4cd3c6"
+ },
+ "profile_dir": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/raw/pilot/validation/profiles",
+ "profile_summary": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/pilot/validation/profiles/profiles_summary.json",
+ "manifest": {
+  "created_utc": "2026-11-29T16:02:50+00:00",
+  "command": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/.venv/bin/python experiments/figures.py --analysis results/main/analysis --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --out results/main/figures",
+  "cwd": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift",
+  "git_rev": "89496dc31360b0f0f78d6347cf15665a969e82a3",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "source_sha256": "d8773367369058e21cfae439f886a4e79a6510343f39c6fc5eda4a11b37ae480",
+  "python": "3.13.11",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu_count": 12,
+  "thread_env": {
+   "OMP_NUM_THREADS": null,
+   "OPENBLAS_NUM_THREADS": null,
+   "MKL_NUM_THREADS": null,
+   "VECLIB_MAXIMUM_THREADS": null,
+   "NUMEXPR_NUM_THREADS": null
+  },
+  "config_hashes": [],
+  "sweep_config_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+ }
+}
