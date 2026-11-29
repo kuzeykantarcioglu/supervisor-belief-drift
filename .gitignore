@@ -20,3 +20,4 @@ submission*.pdf
 results/raw/
 *.egg-info/
 paper/main.pdf
+paper/supplement.pdf
