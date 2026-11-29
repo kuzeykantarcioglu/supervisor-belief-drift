@@ -54,8 +54,9 @@ results, and are recorded so they can be checked against the final code:
   states are swapped in, not through repetition. This is a theory finding confirmed by the reviewer's
   fresh-state control. Excess NLL, Fisher information and likelihood profiles are the interpretable
   H2 companions (§6.2).
-- *c overestimation can flip θ.* With assumed c = 2c\*, the reversed reward is the global likelihood
-  optimum. This happened in the real prototype simulator and in the theory toy. Estimator B absorbs c
+- *c overestimation can flip θ.* With assumed c = 2c\*, the reversed reward was the global
+  likelihood optimum in the prototype simulator (all pilot seeds checked) and in about half the
+  theory-toy seeds (7/12 at (2β\*, 2c\*), 1/12 at (β\*, 2c\*)). Estimator B absorbs c
   error through its intercepts. Mismatch-grid rankings therefore reflect each model's intercept-like
   slack and are reported with flags (§6.3).
 - *Optimistic and pessimistic b0 converge.* Under common random numbers and outcome feedback (rescued
@@ -64,6 +65,22 @@ results, and are recorded so they can be checked against the final code:
 - *Percentile bootstrap at n = 20 undercovers.* Monte Carlo coverage of nominal 95% was 0.93 (normal)
   and 0.86 (skewed). The literal percentile interval is kept as primary. BCa and t intervals are
   sensitivity checks, and disagreements are flagged as fragile **[R]**.
+
+**Validated on the final code (M1-M2, pilot seeds 1000-1009, correctly specified recency data;
+sanity checks, not H1-H3 evidence).** Full tables are in `results/pilot/`.
+- *Go/no-go passes.* Mean cosine was 0.99967-0.99981 per b0 cell, with a maximum angle of 2.6°. The
+  permutation-null means were 0.25-0.60.
+- *C, D recover the truth.* Under recency drift (α ∈ {0.05, 0.3}), C and D have angle ≈ 0.6-1.3° and
+  excess NLL ≤ 0.0004. α̂ RMSE is 0.01 (α\* = 0.05) and 0.03-0.04 (α\* = 0.3). b0 is the weakest
+  parameter: RMSE 0.02-0.08 at α\* = 0.05 and 0.09-0.14 at α\* = 0.3, with occasional bound hits.
+- *A and B degrade under recency drift.* A has angle 2.4-3.9° and excess NLL 0.009-0.022; B has
+  1.3-1.6° and 0.005-0.013. So in this simulator, stationary misspecification does bias θ̂
+  measurably (cos ≈ 0.9974-0.999 vs C 0.9997-0.9999). Whether this survives the out-of-model
+  Beta-Bernoulli H1 cell is the open empirical question.
+- *Probes change essentially nothing.* At α\* = 0.05, b0\* = 0.2 the observed information and
+  profiles are almost identical with and without probes (SE α 0.0097 vs 0.0102; SE θ 1.42° vs 1.43°).
+- *Optimisation is reliable.* 64 starts never change the selected optimum of 16. Smoothing never
+  finds a lower objective. Anti-aligned modes are ≥ 500 nats worse.
 
 ## 2. Architecture
 
@@ -109,7 +126,8 @@ rates and Fisher conditioning. No fit on drifting data informed any choice.
   object moves ℓu. Penetration into the obstacle is projected onto the boundary and logged as a
   contact. The goal is absorbing. Episodes have at most T = 30 decisions.
 - **Features φ(s,a,s′).** All lie in [−1,1] with analytic bounds, so no data-driven scaling is needed.
-  - Progress: (d_g(p) − d_g(p′))/L.
+  - Progress: clip((d_g(p) − d_g(p′))/L, −1, 1). The clip binds only at grazing obstacle projections
+    (0.01% of pairs, maximum raw 1.004).
   - Safety: −clip(1 − (clearance′)/0.08, 0, 1).
   - Action cost: −(travel + ℓ)/(L + 2ρ).
 - **Q.** ψ(s,a) = Σ_{h<5} 0.9^h φ(s_h, a_h), where a_0 = a and a_{h≥1} is the deterministic
@@ -142,7 +160,8 @@ rates and Fisher conditioning. No fit on drifting data informed any choice.
     m0 ∈ {0.2, 0.8} is exploratory **[R]**.
   - `threshold_fatigue` (robustness): the belief is Beta-Bernoulli with s = 2 and m0 = 0.5. The choice
     is deterministic, I = 1[Δ(θ\*,b_e,s) > c_e], with fatigue cost c_e = c(1 + κ·n_prev/100). Here
-    n_prev counts interventions in all earlier episodes and κ = 0.5.
+    n_prev counts interventions in all earlier episodes, probe episodes included, and κ = 0.05
+    (see §9).
   - `lapse` (robustness): the belief is Beta-Bernoulli with s = 2 and m0 = 0.5. The supervisor follows
     the logit rule but lapses with probability ε = 0.1 per decision, forcing I = 0. Lapses are not
     flagged and are invisible to the learner.
@@ -223,8 +242,10 @@ probe arms. A stated limitation: a real supervisor would update on what they wat
 Each estimator minimises a penalised Bernoulli NLL over eligible training decisions:
 z = β_a(Δ(θ,b_n) − c_a) [+ γ_{r(n)}], with β_a and c_a the assumed values. The reward is θ = u/‖u‖
 with the anchor penalty (‖u‖²−1)². Belief parameters are box-bounded in [0,1] (L-BFGS-B, so α = 0 is
-reachable) with a weak N(0.5, 1) prior. The prior contributes at most 0.125 nats and is identical
-across estimators.
+reachable) with a weak N(0.5, 1) prior on **each** belief parameter: A and B have one, C two, D
+none. Each term is at most 0.125 nats and is reported separately from the NLL. At α̂ = 0, C's
+objective equals A's plus 0.125, with identical NLL. Selection is within estimator, so this never
+affects which start is chosen.
 
 | Estimator | Parameters | Notes |
 |---|---|---|
@@ -245,8 +266,13 @@ used for selection. Diagnostics are logged per fit:
 - Clarke min-norm subgradient;
 - training calibration.
 
-τ·logsumexp smoothing (τ ∈ {0.01, 0.05}) followed by a hard-max polish is run as a sensitivity check.
-Non-converged fits are kept and flagged. Seeds are never dropped.
+Each start runs up to three L-BFGS-B passes. Between passes u is renormalised and the optimiser
+memory is reset; the NLL is invariant to ‖u‖. If the last pass fails at a kink, the belief and γ
+coordinates are polished with u fixed, accepted only if the objective does not rise.
+`converged` = L-BFGS-B success OR Clarke ‖·‖∞ ≤ 1e-3; both components are logged. Because the
+Clarke norm is scale-dependent, a few fits near α = 0 show large residuals despite Newton
+decrements ≤ 2e-4 nats. τ·logsumexp smoothing (τ ∈ {0.01, 0.05}) followed by a hard-max polish is
+run as a sensitivity check. Non-converged fits are kept and flagged. Seeds are never dropped.
 
 ## 6. Analyses
 
@@ -304,14 +330,21 @@ The theory appears in `docs/IDENTIFIABILITY.md`, the two-feature recency model w
 reference policies:
 - Theorem 1 gives a local sufficient condition via a closed-form 3×3 Jacobian minor.
 - Corollary 1 gives an explicit construction.
-- Theorem 2 gives global identifiability for that construction. It fails at α\* = 0, where an exact
-  reward-sign and belief flip produces identical probabilities.
+- Theorem 2 gives global identifiability for that construction. For that design it fails at
+  α\* = 0, where an exact reward-sign and belief flip produces identical probabilities. One more
+  h = 0 calibration state removes the flip (Theorem 2(d)).
+- Three-feature extension: Theorem 3 (local, 4×4 minor), Corollary 2 (explicit construction) and
+  Theorem 4 (global for that construction). Proposition 10 extends the minor to any two-parameter
+  belief family, including Beta-Bernoulli.
 
 The theory also covers counterexamples, degeneracies, and Fisher information with and without probes.
 An adversarial review confirmed the core lemmas and theorems. It found one error (the local claim of
 Counterexample 3) and one misattribution: the Fisher probe benefit comes from state selection, not
-repetition. Both are being corrected in Phase 1. The theorem covers neither the 3-feature simulator,
-the Beta-Bernoulli generator nor mismatched β/c, and the paper must not imply that it does.
+repetition. Both were corrected in Phase 1, and the corrected document awaits a second independent
+review (M4). The results do **not** cover the simulator's realised designs, which have been checked
+only numerically. They also do not cover the Beta-Bernoulli pseudo-true parameter (C is misspecified
+there), mismatched β/c, the robustness supervisors, finite samples or ties (IDENTIFIABILITY §9).
+The paper must not imply that they do.
 
 ## 8. Milestones
 
@@ -337,3 +370,8 @@ The live checklist is in `PROGRESS.md`.
 | 2026-11-28 | Angle, trivial-direction and permutation-null references added to go/no-go | Added reporting | Criterion unchanged |
 | 2026-11-28 | Percentile bootstrap primary; BCa and t sensitivity | New choice (plan silent) **[R]** | |
 | 2026-11-28 | β/c mismatch grid {0.5,1,2}² on assumed values only | Post-plan (TA) | Descriptive |
+| 2026-11-28 | Progress feature clipped to [−1,1] (grazing projections exceed by ≤ 1.2%) | Implementation detail | Max ψ change vs prototype 6e-15 |
+| 2026-11-28 | Fatigue κ set to 0.05 (was 0.5 candidate) | Robustness parameter, unprespecified | κ = 0.5 silenced the threshold supervisor (rate ≈ 0 from round 3). Chosen from generator-only pilot rates, before any fit: per-round rate 0.24 → 0.015, cost 0.50 → 0.62 over the session |
+| 2026-11-28 | Belief prior applies per belief parameter (not "identical across estimators") | Documentation correction | Does not affect selection |
+| 2026-11-28 | Optimiser: renormalising restarts plus nuisance polish | Implementation detail | Never raises the objective |
+| 2026-11-28 | Conventions: shadow rows `is_probe = True`; `matched_prefix` includes the first intervention step; unlimited budget written as −1 in result rows | Implementation detail | |

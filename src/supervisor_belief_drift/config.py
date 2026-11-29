@@ -70,7 +70,7 @@ class SupervisorConfig:
     beta: float = 10.0
     c: float = 0.5
     budget: int | None = None        # per-episode intervention cap; None = unlimited
-    fatigue_kappa: float = 0.5       # threshold_fatigue: c_e = c * (1 + kappa * n_prev_interventions / 100)
+    fatigue_kappa: float = 0.05      # threshold_fatigue: c_e = c * (1 + kappa * n_prev_interventions / 100)
     lapse_eps: float = 0.1           # lapse: per-decision probability attention lapses (I forced 0, unobserved)
 
 

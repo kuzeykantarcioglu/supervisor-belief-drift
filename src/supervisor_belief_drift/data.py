@@ -40,7 +40,7 @@ class DecisionFeatures:
     round: np.ndarray        # (n,) int64 checkpoint round 0..R-1
     t: np.ndarray            # (n,) int64 step within the (shadow) episode
     eligible: np.ndarray     # (n,) bool
-    is_probe: np.ndarray     # (n,) bool decision belongs to a frozen-policy probe episode
+    is_probe: np.ndarray     # (n,) bool frozen-policy probe decision (held-out shadow rows: always True)
 
     @property
     def n(self) -> int:
@@ -67,7 +67,7 @@ class EvalFeatures:
 
     features: DecisionFeatures
     shadow_id: np.ndarray       # (M,) int64 shadow initial-state index j
-    recovery_state: np.ndarray  # (M,) bool theta-independent simulator predicate (DESIGN §5.4)
+    recovery_state: np.ndarray  # (M,) bool theta-independent simulator predicate (DESIGN §5.2)
 
 
 @dataclass(frozen=True)
@@ -83,7 +83,7 @@ class Trace:
     a_robot: np.ndarray            # (N,) robot's sampled action
     a_exec: np.ndarray             # (N,) executed action (= argmax Q_theta* if intervened)
     post_intervention: np.ndarray  # (N,) bool an earlier step of this episode was intervened
-    matched_prefix: np.ndarray     # (N,) bool probe step before the episode's first intervention
+    matched_prefix: np.ndarray     # (N,) bool probe step up to and including the first intervention step (state still matched)
     ep_reached: np.ndarray         # (K,) bool goal reached
     ep_contact: np.ndarray         # (K,) bool obstacle contact occurred
     ep_n_interventions: np.ndarray  # (K,) int64

@@ -1,0 +1,377 @@
+"""Fit diagnostics (docs/DESIGN.md §5.3, §6.2): stationarity at max ties, multi-start agreement,
+mode clusters, bounds, near ties, calibration, observed Fisher information, likelihood profiles and
+the feature-geometry report.
+
+Nothing here reads truth. ``feature_geometry_report`` accepts an optional theta, which may be
+theta* when it is called for logs only.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING, Sequence
+
+import numpy as np
+from scipy.optimize import lsq_linear, minimize
+from scipy.special import expit
+
+from . import model
+from .config import EstimatorConfig
+from .data import DecisionFeatures, TrainingData
+from .likelihood import (ObjectiveSpec, Prepared, nll_grad, objective, param_bounds,
+                         param_names, prepare, spec_from_config, theta_of, train_logits)
+
+if TYPE_CHECKING:  # pragma: no cover
+    from .estimators import FitResult
+
+LBFGSB_OPTIONS = dict(ftol=1e-12, gtol=1e-6, maxcor=20)
+
+
+# ----------------------------------------------------------------------------- small helpers
+def angle_between_deg(a: np.ndarray, b: np.ndarray) -> float:
+    """Angle in degrees between two vectors (atan2 form, accurate near 0)."""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    return float(np.degrees(np.arctan2(np.linalg.norm(np.cross(a, b)), a @ b)))
+
+
+def tangent_basis(theta: np.ndarray) -> np.ndarray:
+    """(3, 2) deterministic orthonormal basis of the plane orthogonal to theta."""
+    _, _, vt = np.linalg.svd(np.asarray(theta, dtype=np.float64)[None, :])
+    return vt[1:].T
+
+
+def projected_grad_inf(x: np.ndarray, g: np.ndarray, bounds: Sequence[tuple[float | None, float | None]],
+                       tol: float = 1e-10) -> float:
+    """Inf-norm of the gradient with components zeroed where a bound blocks descent."""
+    pg = np.array(g, dtype=np.float64)
+    for i, (lo, hi) in enumerate(bounds):
+        if lo is not None and x[i] <= lo + tol and pg[i] > 0:
+            pg[i] = 0.0
+        if hi is not None and x[i] >= hi - tol and pg[i] < 0:
+            pg[i] = 0.0
+    return float(np.max(np.abs(pg))) if pg.size else 0.0
+
+
+def top2_gap(theta: np.ndarray, psi: np.ndarray, action_mask: np.ndarray | None = None) -> np.ndarray:
+    """(n,) max_a Q - second-largest Q (inf if only one action is available)."""
+    q = np.sort(model.q_values(theta, psi, action_mask), axis=1)
+    if q.shape[1] < 2:
+        return np.full(q.shape[0], np.inf)
+    return q[:, -1] - q[:, -2]
+
+
+def near_tie_fraction(theta: np.ndarray, psi: np.ndarray, action_mask: np.ndarray | None = None,
+                      tol: float = 1e-6) -> float:
+    """Fraction of decisions whose top-2 action values are within ``tol``."""
+    gap = top2_gap(theta, psi, action_mask)
+    return float(np.mean(gap < tol)) if gap.size else 0.0
+
+
+def at_bound_flags(params: dict, tol: float = 1e-8) -> list[str]:
+    """Names of belief parameters (b, b0, alpha) lying on the [0, 1] box."""
+    out = []
+    for name in ("b", "b0", "alpha"):
+        if name in params and (params[name] <= tol or params[name] >= 1.0 - tol):
+            out.append(name)
+    return out
+
+
+# ----------------------------------------------------------------------------- multi-start summaries
+def _start_theta(s: dict) -> np.ndarray:
+    return np.asarray(s["theta"], dtype=np.float64)
+
+
+def start_agreement(starts: list[dict], best: int, tol: float = 1e-3) -> dict:
+    """Starts whose final objective is within ``tol`` of the best, and the max angle among them."""
+    objs = np.array([s["objective"] for s in starts])
+    near = np.flatnonzero(objs <= objs[best] + tol)
+    th = _start_theta(starts[best])
+    ang = max(angle_between_deg(_start_theta(starts[j]), th) for j in near)
+    return {"tol": tol, "n_within_tol": int(near.size), "max_angle_within_tol_deg": float(ang),
+            "objective_range": float(objs.max() - objs.min())}
+
+
+def mode_clusters(starts: list[dict], deg: float = 5.0) -> list[dict]:
+    """Greedy clusters of start solutions by theta: visit starts by objective (ties by index);
+    a start founds a new mode if it is more than ``deg`` degrees from every existing mode."""
+    order = sorted(range(len(starts)), key=lambda i: (starts[i]["objective"], i))
+    best_obj = starts[order[0]]["objective"]
+    modes: list[dict] = []
+    for i in order:
+        th = _start_theta(starts[i])
+        for m in modes:
+            if angle_between_deg(th, m["theta"]) <= deg:
+                m["start_indices"].append(i)
+                break
+        else:
+            modes.append({"theta": th, "objective": starts[i]["objective"],
+                          "objective_gap": starts[i]["objective"] - best_obj, "start_indices": [i]})
+    best_th = modes[0]["theta"]
+    for m in modes:
+        m["angle_to_best_deg"] = angle_between_deg(m["theta"], best_th)
+        m["theta"] = m["theta"].tolist()
+        m["n_members"] = len(m["start_indices"])
+    return modes
+
+
+# ----------------------------------------------------------------------------- Clarke stationarity
+def clarke_stationarity(x: np.ndarray, P: Prepared, spec: ObjectiveSpec, tie_tol: float = 1e-4) -> dict:
+    """Min-norm element of the (eps-)Clarke subdifferential of the hard-max objective at x,
+    restricted to 2-way ties (first vs second-best action) plus bound multipliers.
+
+    For a decision with top-2 gap <= tie_tol, qmax may use psi_first + lam (psi_second - psi_first),
+    lam in [0, 1]. Active bounds add multipliers mu >= 0. ``clarke_inf`` = inf-norm of
+    min ||g + A lam||; since only 2-way combinations are used it is an UPPER bound on the true
+    min-norm subgradient (a conservative stationarity certificate).
+    """
+    if spec.tau != 0.0:
+        raise ValueError("Clarke stationarity is defined for the hard-max objective (tau = 0)")
+    x = np.asarray(x, dtype=np.float64)
+    _, g, _ = objective(x, P, spec)
+    bnds = param_bounds(spec.estimator, P.n_rounds)
+    theta = theta_of(x)
+    nu = float(np.linalg.norm(x[:3]))
+    q = model.q_values(theta, P.psi, P.action_mask)
+    idx = np.arange(P.n)
+    first = np.argmax(q, axis=1)
+    q2 = q.copy()
+    q2[idx, first] = -np.inf
+    second = np.argmax(q2, axis=1)
+    gap = q[idx, first] - q2[idx, second]
+    tied = np.flatnonzero(gap <= tie_tol)
+    n_multi = int(np.sum(np.sum(q >= q[idx, first][:, None] - tie_tol, axis=1)[tied] > 2)) if tied.size else 0
+    cols, lb, ub = [], [], []
+    if tied.size:
+        z = train_logits(x, P, spec)  # r_n is the same for either tied action
+        r = expit(z[tied]) - P.I[tied]
+        Pt = (np.eye(3) - np.outer(theta, theta)) / nu
+        dpsi = P.psi[tied, second[tied]] - P.psi[tied, first[tied]]
+        tc = (spec.beta * r[:, None] * dpsi) @ Pt.T          # (n_tied, 3)
+        for v in tc:
+            col = np.zeros_like(x)
+            col[:3] = v
+            cols.append(col)
+            lb.append(0.0)
+            ub.append(1.0)
+    for i, (lo, hi) in enumerate(bnds):
+        if lo is not None and x[i] <= lo + 1e-10:
+            col = np.zeros_like(x); col[i] = -1.0
+            cols.append(col); lb.append(0.0); ub.append(np.inf)
+        if hi is not None and x[i] >= hi - 1e-10:
+            col = np.zeros_like(x); col[i] = 1.0
+            cols.append(col); lb.append(0.0); ub.append(np.inf)
+    if cols:
+        A = np.array(cols).T
+        sol = lsq_linear(A, -g, bounds=(np.array(lb), np.array(ub)), method="bvls")
+        res = g + A @ sol.x
+    else:
+        res = g
+    return {"tie_tol": tie_tol, "n_tied": int(tied.size), "n_multiway_tied": n_multi,
+            "grad_inf": float(np.max(np.abs(g))), "projected_grad_inf": projected_grad_inf(x, g, bnds),
+            "clarke_inf": float(np.max(np.abs(res))), "clarke_l2": float(np.linalg.norm(res))}
+
+
+# ----------------------------------------------------------------------------- calibration
+def training_calibration(z: np.ndarray, I: np.ndarray, rounds: np.ndarray | None = None,
+                         n_bins: int = 10) -> dict:
+    """Equal-width probability bins: counts, mean predicted, mean observed, ECE; optional per round."""
+    p = expit(np.asarray(z, dtype=np.float64))
+    y = np.asarray(I, dtype=np.float64)
+    k = np.minimum((p * n_bins).astype(int), n_bins - 1)
+    cnt = np.bincount(k, minlength=n_bins)
+    sp = np.bincount(k, weights=p, minlength=n_bins)
+    sy = np.bincount(k, weights=y, minlength=n_bins)
+    # empty bins are None (JSON-safe, and comparable for bit-identity checks)
+    mp = [float(a / n) if n else None for a, n in zip(sp, cnt)]
+    my = [float(a / n) if n else None for a, n in zip(sy, cnt)]
+    ece = float(np.sum(np.abs(sp - sy)) / max(p.size, 1))
+    out = {"mean_p": float(p.mean()) if p.size else float("nan"),
+           "mean_I": float(y.mean()) if y.size else float("nan"), "ece": ece,
+           "bin_count": cnt.tolist(), "bin_mean_p": mp, "bin_mean_I": my}
+    if rounds is not None and p.size:
+        R = int(np.max(rounds)) + 1
+        rc = np.bincount(rounds, minlength=R)
+        out["round_mean_p"] = (np.bincount(rounds, weights=p, minlength=R) / np.maximum(rc, 1)).tolist()
+        out["round_mean_I"] = (np.bincount(rounds, weights=y, minlength=R) / np.maximum(rc, 1)).tolist()
+    return out
+
+
+# ----------------------------------------------------------------------------- observed Fisher
+def observed_fisher(x: np.ndarray, P: Prepared, spec: ObjectiveSpec, h: float = 1e-5) -> dict:
+    """Observed information (Hessian of the unpenalised NLL) at x in coordinates
+    (two tangent-space directions of theta, then belief params, then gamma for B).
+
+    The argmax is frozen at its value at x, so this is the Hessian of the active smooth piece
+    (computed by central differences of the analytic gradient). For C the efficient information
+    for (b0, alpha) after profiling theta (Schur complement) is reported too.
+    """
+    hard = replace(spec, tau=0.0)
+    x = np.asarray(x, dtype=np.float64)
+    th0 = theta_of(x)
+    E = tangent_basis(th0)
+    frozen = model.greedy_action(th0, P.psi, P.action_mask)
+    rest0 = x[3:].copy()
+    d = 2 + rest0.size
+
+    def grad_eta(eta: np.ndarray) -> np.ndarray:
+        w = th0 + E @ eta[:2]
+        nw = float(np.linalg.norm(w))
+        u = w / nw
+        _, gx = nll_grad(np.concatenate([u, eta[2:]]), P, hard, argmax=frozen)
+        du_dv = (np.eye(3) - np.outer(u, u)) @ E / nw
+        return np.concatenate([du_dv.T @ gx[:3], gx[3:]])
+
+    eta0 = np.concatenate([np.zeros(2), rest0])
+    H = np.empty((d, d))
+    for j in range(d):
+        e = np.zeros(d); e[j] = h
+        H[:, j] = (grad_eta(eta0 + e) - grad_eta(eta0 - e)) / (2 * h)
+    H = 0.5 * (H + H.T)
+    names = ["theta_t1", "theta_t2"] + param_names(spec.estimator, P.n_rounds)[3:]
+    out = {"names": names, "matrix": H.tolist(), "eigvals": np.linalg.eigvalsh(H).tolist(),
+           "tangent_basis": E.T.tolist()}
+    if spec.estimator == "C":
+        Htt, Htb, Hbb = H[:2, :2], H[:2, 2:], H[2:, 2:]
+        try:
+            eff = Hbb - Htb.T @ np.linalg.solve(Htt, Htb)
+            out["belief_efficient"] = eff.tolist()
+            out["belief_efficient_eigvals"] = np.linalg.eigvalsh(0.5 * (eff + eff.T)).tolist()
+        except np.linalg.LinAlgError:
+            out["belief_efficient"] = None
+    return out
+
+
+# ----------------------------------------------------------------------------- profiles
+def _minimise_subset(x0: np.ndarray, free: np.ndarray, P: Prepared, spec: ObjectiveSpec, maxiter: int):
+    """L-BFGS-B over x[free] with the other coordinates held at x0."""
+    bnds_all = param_bounds(spec.estimator, P.n_rounds)
+    base = np.asarray(x0, dtype=np.float64).copy()
+
+    def fun(v):
+        xx = base.copy(); xx[free] = v
+        f, g, _ = objective(xx, P, spec)
+        return f, g[free]
+
+    r = minimize(fun, base[free], jac=True, method="L-BFGS-B", bounds=[bnds_all[i] for i in free],
+                 options=dict(maxiter=maxiter, **LBFGSB_OPTIONS))
+    xx = base.copy(); xx[free] = r.x
+    return xx, r
+
+
+def profile_nll(train: TrainingData, beta: float, c: float, cfg: EstimatorConfig,
+                b0_grid: Sequence[float], alpha_grid: Sequence[float], theta_start: np.ndarray) -> dict:
+    """Profile NLL of the dynamic model C over a (b0, alpha) grid, theta re-optimised at each
+    point from the same warm start ``theta_start`` (order-independent, deterministic)."""
+    P = prepare(train)
+    spec = spec_from_config("C", beta, c, cfg, tau=0.0)
+    b0g = np.asarray(b0_grid, dtype=np.float64)
+    ag = np.asarray(alpha_grid, dtype=np.float64)
+    nll = np.empty((b0g.size, ag.size))
+    thetas = np.empty((b0g.size, ag.size, 3))
+    ok = np.empty((b0g.size, ag.size), dtype=bool)
+    u0 = np.asarray(theta_start, dtype=np.float64) / np.linalg.norm(theta_start)
+    free = np.arange(3)
+    for i, b0 in enumerate(b0g):
+        for j, a in enumerate(ag):
+            xx, r = _minimise_subset(np.r_[u0, b0, a], free, P, spec, cfg.maxiter)
+            nll[i, j] = objective(xx, P, spec)[2]
+            thetas[i, j] = theta_of(xx)
+            ok[i, j] = bool(r.success)
+    return {"b0": b0g.tolist(), "alpha": ag.tolist(), "nll": nll.tolist(), "theta": thetas.tolist(),
+            "success": ok.tolist(), "n_eligible": P.n}
+
+
+def profile_theta_great_circle(fit: "FitResult", train: TrainingData, cfg: EstimatorConfig,
+                               angles_deg: Sequence[float] = tuple(np.linspace(-20.0, 20.0, 41)),
+                               direction: np.ndarray | None = None,
+                               belief_true: np.ndarray | None = None) -> dict:
+    """NLL along the great circle theta(phi) = cos(phi) theta_hat + sin(phi) w, re-optimising the
+    belief parameters (and gamma for B) at each phi from the fitted values.
+
+    ``direction`` is projected onto the tangent plane; default is the least-informative tangent
+    direction of the observed Fisher (truth-free)."""
+    P = prepare(train)
+    spec = spec_from_config(fit.estimator, fit.beta_assumed, fit.c_assumed, cfg, tau=0.0,
+                            belief_true=belief_true)
+    x_hat = np.asarray(fit.diagnostics["x_best"], dtype=np.float64)
+    th = theta_of(x_hat)
+    if direction is None:
+        F = np.asarray(observed_fisher(x_hat, P, spec)["matrix"])[:2, :2]
+        evals, evecs = np.linalg.eigh(F)
+        w = tangent_basis(th) @ evecs[:, 0]
+    else:
+        w = np.asarray(direction, dtype=np.float64)
+        w = w - th * (th @ w)
+    w = w / np.linalg.norm(w)
+    free = np.arange(3, x_hat.size)
+    out_nll, ok = [], []
+    for phi in np.radians(np.asarray(angles_deg, dtype=np.float64)):
+        u = np.cos(phi) * th + np.sin(phi) * w
+        x0 = np.concatenate([u, x_hat[3:]])
+        if free.size:
+            xx, r = _minimise_subset(x0, free, P, spec, cfg.maxiter)
+            ok.append(bool(r.success))
+        else:
+            xx = x0
+            ok.append(True)
+        out_nll.append(objective(xx, P, spec)[2])
+    return {"angles_deg": [float(a) for a in angles_deg], "direction": w.tolist(), "nll": out_nll,
+            "success": ok}
+
+
+# ----------------------------------------------------------------------------- feature geometry
+def _quantiles(v: np.ndarray) -> dict:
+    qs = (0.0, 0.05, 0.25, 0.5, 0.75, 0.95, 1.0)
+    if v.size == 0:
+        return {}
+    return {f"q{int(q * 100):02d}": float(x) for q, x in zip(qs, np.quantile(v, qs))}
+
+
+def feature_geometry_report(features: DecisionFeatures, theta: np.ndarray | None = None,
+                            eligible_only: bool = True) -> dict:
+    """Conditioning of the reward-identifying feature directions.
+
+    * singular values (per sqrt(row)) of the centred action differences psi[n,a] - mean_a psi[n,.]
+    * singular values of mu_comp - mu_nov (centred)
+    * with theta (fitted, or theta* for logs only): distribution of theta.(mu_comp - mu_nov),
+      top-2 action gap, Delta at b = 0 and b = 1, and argmax frequencies.
+    """
+    m = np.asarray(features.eligible, dtype=bool) if eligible_only else np.ones(features.n, dtype=bool)
+    psi = features.psi[m]
+    mask = features.action_mask[m]
+    dmu = features.mu_comp[m] - features.mu_nov[m]
+    cnt = mask.sum(axis=1, keepdims=True)
+    mean_a = np.einsum("na,nad->nd", mask.astype(float), psi) / cnt
+    cen = (psi - mean_a[:, None, :])[mask]
+    sv = np.linalg.svd(cen, compute_uv=False) / np.sqrt(max(cen.shape[0], 1))
+    dmc = dmu - dmu.mean(axis=0)
+    svd_dmu = np.linalg.svd(dmc, compute_uv=False) / np.sqrt(max(dmc.shape[0], 1))
+    out = {"n": int(m.sum()),
+           "action_diff_singular_values": sv.tolist(),
+           "action_diff_condition": float(sv[0] / sv[-1]) if sv[-1] > 0 else float("inf"),
+           "dmu_mean": dmu.mean(axis=0).tolist(),
+           "dmu_centred_singular_values": svd_dmu.tolist()}
+    if theta is not None:
+        th = np.asarray(theta, dtype=np.float64)
+        s = dmu @ th
+        gap = top2_gap(th, psi, None if mask.all() else mask)
+        q = model.q_values(th, psi, mask)
+        q_nov = features.mu_nov[m] @ th
+        d0 = q.max(axis=1) - q_nov
+        d1 = d0 - s
+        A = psi.shape[1]
+        out.update({
+            "theta": th.tolist(),
+            "gap_comp_minus_nov": _quantiles(s), "gap_mean": float(s.mean()) if s.size else float("nan"),
+            "gap_frac_negative": float(np.mean(s < 0)) if s.size else float("nan"),
+            "top2_gap": _quantiles(gap),
+            "delta_b0": _quantiles(d0), "delta_b1": _quantiles(d1),
+            "argmax_freq": (np.bincount(np.argmax(q, axis=1), minlength=A) / max(q.shape[0], 1)).tolist()})
+    return out
+
+
+__all__ = [
+    "angle_between_deg", "tangent_basis", "projected_grad_inf", "top2_gap", "near_tie_fraction",
+    "at_bound_flags", "start_agreement", "mode_clusters", "clarke_stationarity", "training_calibration",
+    "observed_fisher", "profile_nll", "profile_theta_great_circle", "feature_geometry_report",
+]

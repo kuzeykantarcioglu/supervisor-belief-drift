@@ -22,6 +22,7 @@ COMPONENT: dict[str, int] = {
     "sup_latent": 9,      # (episode,)      robustness latents (attention lapses), shape (T,)
     "label_eval_latent": 10,  # (round r, eval j) lapse latents for shadow labels, shape (T,)
     "bootstrap": 50,      # (comparison id,) bootstrap resample indices
+    "perm_null": 51,      # (cell, perm k)  go/no-go label-permutation null (diagnostic only)
 }
 
 
