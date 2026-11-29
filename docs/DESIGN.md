@@ -1,0 +1,339 @@
+# Design document
+
+Status: **Phase 0 candidate design (2026-11-28).** Engineering defaults are frozen here. Items marked
+**[R]** are substantive scientific choices awaiting the researcher's sign-off. Implementation proceeds
+on the recommended default. No main-seed (0-19) data are generated before sign-off and the config freeze.
+`docs/SPEC.md` remains the authoritative contract. This document specifies SPEC and does not amend it.
+Deviations are logged in §9.
+
+## 1. Audit summary (Phase 0)
+
+The full audit, two design prototypes and two adversarial reviews were run on scratch code only. The
+items below are those that change the design or the interpretation.
+
+**Inconsistencies between SPEC and the submitted plan.** These are resolved here without changing any
+hypothesis:
+1. *Directional-bias prediction.* The plan predicts that under rising confidence, the stationary model
+   over-attributes fewer interventions to reward. SPEC drops this. It is restored as an exploratory
+   analysis (§6.5).
+2. *"Other tests are exploratory".* This sentence from the plan is restored. Confirmatory tests are H1
+   (one cell) and H3. H2 is prespecified estimation. The β/c mismatch grid is core but post-plan and
+   descriptive. Everything else is exploratory.
+3. *Go/no-go remedy.* The plan restricts the remedy to "simplify reward features before continuing".
+   Any other remedy is a logged deviation.
+4. *H2 budget.* The plan matches episode counts, not decision counts. Decision and eligible-decision
+   counts are reported per arm.
+5. *θ\* fixed or per seed.* SPEC says "fixed true θ\*". One θ\* is used for every seed; per-seed θ\* is
+   an exploratory extension.
+6. *Indexing.* The plan uses k for both episode and round. Here e = 0..199 indexes episodes and
+   r(e) = ⌊e/20⌋ indexes checkpoint rounds. Beliefs update per episode. Estimator B's intercepts are
+   per round.
+7. *Theory as a requirement.* The plan calls formal identifiability an extension. The TA made it
+   required, so it is labeled as a post-plan addition.
+8. *"Held-out probes" is undefined.* It does not exist in the no-probe arm, and embedding held-out
+   labels in executed episodes leaks them through later states and outcomes. Resolved by shadow
+   evaluation episodes (§5.1) **[R]**.
+
+**Statistical findings from pilot prototypes.** These used pilot seeds 1000-1004 only, are not study
+results, and are recorded so they can be checked against the final code:
+- *Go/no-go.* It should pass easily: the stationary cosine was about 0.999 at α = 0. But cosine has low
+  resolution in this reward geometry. The uninformative direction (1,1,1)/√3 already scores 0.962
+  against θ\* = (2,2,1)/3, and label-permuted fits score 0.27-0.84. The go/no-go report therefore adds
+  angular error, the trivial-direction reference and a permutation null (§6.4).
+- *H1 cosine is probably underpowered.* Under the Beta-Bernoulli strength-2 supervisor, the stationary
+  pseudo-true angle error is about 1°, smaller than the finite-sample error of about 1.5°. The per-seed
+  difference cos_C − cos_A is about 2e-4 ± 7e-4. The NLL half of H1 looks robust: ΔNLL ≈ 0.005 nats,
+  positive in 5/5 pilot seeds. The mechanism is that the likelihood conditions on states, so robot
+  competence reaches the intervention model only through the state distribution. **The outcome
+  "NLL improves but cosine does not" is a likely, reportable result. Neither the protocol nor the
+  simulator will be retuned to avoid it.**
+- *H3 margins are loose.* Real Beta-Bernoulli drift produces gaps inside the ±0.02 NLL and ±0.05
+  cosine margins. A ⊂ C at α = 0, so an H3 pass is close to built in and is weak evidence. Margins
+  stay as prespecified. A labeled margin-calibration analysis applies the same TOST to drifting cells.
+- *H2 is likely near-null.* Under correct specification, probes add information only through which
+  states are swapped in, not through repetition. This is a theory finding confirmed by the reviewer's
+  fresh-state control. Excess NLL, Fisher information and likelihood profiles are the interpretable
+  H2 companions (§6.2).
+- *c overestimation can flip θ.* With assumed c = 2c\*, the reversed reward is the global likelihood
+  optimum. This happened in the real prototype simulator and in the theory toy. Estimator B absorbs c
+  error through its intercepts. Mismatch-grid rankings therefore reflect each model's intercept-like
+  slack and are reported with flags (§6.3).
+- *Optimistic and pessimistic b0 converge.* Under common random numbers and outcome feedback (rescued
+  episodes raise belief), the two conditions converge within about 20-40 episodes. They are not
+  independent replications, and the fraction of identical episodes is reported.
+- *Percentile bootstrap at n = 20 undercovers.* Monte Carlo coverage of nominal 95% was 0.93 (normal)
+  and 0.86 (skewed). The literal percentile interval is kept as primary. BCa and t intervals are
+  sensitivity checks, and disagreements are flagged as fragile **[R]**.
+
+## 2. Architecture
+
+The package is `src/supervisor_belief_drift/`: plain NumPy/SciPy with no other dependencies.
+
+| Module | Owner (Phase 1-2) | Responsibility |
+|---|---|---|
+| `config.py` | integrator | Frozen dataclasses, canonical JSON, sha256 config hash |
+| `rng.py` | integrator | Addressable `SeedSequence` streams (§4.3), probe-round draw |
+| `data.py` | integrator | Data contract and separation of observed, trace and truth (§4.2) |
+| `model.py` | integrator | Shared Δ, logit, belief-path primitives used by generator AND estimators |
+| `env.py` | simulation | Geometry, deterministic transition, features φ, ψ(s,a) |
+| `policies.py` | simulation | Competent heuristic, novice, checkpoint mixtures, probe policy |
+| `supervisors.py` | simulation | Recency, Beta-Bernoulli, threshold-fatigue, lapse; belief and choice rules |
+| `simulate.py` | simulation | Episode generation, probes, shadow evaluation set → `SimResult` |
+| `likelihood.py` | evaluation | Δ, logits, stable NLL and analytic gradients, causal belief filter |
+| `estimators.py` | evaluation | Fits for A, B, C, D, multi-start, `predict_logit` |
+| `diagnostics.py` | evaluation | Clarke stationarity, mode clusters, observed Fisher, profiles, geometry report |
+| `metrics.py` | evaluation | NLL, excess NLL, Brier, cosine, angle, ranking accuracy, regret |
+| `stats.py` | evaluation | Paired seed bootstrap (percentile, BCa, t), H1/H2/H3 decision functions |
+| `experiment.py`, `cli.py` | integrator | Unit runner, sweeps, manifests, results layout |
+
+Theory files are `docs/IDENTIFIABILITY.md` and `experiments/theory/` (theory agent). Validation and
+diagnostic scripts live in `experiments/`. Tests are in `tests/test_<module>.py`, one file per module
+owner.
+
+## 3. Environment and generator (candidate frozen values in `config.py`)
+
+These values were chosen from generator-only diagnostics on pilot seeds: success curves, intervention
+rates and Fisher conditioning. No fit on drifting data informed any choice.
+
+- **Task.** The workspace is [0,1]². The goal is g = (0.85, 0.5) with success radius 0.05. The
+  obstacle is a disk of radius 0.10 at (0.5, 0.5 + U(±0.08)) per episode. The object has radius 0.03
+  and starts at (0.15, 0.5 + U(±0.2)); the pusher starts behind it. The state is object p, pusher r and
+  obstacle z, with derived goal distance, clearance and blocked-line flag.
+- **Actions (A = 6).** u_g is the direction to the goal and L = 0.04.
+  - PUSH: u_g, length L.
+  - LEFT45 and RIGHT45: u_g rotated ±45°, length L.
+  - NUDGE: u_g, length L/2.
+  - RECOVER: away from the obstacle, length L.
+  - WAIT: no motion.
+- **Transitions.** Dynamics are deterministic. The pusher travels to the contact point, then the
+  object moves ℓu. Penetration into the obstacle is projected onto the boundary and logged as a
+  contact. The goal is absorbing. Episodes have at most T = 30 decisions.
+- **Features φ(s,a,s′).** All lie in [−1,1] with analytic bounds, so no data-driven scaling is needed.
+  - Progress: (d_g(p) − d_g(p′))/L.
+  - Safety: −clip(1 − (clearance′)/0.08, 0, 1).
+  - Action cost: −(travel + ℓ)/(L + 2ρ).
+- **Q.** ψ(s,a) = Σ_{h<5} 0.9^h φ(s_h, a_h), where a_0 = a and a_{h≥1} is the deterministic
+  competent-heuristic mode. Q_θ = θ·ψ is linear in θ. The fixed continuation is independent of θ and
+  known to the learner. This is a strong known-model assumption and a stated limitation.
+- **Reward.** θ\* = (2,2,1)/3, unit norm.
+- **Reference policies.** These are scripted and not functions of θ\*, which avoids leakage through
+  "known" policies.
+  - π_comp puts 0.75 on the heuristic mode and 0.05 on each other action. The mode is RECOVER if
+    clearance < 0.015; otherwise a 45° detour if the goal line is blocked; otherwise PUSH.
+  - π_nov is fixed at [0.40, 0.10, 0.10, 0.10, 0.05, 0.25].
+- **Checkpoints.** π_k = w_k π_comp + (1−w_k) π_nov with w_k = k/9. In the prototype, autonomous
+  success rose from 0.02 to 0.97.
+- **Supervisor choice.** P(I=1) = σ(β(Δ(θ\*, b_e, s) − c)) with β = 10, c = 0.5 and zero reaction
+  delay. Δ(θ,b,s) = max_a θ·ψ_a − θ·μ_nov − b θ·(μ_comp − μ_nov).
+- **Intervention mechanics** **[R]**. This is a single-step override: the executed action is
+  argmax_a Q_θ\*(s,a), with ties going to the lowest index. The robot resumes control at the next step.
+- **Outcome** **[R]**. o_e = 1 iff the goal is reached within T with no obstacle contact, interventions
+  included. This is what the supervisor sees. Robot-only success is not defined counterfactually.
+  The trace logs reach and contact.
+- **Budget.** At most B interventions per episode. Once the cap is reached, the remaining steps are
+  `eligible = False` with I = 0. They are forced non-choices, excluded from the likelihood and the
+  metrics, and counted. Levels are unlimited (primary), 6 and 3 **[R]**.
+- **Supervisors.** Beliefs update after every episode, including probe episodes, using the observed
+  outcome. There is no reset at checkpoint boundaries.
+  - `recency`: b_{e+1} = (1−α)b_e + α o_e, with α ∈ {0, 0.05, 0.30} and b0 ∈ {0.2 pessimistic,
+    0.8 optimistic} **[R]**.
+  - `betabern`: b_e = (s·m0 + Σ_{j<e} o_j)/(s + e), with s ∈ {2 primary, 20}.
+    m0 = 0.5 is primary (with s = 2 this is the uniform Beta(1,1) prior, i.e. Laplace's rule);
+    m0 ∈ {0.2, 0.8} is exploratory **[R]**.
+  - `threshold_fatigue` (robustness): the belief is Beta-Bernoulli with s = 2 and m0 = 0.5. The choice
+    is deterministic, I = 1[Δ(θ\*,b_e,s) > c_e], with fatigue cost c_e = c(1 + κ·n_prev/100). Here
+    n_prev counts interventions in all earlier episodes and κ = 0.5.
+  - `lapse` (robustness): the belief is Beta-Bernoulli with s = 2 and m0 = 0.5. The supervisor follows
+    the logit rule but lapses with probability ε = 0.1 per decision, forcing I = 0. Lapses are not
+    flagged and are invisible to the learner.
+  - Oracle D always receives the belief component b_e.
+- **Probes.** The probe policy is the fixed mixture w = 0.5. Probe rounds are one per third, with the
+  partition {0,1,2}, {3,4,5,6}, {7,8,9} defined once and drawn from the seed's `probe_schedule` stream,
+  so they are identical across conditions. In each probe round, within-round positions
+  {1,5,9,13,17} are replaced by probe slots j = 0..4. Probe slot j uses the same initial state and the
+  same robot uniforms in all three probe rounds. Interventions are executed, so the trajectories are
+  matched exactly until the first intervention (`matched_prefix`). Supervisor uniforms are independent
+  per episode. The no-probe arm runs ordinary episodes in those slots, using the same streams as every
+  other ordinary episode.
+
+## 4. Interfaces
+
+### 4.1 Pipeline
+
+```
+UnitConfig ─simulate()→ SimResult{train, eval_features, eval_labels, trace, truth}
+TrainingData ─fit_X(train, beta_assumed, c_assumed, EstimatorConfig[, belief_true])→ FitResult
+FitResult, EvalFeatures ─predict_logit()→ z (M,)   ─metrics(z, EvalLabels, Truth)→ per-seed row
+```
+
+### 4.2 Data contract
+
+The contract is `data.py`. Estimators A, B and C receive **only** `TrainingData`. D also receives
+`Truth.belief_train`. Prediction receives `EvalFeatures` and, for C, the training outcomes (the causal
+filter). `Trace` contains executed actions, which reveal argmax Q_θ\*. Neither `Trace` nor `Truth`
+(other than D's belief) is ever an estimator input. Tests enforce this: perturbing labels, trace or
+truth leaves fits bit-identical.
+
+### 4.3 Random streams
+
+Every stream is `SeedSequence(master_entropy, spawn_key=(seed, component, *sub))` (`rng.py`). Streams
+are keyed by what they randomise, never by condition. The robot and supervisor uniforms are drawn up
+front with shape (T,) per episode or slot, giving common random numbers across conditions. Pilot seeds
+are 1000-1009; main seeds are 0-19. Estimators are deterministic. Optimizer starts are a fixed
+Fibonacci-sphere grid with no RNG.
+
+## 5. Evaluation design
+
+### 5.1 Held-out set: shadow probe episodes **[R]**
+
+Each seed has J = 5 shadow initial states (`eval_init`), which are disjoint draws from the training
+streams. From each, the probe policy is rolled out **autonomously** with fixed robot uniforms
+(`robot_eval`): interventions are queried but not executed, there is no budget, and there is no belief
+update. The rollout stops at the goal or at T. The trajectories are therefore identical in every round
+and every condition of a seed.
+
+In round r, shadow episode j is attached before training episode e = 20r + {2,6,10,14,18}[j]. Its
+labels are I = 1[U < p\*], where p\* uses the condition's true belief b_e (and the generator's latent
+cost or lapse state at e) and the uniforms U come from `label_eval` (r, j). Estimators predict with
+their belief at e:
+- A: constant b.
+- B: shared b plus the round intercept γ_r.
+- C: b_e from (b̂0, α̂) and training outcomes o_{<e}.
+- D: the true b_e.
+
+There are about 10 × 5 × 26 held-out decisions per seed. The endpoint is defined identically in both
+probe arms. A stated limitation: a real supervisor would update on what they watch.
+
+### 5.2 Metrics (per seed, per estimator)
+
+- **Prediction.** NLL = mean over eligible held-out decisions of softplus(z) − I z (co-primary). Excess
+  NLL = mean[softplus(z) − p\* z] − H(p\*), the KL divergence from the generator (secondary, labeled
+  added). Brier score.
+- **Reward recovery.** Cosine θ̂·θ\* (co-primary). Angle in degrees, as a supplement.
+- **Action-ranking accuracy.** Computed over held-out states, on unordered action pairs with
+  |ΔQ\*| > 1e-9. A pair scores 1 if the sign of Q̂ agrees with Q\*, 0.5 if |ΔQ̂| ≤ 1e-9, and 0
+  otherwise.
+- **Recovery decision regret** **[R: meaning]**. reg(s) = [max_a Q\*(s,·) − mean_{a ∈ ε-argmax Q̂} Q\*(s,a)]
+  / (max Q\* − min Q\*), averaged over held-out states. It is reported over all states and over
+  `recovery_state` states. recovery_state = clearance < 0.08 or the goal line is blocked; this
+  predicate is θ-independent.
+
+### 5.3 Estimators
+
+Each estimator minimises a penalised Bernoulli NLL over eligible training decisions:
+z = β_a(Δ(θ,b_n) − c_a) [+ γ_{r(n)}], with β_a and c_a the assumed values. The reward is θ = u/‖u‖
+with the anchor penalty (‖u‖²−1)². Belief parameters are box-bounded in [0,1] (L-BFGS-B, so α = 0 is
+reachable) with a weak N(0.5, 1) prior. The prior contributes at most 0.125 nats and is identical
+across estimators.
+
+| Estimator | Parameters | Notes |
+|---|---|---|
+| A, stationary | u, b | One constant belief. |
+| B, per-round | u, b, γ_0..γ_9 | Ridge prior γ_r ~ N(0, σ_γ² = 1) on logit units, fixed, with σ_γ ∈ {0.3, 3} as sensitivity **[R]**. Nests A. γ_r equals a per-round cost. Held-out prediction uses the same-round γ_r. |
+| C, dynamic | u, b0, α | Causal recency filter over observed outcomes. Analytic belief sensitivities. |
+| D, belief oracle | u | b_e from truth. Still estimates θ and is still exposed to β/c mismatch. |
+
+**Optimisation.** The fit uses the hard max with analytic subgradients (first-argmax convention).
+There are 16 deterministic starts: Fibonacci-sphere directions × a fixed (b0, α) grid, identical for
+all estimators and seeds. The fit with the lowest training objective is selected, so truth is never
+used for selection. Diagnostics are logged per fit:
+- per-start objective and status;
+- the number of starts within 1e-3 of the best and the maximum angle among them;
+- mode clusters;
+- at-bound flags;
+- the fraction of near-ties in the argmax;
+- Clarke min-norm subgradient;
+- training calibration.
+
+τ·logsumexp smoothing (τ ∈ {0.01, 0.05}) followed by a hard-max polish is run as a sensitivity check.
+Non-converged fits are kept and flagged. Seeds are never dropped.
+
+## 6. Analyses
+
+### 6.1 Confirmatory tests
+
+**H1.** The supervisor is Beta-Bernoulli with s = 2 and m0 = 0.5, unlimited budget, matched β/c and
+**no-probe arm** **[R]**. The probe arm is reported as secondary. H1 passes iff both 95% paired
+percentile intervals lie strictly above 0: NLL_A − NLL_C and cos_C − cos_A. Each endpoint is
+reported separately.
+
+**H3.** The supervisor is recency with α = 0, b0 ∈ {0.2, 0.8}, unlimited budget and no probes,
+comparing A with C. Equivalence requires the 90% intervals to lie within ±0.02 nats and ±0.05 cosine
+in **both** cells (an intersection-union test) **[R]**. A non-significant result is not equivalence.
+
+The bootstrap resamples the 20 paired seed-level differences 10,000 times with a fixed stream. The
+same resample indices are used across endpoints.
+
+### 6.2 H2 (prespecified estimation, no threshold)
+
+H2 compares C with and without probes at identical episode budgets, in the H1 cell and the recency
+cells. It reports paired estimates and 95% intervals for NLL, cosine, excess NLL, the true-belief path
+difference between arms, eligible-decision counts, observed Fisher information over (b0, α) and
+likelihood profiles. A model-free exploratory companion gives intervention rates on the matched
+probe prefix by probe round.
+
+### 6.3 β/c mismatch grid (core TA addition; descriptive)
+
+The data are generated at β\* = 10, c\* = 0.5 in the H1 cell (both arms) and in the H3 b0 = 0.2 cell.
+Assumed ratios are {0.5, 1, 2}² for all four estimators, on identical data. Each cell reports the
+logit-unit offset β\*·Δc and automatic flags: belief parameters at bounds, an anti-aligned global
+optimum (cos < 0) and C collapsing to A (α̂ ≈ 0). Optionally, A or C with a free intercept (fitted c)
+is run as a separately labeled extension.
+
+### 6.4 Go/no-go (prespecified sanity check)
+
+The check uses pilot seeds 1000-1009. The supervisor is recency with α = 0 and b0 ∈ {0.2, 0.5, 0.8},
+unlimited budget, no probes, estimator A with known β and c. It passes iff the mean cosine is > 0.9 in
+every cell. The report also gives the per-seed minimum, the angle, the trivial-direction cosine
+(1,1,1)/√3 and a label-permutation null. On failure, the plan's remedy is feature simplification.
+
+### 6.5 Exploratory analyses (all labeled)
+
+The exploratory set comprises:
+- the other recency/budget/b0 cells, Beta-Bernoulli s = 20 and m0 ∈ {0.2, 0.8};
+- the robustness supervisors;
+- comparisons involving B or D, secondary metrics and excess NLL;
+- smoothing and initialisation sensitivity, and the H3 margin calibration;
+- the directional-bias projection: (θ̂_A − θ\*) projected on the late-minus-early shift in mean
+  feature gap;
+- a belief manipulation check: the range of true beliefs per cell.
+
+## 7. Theory (TA addition)
+
+The theory appears in `docs/IDENTIFIABILITY.md`, the two-feature recency model with known β, c and
+reference policies:
+- Theorem 1 gives a local sufficient condition via a closed-form 3×3 Jacobian minor.
+- Corollary 1 gives an explicit construction.
+- Theorem 2 gives global identifiability for that construction. It fails at α\* = 0, where an exact
+  reward-sign and belief flip produces identical probabilities.
+
+The theory also covers counterexamples, degeneracies, and Fisher information with and without probes.
+An adversarial review confirmed the core lemmas and theorems. It found one error (the local claim of
+Counterexample 3) and one misattribution: the Fisher probe benefit comes from state selection, not
+repetition. Both are being corrected in Phase 1. The theorem covers neither the 3-feature simulator,
+the Beta-Bernoulli generator nor mismatched β/c, and the paper must not imply that it does.
+
+## 8. Milestones
+
+The live checklist is in `PROGRESS.md`.
+
+- **M0 Audit and design.** This document, `PROGRESS.md` and the shared interfaces.
+- **M1 Foundation.** Environment, policies, supervisors, simulator, logging, stationary estimator and
+  tests. Go/no-go run.
+- **M2 Inference.** Estimators A-D; probes and shadow evaluation; leakage, paired-seed and gradient
+  tests; parameter recovery and likelihood profiles on pilot seeds.
+- **M3 Freeze.** Researcher sign-off on the [R] items, then the config freeze (hash committed in
+  PROGRESS.md), then main sweeps.
+- **M4 Theory finalised and independently reviewed.** Numerical checks on the real simulator where
+  meaningful.
+- **M5 Results.** Figures and tables from saved results only; manuscript.
+
+## 9. Deviation and decision log
+
+| Date | Item | Type | Note |
+|---|---|---|---|
+| 2026-11-28 | Held-out "probes" made concrete as shadow observation-only probe episodes | Interpretation **[R]** | §5.1 |
+| 2026-11-28 | Excess NLL added as a labeled secondary for H2 | Added analysis | Raw NLL stays co-primary |
+| 2026-11-28 | Angle, trivial-direction and permutation-null references added to go/no-go | Added reporting | Criterion unchanged |
+| 2026-11-28 | Percentile bootstrap primary; BCa and t sensitivity | New choice (plan silent) **[R]** | |
+| 2026-11-28 | β/c mismatch grid {0.5,1,2}² on assumed values only | Post-plan (TA) | Descriptive |

@@ -19,4 +19,3 @@ submission*.pdf
 *.synctex.gz
 results/raw/
 *.egg-info/
-private/
