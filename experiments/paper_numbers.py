@@ -46,7 +46,8 @@ def excl0(v: dict) -> bool:
     return v["pct_lo"] > 0 or v["pct_hi"] < 0
 
 
-def build(an: dict, rows: list[dict] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None = None, mech: dict | None = None,
+          gonogo: dict | None = None) -> tuple[dict[str, str], dict[str, str]]:
     s = an["sections"]
     M: dict[str, str] = {}
     T: dict[str, str] = {}
@@ -155,17 +156,58 @@ def build(an: dict, rows: list[dict] | None = None) -> tuple[dict[str, str], dic
     pc = {(x["cell"], x["beta_ratio"], x["c_ratio"]): x for x in mm["paired_C_vs_A"]}
     b2 = pc[(H1, 2.0, 1.0)]
     M.update(MmBtwoNll=ci(b2["nll_A_minus_C"]), MmBtwoCos=ci(b2["cos_C_minus_A"]))
-    rows = []
-    for b, c in ((1.0, 1.0), (1.0, 0.5), (1.0, 2.0), (0.5, 1.0), (2.0, 1.0), (0.5, 0.5), (0.5, 2.0), (2.0, 0.5),
-                 (2.0, 2.0)):
+    MM = mm_rows or []
+
+    def mrow(cell, b, c, e):
+        return [r for r in MM if r["cell"] == cell and float(r["beta_ratio"]) == b and float(r["c_ratio"]) == c
+                and r["estimator"] == e]
+
+    def mmean(cell, b, c, e, k):
+        v = [float(r[k]) for r in mrow(cell, b, c, e)]
+        return sum(v) / len(v) if v else float("nan")
+
+    def mext(cell, b, c, e, k, fn):
+        v = [float(r[k]) for r in mrow(cell, b, c, e)]
+        return fn(v) if v else float("nan")
+
+    trows = []
+    order = ((1.0, 1.0), (1.0, 0.5), (1.0, 2.0), (0.5, 1.0), (2.0, 1.0), (0.5, 0.5), (0.5, 2.0), (2.0, 0.5), (2.0, 2.0))
+    for b, c in order:
         cells = " & ".join(f"{G[(b, c, e)]['angle_mean']:.1f}" for e in "ABCD")
+        rk = " & ".join(f"{mmean(H1, b, c, e, 'ranking_accuracy'):.2f}" if MM else "--" for e in "AB")
         col = G[(b, c, "C")].get("n_C_collapsed_to_A")
-        neg = sum(G[(b, c, e)]["n_cos_negative"] for e in "ACD")
-        rows.append(f"{b:g} & {c:g} & {cells} & {'--' if (b, c) == (1.0, 1.0) else col} \\\\")
+        trows.append(f"{b:g} & {c:g} & {cells} & {rk} & {'--' if (b, c) == (1.0, 1.0) else col} \\\\")
         if (b, c) == (1.0, 1.0):
-            rows.append("\\midrule")
-    T["tab_mismatch"] = ("\\begin{tabular}{rr rrrr r}\n\\toprule\n$\\beta$ ratio & $c$ ratio & A & B & C & D & "
-                         "$\\hat\\alpha{=}0$ \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+            trows.append("\\midrule")
+    T["tab_mismatch"] = ("\\begin{tabular}{rr rrrr rr r}\n\\toprule\n & & \\multicolumn{4}{c}{mean angle to $\\theta^*$ (deg)} & "
+                         "\\multicolumn{2}{c}{ranking acc.} & \\\\\n\\cmidrule(lr){3-6}\\cmidrule(lr){7-8}\n"
+                         "$\\beta$ ratio & $c$ ratio & A & B & C & D & A & B & $\\hat\\alpha{=}0$ \\\\\n\\midrule\n"
+                         + "\n".join(trows) + "\n\\bottomrule\n\\end{tabular}\n")
+    if MM:
+        R0 = "recency-a0-b00.2-Binf-P0"
+        bb = [x for x in mism if x["cell"].startswith("betabern") and x["c_ratio"] != 1.0]
+        M.update(MmAmatchedMax=g(mext(H1, 1.0, 1.0, "A", "angle_deg", max), 2),
+                 MmActwoMin=g(mext(H1, 1.0, 2.0, "A", "angle_deg", min), 3),
+                 MmBseedMaxHone=g(max(mext(H1, b_, c_, "B", "angle_deg", max) for b_, c_ in order), 2),
+                 MmBmeanMaxRec=g(max(mmean(R0, b_, c_, "B", "angle_deg") for b_, c_ in order), 2),
+                 MmBseedMaxRec=g(max(mext(R0, b_, c_, "B", "angle_deg", max) for b_, c_ in order), 2),
+                 MmRankActwo=g(mmean(H1, 1.0, 2.0, "A", "ranking_accuracy"), 2),
+                 MmRankAmatched=g(mmean(H1, 1.0, 1.0, "A", "ranking_accuracy"), 2),
+                 MmRankBctwo=g(mmean(H1, 1.0, 2.0, "B", "ranking_accuracy"), 2),
+                 MmRegretActwo=g(mmean(H1, 1.0, 2.0, "A", "regret_recovery"), 2),
+                 MmNllActwo=g(mmean(H1, 1.0, 2.0, "A", "nll"), 2),
+                 MmPredChalf=g(mmean(H1, 1.0, 0.5, "A", "mean_pred_rate"), 2),
+                 MmLabelRate=g(mmean(H1, 1.0, 1.0, "A", "mean_label_rate"), 2),
+                 MmCollapseBB=str(sum((x.get("n_C_collapsed_to_A") or 0) == x["n"] for x in bb)), MmBBcWrong=str(len(bb)),
+                 MmModesCtwo=g(sum(mmean(H1, 1.0, 2.0, e, "n_modes") for e in "AC") / 2, 2),
+                 MmModesMatched=g(sum(mmean(H1, 1.0, 1.0, e, "n_modes") for e in "AC") / 2, 2))
+        import math as _m
+        q = mmean(H1, 1.0, 1.0, "A", "mean_label_rate")
+        M["MmBaseEntropy"] = g(-(q * _m.log(q) + (1 - q) * _m.log(1 - q)), 2)
+    if mech:
+        mc = mech["cells"][H1]
+        M.update(MechDrift=g(mc["drift_logit_mean"]), MechDriftP=g(mc["drift_logit_p95_mean"]),
+                 MechAbove=g(100 * mc["frac_delta_above_2c_any_belief"]), MechRate=g(100 * mc["train_intervention_rate"]))
     # ---------------- secondary / exploratory
     sm = {(x["cell"], x["estimator"]): x for x in s["secondary_metrics"]["result"]}
     M.update(RegretMax=g(max(sm[(H1, e)]["regret_mean"] for e in "ABCD"), 2),
@@ -193,16 +235,56 @@ def build(an: dict, rows: list[dict] | None = None) -> tuple[dict[str, str], dic
     conv = [x for x in s["convergence"]["result"] if x["fit_group"] == "matched"]
     M.update(ConvNotC=str(sum(x["n_not_converged"] for x in conv if x["estimator"] == "C")),
              ConvNotAll=str(sum(x["n_not_converged"] for x in conv)), ConvFits=str(sum(x["n_fits"] for x in conv)))
-    # ---------------- hypothesis table
+    # ---------------- added after the strict grader audit (reporting revision R2)
+    hm = {e: sm[(H1, e)] for e in "ABCD"}
+    v = cva[H1]
+    M.update(BrierA=g(hm["A"]["brier_mean"], 3), BrierC=g(hm["C"]["brier_mean"], 3), BrierD=g(hm["D"]["brier_mean"], 3),
+             BrierCA=f"{g(v['brier_mean'])}\\;[{g(v['brier_lo'])},\\,{g(v['brier_hi'])}]",
+             RegretCA=f"{g(v['regret_recovery_mean'])}\\;[{g(v['regret_recovery_lo'])},\\,{g(v['regret_recovery_hi'])}]",
+             ExA=g(hm["A"]["excess_nll_mean"]), ExC=g(hm["C"]["excess_nll_mean"]), ExD=g(hm["D"]["excess_nll_mean"]),
+             ExRed=g(100 * (1 - hm["C"]["excess_nll_mean"] / hm["A"]["excess_nll_mean"])),
+             AngD=g(hm["D"]["angle_deg_mean"], 3), AngB=g(hm["B"]["angle_deg_mean"], 3))
+    cvb = {x["cell"]: x for x in s["C_vs_B"]["result"]}[H1]
+    M.update(CvbNll=f"{g(cvb['nll_mean'])}\\;[{g(cvb['nll_lo'])},\\,{g(cvb['nll_hi'])}]",
+             CvbAng=f"{g(cvb['angle_deg_mean'])}\\;[{g(cvb['angle_deg_lo'])},\\,{g(cvb['angle_deg_hi'])}]")
+    rec = [c for c in cva if c.startswith("recency") and not c.startswith("recency-a0-")]
+    M["CvaDriftAngMax"] = g(max(cva[c]["angle_deg_mean"] for c in rec), 2)
+    budc = [c for c in rec if "-Binf-" not in c]
+    M.update(CvaBudN=str(len(budc)), CvaBudNllPos=str(sum(cva[c]["nll_lo"] > 0 for c in budc)))
+    fat = cvd["threshold_fatigue-s2-m00.5-Binf-P0"]
+    M["CvdFatigueCI"] = f"{g(fat['nll_mean'])}\\;[{g(fat['nll_lo'])},\\,{g(fat['nll_hi'])}]"
+    db = {x["cell"]: x for x in s["directional_bias"]["result"]}
+    d1, d0 = db[H1], db[H3A]
+    M.update(DirA=f"{g(d1['proj_tangent_A_mean'])}\\;[{g(d1['proj_tangent_A_lo'])},\\,{g(d1['proj_tangent_A_hi'])}]",
+             DirC=f"{g(d1['proj_tangent_C_mean'])}\\;[{g(d1['proj_tangent_C_lo'])},\\,{g(d1['proj_tangent_C_hi'])}]",
+             DirAneg=str(20 - int(d1["proj_tangent_A_n_pos"])),
+             DirAzero=f"{g(d0['proj_tangent_A_mean'])}\\;[{g(d0['proj_tangent_A_lo'])},\\,{g(d0['proj_tangent_A_hi'])}]")
+    sens = s["sensitivity"]["result"]
+    M.update(SensTau=g(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_tau")), 2),
+             SensSigma=g(max(x["angle_change_max"] for x in sens if x["fit_group"].startswith("sens_sigma")), 2))
+    M["HthreeANllMean"] = g(h3["intervals"][f"{H3A}/nll"]["mean"])
+    import math as _m
+    ts = [2.0, 2.0, 1.0]
+    nrm = _m.sqrt(sum(x * x for x in ts))
+    eq = sum(x / nrm for x in ts) / _m.sqrt(3)
+    M.update(EqCos=g(eq, 3), EqAng=g(_m.degrees(_m.acos(eq)), 3))
+    if gonogo:
+        cs = gonogo["cells"].values()
+        M.update(GoCosMin=g(min(x["mean_cosine"] for x in cs), 4), GoNullMax=g(max(x["perm_null"]["mean_cosine"] for x in cs), 2))
+
+    def sc(v: dict, f: float, sig: int = 2) -> str:
+        return f"{g(v['mean'] * f, sig)}\\;[{g(v['pct_lo'] * f, sig)},\\,{g(v['pct_hi'] * f, sig)}]"
+    e1, e1p = h1["endpoints"], h1p["endpoints"]
+    hI = h3["intervals"]
     T["tab_hyp"] = "\n".join([
-        "\\begin{tabular}{l l l l l}", "\\toprule",
-        "Test (category) & Cell & $\\Delta$NLL (nats/dec.) & $\\Delta\\cos$ & Rule / result \\\\", "\\midrule",
-        f"H1 (confirmatory) & BB $s{{=}}2$, no probes & ${M['HoneNll']}$ & ${M['HoneCos']}$ & both LB $>0$: {M['HonePass']} \\\\",
-        f"H1 rule, probe arm (estimation) & BB $s{{=}}2$, probes & ${M['HoneProbeNll']}$ & ${M['HoneProbeCos']}$ & would {M['HoneProbePass']} \\\\",
-        f"H3 (confirmatory, 90\\%) & rec.\\ $\\alpha^*{{=}}0$, $b_0{{=}}0.2$ & ${M['HthreeANll']}$ & ${M['HthreeACos']}$ & \\multirow{{2}}{{*}}{{inside $\\pm0.02/\\pm0.05$: {M['HthreePass']}}} \\\\",
-        f" & rec.\\ $\\alpha^*{{=}}0$, $b_0{{=}}0.8$ & ${M['HthreeBNll']}$ & ${M['HthreeBCos']}$ & \\\\",
-        f"H2 (estimation) & BB $s{{=}}2$, P0$-$P1 & ${M['HtwoHoneNll']}$ & ${M['HtwoHoneCos']}$ & no threshold \\\\",
-        f"\\quad excess NLL, same pair & & ${M['HtwoHoneExcess']}$ & & label-set free \\\\",
+        "\\begin{tabular}{@{}l l l l l@{}}", "\\toprule",
+        "Test & Cell & $\\Delta$NLL ($10^{-3}$) & $\\Delta\\cos$ ($10^{-4}$) & Result \\\\", "\\midrule",
+        f"H1 (confirmatory) & BB, no probes & ${sc(e1['nll'], 1e3)}$ & ${sc(e1['cos'], 1e4)}$ & {M['HonePass']} \\\\",
+        f"H1 rule, probe arm & BB, probes & ${sc(e1p['nll'], 1e3)}$ & ${sc(e1p['cos'], 1e4)}$ & (would pass) \\\\",
+        f"H3 (confirm., 90\\%) & $\\alpha^*{{=}}0$, $b_0{{=}}0.2$ & ${sc(hI[H3A + '/nll'], 1e3)}$ & ${sc(hI[H3A + '/cos'], 1e4)}$ & {M['HthreePass']} \\\\",
+        f" & $\\alpha^*{{=}}0$, $b_0{{=}}0.8$ & ${sc(hI[H3B + '/nll'], 1e3)}$ & ${sc(hI[H3B + '/cos'], 1e4)}$ & \\\\",
+        f"H2 (estimation) & BB, probe vs none & ${sc(hp['intervals']['nll'], 1e3)}$ & ${sc(hp['intervals']['cos'], 1e4)}$ & null$^\\dagger$ \\\\",
+        f"\\quad excess NLL & BB, probe vs none & ${sc(hp['intervals']['excess_nll'], 1e3)}$ & & \\\\",
         "\\bottomrule", "\\end{tabular}", ""])
     return M, T
 
@@ -211,18 +293,27 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--analysis", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--mechanism", type=Path, default=None,
+                    help="mechanism.json from experiments/mechanism_diagnostics.py (exploratory, post hoc)")
     a = ap.parse_args(argv)
     an = json.loads((a.analysis / "analysis.json").read_text())
     if not an.get("reporting_revision"):
         raise SystemExit("expected a reporting-revision analysis (verified against the frozen one)")
-    rp = Path("results/main/rows.json")
-    rows = None
-    if rp.exists():
-        import hashlib
-        want = an["inputs"]["files_sha256"].get("main/rows.json")
-        if want and hashlib.sha256(rp.read_bytes()).hexdigest() == want:
-            rows = json.loads(rp.read_text())
-    M, T = build(an, rows)
+    import hashlib
+
+    def verified(rel: str, key: str):
+        p = Path("results") / rel
+        want = an["inputs"]["files_sha256"].get(key)
+        if p.exists() and want and hashlib.sha256(p.read_bytes()).hexdigest() == want:
+            return json.loads(p.read_text())
+        raise SystemExit(f"{p} missing or not the file analysis.json was made from")
+    rows, mm_rows = verified("main/rows.json", "main/rows.json"), verified("mismatch/rows.json", "mismatch/rows.json")
+    mech = json.loads(a.mechanism.read_text()) if a.mechanism and a.mechanism.exists() else None
+    if mech and mech["inputs"]["datasets_json_sha256"] != an["inputs"]["files_sha256"]["main/datasets.json"]:
+        raise SystemExit("mechanism.json was computed from other datasets")
+    gp = Path("results/pilot/gonogo/gonogo_summary.json")
+    gonogo = json.loads(gp.read_text()) if gp.exists() else None
+    M, T = build(an, rows, mm_rows, mech, gonogo)
     a.out.mkdir(parents=True, exist_ok=True)
     head = (f"% GENERATED by experiments/paper_numbers.py from {a.analysis}/analysis.json "
             f"(reporting revision {an['reporting_revision']['revision_id']}); do not edit by hand.\n")

@@ -146,3 +146,11 @@ def test_historical_outputs_are_never_overwritten(repo):
         with pytest.raises(PermissionError, match="historical output"):
             _verify(repo, out=repo / h)
     AZ.refuse_historical(repo / "results" / "main" / "reporting_r1" / "analysis", repo)   # allowed
+
+
+def test_plain_cell_labels():
+    import figures as FG
+    assert FG.plain("betabern-s2-m00.5-Binf-P0") == "Beta-Bernoulli ν=2, m0=0.5"
+    assert FG.plain("recency-a0.05-b00.2-B3-P1") == "recency α*=0.05, b0=0.2, budget 3, probes"
+    assert FG.plain("threshold_fatigue-s2-m00.5-Binf") == "fatigue ν=2, m0=0.5"
+    assert FG.plain("not-a-cell") == "not-a-cell"

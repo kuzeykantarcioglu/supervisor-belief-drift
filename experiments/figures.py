@@ -43,6 +43,7 @@ import argparse
 import hashlib
 import json
 import sys
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Sequence
@@ -78,7 +79,32 @@ def style() -> None:
 
 
 def _suptitle(fig, title: str, label: str) -> None:
-    fig.suptitle(title + (f"\n{label}" if label else ""), fontsize=9.5, color=INK, x=0.01, ha="left")
+    """Figure title only on LABELLED (pilot / exploratory-setting) outputs; final figures carry no title
+    (the manuscript caption describes them; R2: no internal category tags inside figures)."""
+    if label:
+        fig.suptitle(title + f"\n{label}", fontsize=9.5, color=INK, x=0.01, ha="left")
+
+
+_CELL_RE = re.compile(r"^(?P<kind>betabern|recency|lapse|threshold_fatigue)-(?P<a>[^-]+)-(?P<b>[^-]+)-B(?P<B>[^-]+)(?:-P(?P<P>[01]))?$")
+
+
+def plain(cell: str) -> str:
+    """Reader-facing name of a sweep cell, e.g. 'Beta-Bernoulli ν=2, m0=0.5' or 'recency α*=0, b0=0.2'
+    (+ ', budget 3' / ', probes')."""
+    m = _CELL_RE.match(cell)
+    if not m:
+        return cell
+    k, a, b, B, P = m.group("kind", "a", "b", "B", "P")
+    if k == "recency":
+        txt = f"recency α*={a[1:]}, b0={b[2:]}"
+    else:
+        name = {"betabern": "Beta-Bernoulli", "lapse": "lapse", "threshold_fatigue": "fatigue"}[k]
+        txt = f"{name} ν={a[1:]}, m0={b[2:]}"
+    if B != "inf":
+        txt += f", budget {B}"
+    if P == "1":
+        txt += ", probes"
+    return txt
 
 
 def _save(fig, path: Path) -> Path:
@@ -93,23 +119,23 @@ def _forest_items(an: dict) -> list[dict]:
     """(label, per-seed nll diffs, per-seed cos diffs, nll CI, cos CI, level, margins) from analysis.json."""
     sec = an["sections"]
     items = []
-    for key, tag in (("H1_primary", "H1 primary [confirmatory]"), ("H1_secondary_arm", "H1 probe arm [prespec. estimation]")):
+    for key, tag in (("H1_primary", "H1 (confirmatory)"), ("H1_secondary_arm", "H1 rule, probe arm")):
         if key in sec:
             r = sec[key]["result"]
             ps = r["per_seed"]
-            items.append({"label": f"{tag}\n{r['cell']}", "d_nll": [p["d_nll"] for p in ps],
+            items.append({"label": f"{tag}\n{plain(r['cell'])}", "d_nll": [p["d_nll"] for p in ps],
                           "d_cos": [p["d_cos"] for p in ps], "ci_nll": r["endpoints"]["nll"],
                           "ci_cos": r["endpoints"]["cos"], "level": 95, "margins": None})
     for r in sec.get("H2", {}).get("result", []):
         ps = r["per_seed"]
-        items.append({"label": f"H2 C, P0 vs P1 [prespec. estimation]\n{r['cells'][0][:-3]}", "d_nll": [p["d_nll"] for p in ps],
+        items.append({"label": f"H2: C, no probes vs probes\n{plain(r['cells'][0][:-3])}", "d_nll": [p["d_nll"] for p in ps],
                       "d_cos": [p["d_cos"] for p in ps], "ci_nll": r["intervals"]["nll"],
                       "ci_cos": r["intervals"]["cos"], "level": 95, "margins": None})
     if "H3" in sec:
         r = sec["H3"]["result"]
         for c in r["cells"]:
             ps = r["per_seed"][c]
-            items.append({"label": f"H3 equivalence [confirmatory]\n{c}", "d_nll": [p["d_nll"] for p in ps],
+            items.append({"label": f"H3 (confirmatory)\n{plain(c[:-3])}", "d_nll": [p["d_nll"] for p in ps],
                           "d_cos": [p["d_cos"] for p in ps], "ci_nll": r["intervals"][f"{c}/nll"],
                           "ci_cos": r["intervals"][f"{c}/cos"], "level": 90,
                           "margins": (r["margins"]["nll"], r["margins"]["cos"])})
@@ -124,7 +150,7 @@ def _forest_panel(ax, its: list[dict], key: str, ci_key: str, g) -> list[float]:
         y = n - 1 - i
         d = np.asarray(it[key], dtype=float)
         ci = it[ci_key]
-        ax.scatter(d, y + g.uniform(-0.15, 0.15, d.size), s=11, color=MUTED, alpha=0.8, lw=0, zorder=2)
+        ax.scatter(d, y + g.uniform(-0.15, 0.15, d.size), s=8, color=MUTED, alpha=0.8, lw=0, zorder=2)
         ax.hlines(y, ci["pct_lo"], ci["pct_hi"], color=INK, lw=2.4, zorder=3)
         ax.scatter([ci["mean"]], [y], s=36, color=INK, zorder=4, edgecolor=SURFACE, linewidth=1.5)
         span += list(d) + [ci["pct_lo"], ci["pct_hi"]]
@@ -142,9 +168,9 @@ def fig_paired_differences(an: dict, out: Path, label: str) -> Path | None:
         return None
     groups = [x for x in ([it for it in items if it["margins"] is None], [it for it in items if it["margins"] is not None])
               if x]
-    hr = [0.52 * len(x) + 0.5 for x in groups]
-    fig, axes = plt.subplots(len(groups), 2, figsize=(10.0, sum(hr) + 1.2), squeeze=False,
-                             gridspec_kw={"height_ratios": hr, "hspace": 0.45, "wspace": 0.08})
+    hr = [0.36 * len(x) + 0.45 for x in groups]
+    fig, axes = plt.subplots(len(groups), 2, figsize=(7.6, sum(hr) + 0.9), squeeze=False,
+                             gridspec_kw={"height_ratios": hr, "hspace": 0.42, "wspace": 0.06})
     g = np.random.default_rng(0)  # jitter only (presentation), fixed
     for ri, its in enumerate(groups):
         eq = its[0]["margins"] is not None
@@ -169,7 +195,7 @@ def fig_paired_differences(an: dict, out: Path, label: str) -> Path | None:
             if ri == len(groups) - 1 or not eq:
                 ax.set_xlabel(xl)
             if cj == 0:
-                ax.set_yticklabels([f"{it['label']} ({it['level']}%)" for it in reversed(its)], fontsize=7.5)
+                ax.set_yticklabels([f"{it['label']} ({it['level']}%)" for it in reversed(its)], fontsize=7.8)
             else:
                 ax.set_yticklabels([])
             if ri == 0:
@@ -268,7 +294,7 @@ def fig_belief_paths(rows: list[dict], datasets: list[dict], out: Path, label: s
                     paths.append(AN.fitted_belief_path(r[0], d["outcome"], d["belief_true"]))
             if paths:
                 ax.plot(ep, np.mean(paths, 0), color=EST_COLOR[est], lw=2.0, ls=ls, label=f"{est} fitted (mean)", zorder=2)
-        ax.set_title(cell, loc="left", fontsize=7.5)
+        ax.set_title(plain(cell), loc="left", fontsize=8)
         ax.set_ylim(0, 1)
         if k // nc == nr - 1 or k + nc >= len(cells):
             ax.set_xlabel("training episode")
@@ -324,7 +350,7 @@ def fig_assisted_vs_autonomous(an: dict, out: Path, label: str) -> Path | None:
                 label="autonomous success")
         if all(q.get("checkpoint_weight") is not None for q in rs):
             ax.plot(x, [q["checkpoint_weight"] for q in rs], color=MUTED, lw=1.0, ls="--", label="checkpoint weight w_k")
-        ax.set_title(cell, loc="left", fontsize=7.5)
+        ax.set_title(plain(cell), loc="left", fontsize=8)
         ax.set_xlabel("checkpoint round")
         ax.set_xticks(range(len(x)))
         ax.set_ylim(0, 1)
@@ -357,7 +383,7 @@ def fig_recovery_angles(rows: list[dict], out: Path, label: str) -> Path | None:
             ax.scatter(i + g.uniform(-0.12, 0.12, v.size), v, s=12, color=EST_COLOR[est], alpha=0.85, lw=0)
             ax.hlines(v.mean(), i - 0.28, i + 0.28, color=INK, lw=2.0)
         ax.set_xticks(range(4), AN.ESTS)
-        ax.set_title(cell, loc="left", fontsize=7.5)
+        ax.set_title(plain(cell), loc="left", fontsize=8)
         if k % nc == 0:
             ax.set_ylabel("angle to θ* (deg)")
         ax.set_ylim(0, 1.08 * top)
@@ -378,7 +404,7 @@ def validation_truth(summary_path: Path | None) -> dict | None:
     return {"alpha": float(cell["alpha"]), "b0": float(cell["b0"])}
 
 
-LP_CELLS = (("betabern-s2-m00.5-Binf", "H1 primary (Beta-Bernoulli, misspecified for C)"),
+LP_CELLS = (("betabern-s2-m00.5-Binf", "H1 cell (Beta-Bernoulli; misspecified for C)"),
             ("recency-a0.05-b00.2-Binf", "recency, α* = 0.05 (correctly specified)"),
             ("recency-a0-b00.2-Binf", "recency, α* = 0 (boundary; H3 cell)"))
 UNRELIABLE = "#fbe3e1"
@@ -430,8 +456,8 @@ def fig_likelihood_profiles(profiles: list[dict] | None, out: Path, label: str, 
     if not cells:
         return None
     status = status if status is not None else {}
-    fig, axes = plt.subplots(len(cells), 3, figsize=(10.0, 2.9 * len(cells) + 0.9), squeeze=False,
-                             gridspec_kw={"hspace": 0.78, "wspace": 0.3})
+    fig, axes = plt.subplots(len(cells), 3, figsize=(8.2, 2.55 * len(cells) + 0.6), squeeze=False,
+                             gridspec_kw={"hspace": 0.85, "wspace": 0.36})
     n_grid, n_missing = 0, 0
     for i, (base, title) in enumerate(cells):
         rs = sorted([r for r in profiles if r["cell"][:-3] == base], key=lambda r: (r["probes"], r["seed"]))
@@ -511,8 +537,8 @@ def fig_failure_modes(an: dict, out: Path, label: str) -> Path | None:
     order = [(1.0, 1.0), (1.0, 0.5), (1.0, 2.0), (0.5, 1.0), (2.0, 1.0), (0.5, 0.5), (0.5, 2.0), (2.0, 0.5), (2.0, 2.0)]
     h1 = an["sections"].get("H1_primary", {}).get("result", {})
     gain = (h1.get("effect_sizes", {}).get("endpoints", {}).get("angle_A_minus_C_deg") or {}).get("mean")
-    fig, axes = plt.subplots(1, len(cells), figsize=(3.7 * len(cells) + 0.4, 3.6), squeeze=False, sharey=True,
-                             gridspec_kw={"wspace": 0.08})
+    fig, axes = plt.subplots(1, len(cells), figsize=(2.55 * len(cells) + 0.5, 2.9), squeeze=False, sharey=True,
+                             gridspec_kw={"wspace": 0.07})
     for k, cell in enumerate(cells):
         ax = axes[0, k]
         sub = {(g["beta_ratio"], g["c_ratio"], g["estimator"]): g for g in grid if g["cell"] == cell}
@@ -528,17 +554,17 @@ def fig_failure_modes(an: dict, out: Path, label: str) -> Path | None:
                       color=EST_COLOR[e], lw=1.0, alpha=0.7)
         ax.axvspan(-0.5, 0.5, color="#eef3fb", zorder=0)
         ax.set_yscale("log")
-        ax.set_xticks(range(len(xs)), [f"{b:g}\n{c:g}" for b, c in xs], fontsize=7.5)
-        ax.set_xlabel("assumed/true  β (top), c (bottom)", fontsize=8)
-        ax.set_title(cell, loc="left", fontsize=8.5)
+        ax.set_xticks(range(len(xs)), [f"{b:g}\n{c:g}" for b, c in xs], fontsize=7.2)
+        ax.set_xlabel("assumed/true β (upper), c (lower)", fontsize=7.8)
+        ax.set_title(("H1 cell: " if cell == S.H1_PRIMARY else "") + plain(cell), loc="left", fontsize=8.2)
         ax.axhline(90.0, color=MUTED, lw=0.8, ls=":")
         if k == 0:
-            ax.set_ylabel("angle to θ* (deg; dot = mean, line to max)")
+            ax.set_ylabel("angle to θ* (deg)")
             if gain is not None:
-                ax.text(0.02, 0.97, f"matched H1 gain of C over A: {gain:.2g}°", transform=ax.transAxes, ha="left",
-                        va="top", fontsize=7.5, color=INK2)
+                ax.text(0.03, 0.40, f"matched gain\nC vs A: {gain:.2g}°", transform=ax.transAxes, ha="left",
+                        va="bottom", fontsize=7.2, color=INK2)
     h, lab = axes[0, 0].get_legend_handles_labels()
-    fig.legend(h, [f"estimator {x}" for x in lab], loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4, fontsize=8)
+    fig.legend(h, [f"estimator {x}" for x in lab], loc="lower center", bbox_to_anchor=(0.5, 0.97), ncol=4, fontsize=8)
     _suptitle(fig, "[core-post-plan] Reward-direction error under β/c misspecification (shaded = matched; "
                    "dotted = 90°, orthogonal); data at β* = 10, c* = 0.5", label)
     return _save(fig, out / "failure_modes.png")

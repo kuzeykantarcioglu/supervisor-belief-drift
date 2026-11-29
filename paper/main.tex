@@ -5,26 +5,22 @@
 \IfFileExists{neurips_2025.sty}{\usepackage[final]{neurips_2025}}{\usepackage{neurips_layout_check}}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{hyperref,url,booktabs,amsfonts,amsmath,amssymb,amsthm,nicefrac,microtype,graphicx,multirow,xcolor}
+\usepackage{hyperref,url,booktabs,amsfonts,amsmath,amssymb,amsthm,nicefrac,microtype,graphicx,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
-\graphicspath{{../results/main/reporting_r1/figures/}{../results/pilot/simulator_viz/}}
+\graphicspath{{../results/main/reporting_r2/figures/}{../results/pilot/simulator_viz/}}
 \input{generated/numbers.tex}
 
-% Review aid for the author: \reviewnote{...} prints a coloured note; set \reviewnotesfalse to hide all.
-\newif\ifreviewnotes\reviewnotestrue
+% Review aid: \reviewnote{...} prints a coloured note when \reviewnotestrue (author review build only).
+\newif\ifreviewnotes\reviewnotesfalse
 \newcommand{\reviewnote}[1]{\ifreviewnotes{\color{purple}\footnotesize[\textbf{Author review:} #1]}\fi}
 
 \newtheorem{theorem}{Theorem}
-\newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
-\newtheorem{corollary}{Corollary}
 \theoremstyle{definition}
 \newtheorem{assumption}{Assumption}
-\newtheorem{remark}{Remark}
-\newcommand{\E}{\mathbb{E}}
 \newcommand{\thetastar}{\theta^{*}}
 
-\title{Learning from Human Interventions under Changing Supervisor Beliefs:\\ Belief Drift Is a Small Effect, Cost Misspecification a Large One}
+\title{Learning from Human Interventions under Changing Supervisor Beliefs:\\ In a Controlled Simulation, Intervention-Cost Errors Outweigh Belief Drift}
 
 \author{Kuzey Kantarc{\i}o\u{g}lu\\ Stanford University}
 
@@ -32,210 +28,298 @@
 \maketitle
 
 \begin{abstract}
-A supervisor who watches a robot improve may intervene less because the robot got better or because the supervisor came to trust it. Reward learning from interventions that ignores this belief drift can misattribute supervision changes to the reward. We test, in a controlled synthetic pushing task with prespecified hypotheses, frozen configurations and 20 paired seeds, whether modelling the supervisor's changing belief improves reward inference from intervention data. A dynamic-belief estimator beats a stationary one under an out-of-model Beta--Bernoulli supervisor (confirmatory H1 passes), but the gain is small: $\HoneNll$ nats per decision of held-out log-loss and $\HoneAng^\circ$ of reward direction, with no measurable decision consequence. Under constant beliefs the two models are equivalent within prespecified margins (H3 passes), although the margins turn out to be too wide to discriminate. Frozen-policy probes do not improve estimation at an equal data budget (H2 null). The dominant failure mode in the tested setting is a different one: a factor-two error in the assumed intervention cost moves the recovered reward by $\MmChalfC^\circ$--$\MmCtwoC^\circ$ for the stationary, dynamic and even belief-oracle estimators, $\MmGainRatioLo$--$\MmGainRatioHi$ times the angle gained by modelling belief drift, whereas a model with free per-round intercepts stays within $\MmBmaxAngle^\circ$. We also prove local and global identifiability conditions for reward direction and belief rate in a two-feature model, and show that identifiability does not require probes. All results are synthetic; we make no claim about human supervisors or physical robots.
+A supervisor who watches a robot improve may intervene less because the robot got better or because the supervisor came to trust it. Reward learning that ignores this belief drift can misattribute the change to the reward. In a synthetic pushing task with a pre-analysis plan, frozen configurations and 20 paired seeds, we compare stationary, per-round, dynamic-belief and belief-oracle intervention models. Modelling belief drift helps reliably but slightly. Under a Beta--Bernoulli supervisor whose update rule the dynamic model does not assume, it improves held-out log-loss by $\HoneNll$ nats per decision and the reward direction by $\HoneAng^\circ$ (confirmatory H1 passes), with no detectable decision consequence. Under constant beliefs the two models are equivalent within the prespecified margins (H3), although these margins barely discriminate. Frozen-policy probes show no detectable estimation benefit at an equal budget (H2). A factor-two error in the assumed intervention cost is far more damaging: the stationary, dynamic and belief-oracle estimators end at mean angles of $\MmChalfC^\circ$--$\MmCtwoD^\circ$ from the true reward. We prove local and global identifiability conditions for the reward direction and belief rate in a two-feature model, and show that under correct specification identification does not require probes. All results are synthetic.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
-Interventions are a cheap and natural form of human feedback: the supervisor watches a robot and takes over when it is about to fail. Both a takeover and its absence carry information about what the supervisor values \citep{jeon2020reward,korkmaz2025mile}. Standard intervention likelihoods treat the supervisor's decision rule as fixed. Real supervisors are not fixed: trust in a robot changes with its observed successes and failures \citep{lee2004trust,chi2023trust}, and perceived competence changes both missed and unnecessary corrections \citep{wang2025competency}. When the robot's policy also improves over training, a falling intervention rate is ambiguous. It can mean the robot got better, the supervisor got more trusting, or both. A learner that assumes stationary supervision may push the residual into the reward estimate. This is an inversion problem with a bias: a confounded observation model (CS329H's ``inversion problems and bias corrections'').
+Interventions are a cheap form of human feedback. The supervisor watches a robot and takes over when it is about to fail, and both a takeover and its absence carry information about what the supervisor values \citep{jeon2020reward,spencer2020learning}. Intervention likelihoods typically fix the supervisor's decision rule. Yet trust in a robot changes with its observed successes and failures \citep{lee2004trust,chi2023trust}, and perceived competence changes which corrections people give \citep{wang2025competency}. When the robot's policy also improves, a falling intervention rate is ambiguous: the robot may have improved, the supervisor may have come to trust it, or both. A learner that assumes stationary supervision may push the residual into the reward estimate. This is a bias in an inversion problem, caused by a confounded observation model.
 
-We ask three prespecified questions. \textbf{H1}: when the supervisor's belief changes substantially, does a model that tracks it improve held-out intervention prediction and reward recovery relative to a stationary model? \textbf{H2}: do frozen-policy probe episodes, which show the supervisor identical robot behaviour at different times, help separate supervision shifts from policy changes at an equal data budget? \textbf{H3}: under constant beliefs, is the dynamic model practically equivalent to the stationary one? Following TA feedback, we also promote misspecification of the supervisor's rationality $\beta$ and intervention cost $c$ into the core study, and prove identifiability conditions for the reward direction and belief rate.
+We ask three prespecified questions.
+\textbf{H1}: when the supervisor's belief changes substantially, does a model that tracks it improve held-out intervention prediction and reward recovery over a stationary model?
+\textbf{H2}: do frozen-policy probe episodes help separate supervision shifts from policy changes at an equal data budget?
+\textbf{H3}: under constant beliefs, is the dynamic model practically equivalent to the stationary one?
+Following TA feedback, misspecification of the supervisor's rationality $\beta$ and intervention cost $c$ is part of the core study, and we prove identifiability conditions for the reward direction and belief rate.
 
 \textbf{Contributions.}
-(i) A controlled, reproducible simulation study with a pre-analysis plan, frozen configurations, 20 paired seeds and four estimators: stationary (A), per-round (B), dynamic recency belief (C) and a belief oracle (D). The primary H1 test uses a supervisor whose belief rule C does not assume.
-(ii) Population identifiability results for $(\theta, b_0, \alpha)$ in a two-feature model: a local sufficient condition, a global result for an explicit design, counterexamples, and the fact that probes are not necessary for identification (\S\ref{sec:theory}).
-(iii) Empirical findings, reported at the strength the evidence supports (\S\ref{sec:results}). The confirmatory H1 effect is real but small. H3 equivalence passes, but its margins do not discriminate. H2 is null on every estimation endpoint. Cost misspecification moves the reward estimate far more than belief drift does in the tested setting, and a free per-round offset is a robust fallback.
-(iv) Negative and null results are preserved. A post-freeze independent audit and a logged reporting revision are documented (\S\ref{sec:repro}).
+(i) A reproducible simulation study with a pre-analysis plan, frozen configurations, 20 paired seeds and four estimators: stationary (A), per-round (B), dynamic recency belief (C) and belief oracle (D). The primary H1 test uses a supervisor whose belief rule C does not assume.
+(ii) Population identifiability results for $(\theta,b_0,\alpha)$ in a two-feature model: a local sufficient condition, a global result for an explicit design, a counterexample to global identification, and a proof that under correct specification probes are not needed for identification (\S\ref{sec:theory}).
+(iii) Findings stated at the strength the evidence supports. The H1 effect is reliable but small. H3 passes, but its margins do not discriminate. H2 is null. A misplaced intervention threshold moves the reward estimate far more than ignored belief drift does.
+(iv) Preserved negative and null results, a post-freeze independent audit, and logged reporting-only revisions (\S\ref{sec:repro}).
 
-\textbf{Connection to course topics.} The intervention decision is a binary logit choice model, and $\beta$ is the Boltzmann rationality coefficient of a noisily rational human (discrete choice, Lectures 2--3). All estimators are maximum-likelihood or weakly penalised MAP fits of that model (Lectures 5--6). Inferring $\theta$ from takeovers and non-takeovers is inverse reward learning from implicit feedback (Lecture 10; \citealp{jeon2020reward}). A supervisor who reasons about the robot's likely action is modelling the other agent, as in assistance games (Lectures 11--13; \citealp{hadfield2016cirl}). The recency rule is a boundedly rational, non-Bayesian belief update (Lecture 15). Identifiability, equivalence testing and paired bootstrap inference are the course's evaluation methodology applied to a human-feedback model.
+\textbf{Connection to course topics.} The intervention decision is a binary random-utility (logit) choice, in which $\beta$ is the rationality coefficient and $c$ the constant of the ``intervene'' alternative (Lectures~2--3). The estimators are maximum-likelihood or weakly penalised MAP fits, and the Beta--Bernoulli supervisor is a conjugate Bayesian learner (Lectures~5--6). Identifiability is a rank condition on the Fisher information, and whether probes help at a fixed budget is an experimental-design question (Lecture~7). As in assisted bandits, the human is itself learning, so its choices are non-stationary and should not be read as fixed preferences (Lecture~11; \citealp{chan2019assistive}). The recency rule is a boundedly rational belief update (Lecture~15).
 
 \section{Related work}
 \label{sec:related}
-\textbf{Learning from interventions and corrections.} Interactive imitation learning uses expert takeovers as labels \citep{ross2011dagger,kelly2019hgdagger}. Sirius reweights intervention data using a proxy for human trust during deployment \citep{liu2025sirius}. MILE models when a human intervenes and learns a policy jointly with a model of the human \citep{korkmaz2025mile}. Our stationary baseline A is inspired by MILE's intervention likelihood but is not a reproduction of MILE. Physical corrections and other implicit feedback can be read as evidence about reward \citep{bajcsy2017physical,jeon2020reward}. Recent work exploits correction timing \citep{wang2026timing} and handles delayed \citep{zhu2026delayed} or inconsistent \citep{zhang2026gains} interventions. To isolate belief drift, we hold reaction delay fixed.
+\textbf{Learning from interventions.} Interactive imitation learning queries expert labels on learner states \citep{ross2011dagger}. Human-gated variants learn from takeovers \citep{kelly2019hgdagger}, and expert intervention learning also uses non-intervention as implicit feedback \citep{spencer2020learning}. Sirius reweights intervention data with a proxy for human trust \citep{liu2025sirius}. MILE learns a policy jointly with a model of when the human intervenes \citep{korkmaz2025mile}. Its intervention model fixes the cost and noise scale per task and assumes the human's mental model of the robot is accurate. Our baseline A has the same structure, with a logit in place of a probit, so our cost sensitivity bears on such likelihoods; we did not test MILE itself. Other work uses correction timing \citep{wang2026timing} or handles delayed \citep{zhu2026delayed} and inconsistent \citep{zhang2026gains} interventions. We hold reaction delay fixed.
 
-\textbf{Changing beliefs about robots.} Trust in automation is dynamic and driven by observed performance \citep{lee2004trust}. Online trust-inference models \citep{xu2015optimo} and trust-aware POMDPs \citep{chen2020trust} maintain a latent trust state. BAIT estimates evolving human beliefs and acts to influence them \citep{mun2026bait}. People update trust while teaching robots \citep{chi2023trust}, and robot competence affects which corrections they give \citep{wang2025competency}. These works establish that beliefs change. We ask a narrower question: how much does ignoring that change corrupt the reward extracted from interventions, compared with other plausible errors in the observation model? We do not claim that modelling trust, or modelling non-interventions, is new.
+\textbf{Changing beliefs about robots.} Trust in automation is dynamic and performance-driven \citep{lee2004trust}. Online trust-inference models \citep{xu2015optimo} and trust-aware POMDPs \citep{chen2020trust} keep a latent trust state, and BAIT estimates evolving human beliefs and acts to shape them \citep{mun2026bait}. We do not claim that modelling trust or non-interventions is new. We ask how much ignoring belief change corrupts the reward extracted from interventions, relative to other errors in the observation model.
 
-\textbf{Misspecification and identifiability in reward learning.} Misspecifying the human's rationality level changes what reward is inferred \citep{ghosal2023rationality}. IRL can be highly sensitive to misspecified behavioural models \citep{skalse2023misspecification}. Hypothesis-space misspecification can be detected from the data \citep{bobu2020quantifying}. Identifiability of rewards in IRL has been characterised for entropy-regularised MDPs \citep{kim2021reward,cao2021identifiability}. Our theory concerns a different object: the joint identifiability of a reward direction and a belief-dynamics parameter from intervention probabilities. The link between nonsingular information and local identification goes back to \citet{rothenberg1971identification}. Under misspecification, the maximum-likelihood estimate converges to a pseudo-true parameter \citep{white1982misspecified}. This is how we interpret estimator C on Beta--Bernoulli data and every estimator in the mismatch grid.
+\textbf{Misspecification and identifiability.} Reward and the human's planner or beliefs cannot be separated from behaviour without structural assumptions \citep{armstrong2018occam}. Prior work jointly infers preferences with false beliefs \citep{evans2016learning} or misbelieved dynamics \citep{reddy2018where}. The assumed rationality level changes the inferred reward \citep{ghosal2023rationality}. Standard IRL behavioural models are robust only to limited misspecification \citep{skalse2023misspecification}, and misspecification can be detected from data \citep{bobu2020quantifying}. Reward identifiability has been characterised for entropy-regularised MDPs \citep{kim2021reward,cao2021identifiability}. We instead give sufficient conditions for jointly identifying a reward direction and a belief-update rate from intervention probabilities, building on the information-matrix view of local identification \citep{rothenberg1971identification}. Under misspecification, each fit estimates a pseudo-true parameter, the KL projection of the generator \citep{white1982misspecified}; we apply this heuristically to our sequential, penalised fits.
 
 \section{Problem setup}
 \label{sec:setup}
-\textbf{Task and features.} A pusher moves an object in $[0,1]^2$ to a goal past a disk obstacle, with 6 discrete actions (push, $\pm45^\circ$ detours, half push, recover, wait) and at most $T{=}30$ decisions per episode. Features $\phi\in[-1,1]^3$ measure progress, obstacle safety and action cost. The short-horizon action value is $Q_\theta(s,a)=\theta^\top\psi(s,a)$, with $\psi(s,a)=\sum_{h<5}0.9^h\phi(s_h,a_h)$ rolled out under a fixed, $\theta$-independent heuristic continuation. $Q_\theta$ is therefore exactly linear in $\theta$, and $\psi$ is known to the learner. The true reward is $\thetastar=(2,2,1)/3$ ($\|\thetastar\|=1$). The robot executes ten scripted checkpoints $\pi_k=w_k\pi_C+(1-w_k)\pi_N$, $w_k=k/9$, between a novice and a competent reference policy. Each checkpoint has 20 episodes, and autonomous success rises from near 0 to near 1. Inferred rewards never change the schedule.
+\textbf{Task.} A pusher moves an object in $[0,1]^2$ to a goal past a disk obstacle. It has 6 discrete actions (push, $\pm45^\circ$ detours, half push, recover, wait) and at most $T{=}30$ decisions per episode. Features $\phi\in[-1,1]^3$ measure progress, obstacle safety and action cost. The value of an action is $Q_\theta(s,a)=\theta^\top\psi(s,a)$, with $\psi(s,a)=\sum_{h<5}0.9^h\phi(s_h,a_h)$ rolled out under a fixed, $\theta$-independent heuristic continuation. $Q_\theta$ is therefore linear in $\theta$, and $\psi$ is known to the learner. The true reward is $\thetastar=(2,2,1)/3$. The robot runs ten scripted checkpoints $\pi_r=w_r\pi_C+(1-w_r)\pi_N$, $w_r=r/9$, between a novice and a competent reference policy, with 20 episodes each. Autonomous success rises from near 0 to near 1, and inferred rewards never change the schedule.
 
-\textbf{Supervisor.} Before episode $e$ the supervisor holds a belief $b_e\in[0,1]$ about the robot's competence and expects $\pi_{b}=b\,\pi_C+(1-b)\,\pi_N$. It intervenes with probability
+\textbf{Supervisor.} Before episode $k$ the supervisor holds a belief $b_k\in[0,1]$ about the robot's competence and expects $\pi_{b}=b\,\pi_C+(1-b)\,\pi_N$. It intervenes with probability
 \begin{equation}
 P(I{=}1\mid s,\theta,b)=\sigma\!\big(\beta(\Delta(\theta,b,s)-c)\big),\qquad
 \Delta(\theta,b,s)=\max_a Q_\theta(s,a)-\textstyle\sum_a \pi_b(a\mid s)\,Q_\theta(s,a),
 \label{eq:model}
 \end{equation}
-with $\beta{=}10$ and $c{=}0.5$. $\Delta$ is the expected regret of letting the robot act. A takeover executes $\arg\max_a Q_{\thetastar}$ for one step. After each episode the supervisor observes the executed outcome $o_e\in\{0,1\}$, which includes its own interventions, and updates its belief. Under the \emph{recency} rule $b_{e+1}=(1-\alpha)b_e+\alpha o_e$, with $\alpha\in\{0,0.05,0.3\}$ and $b_0\in\{0.2,0.8\}$. The primary H1 supervisor is \emph{Beta--Bernoulli}, $b_e=(s\,m_0+\sum_{j<e}o_j)/(s+e)$ with $s{=}2$ and $m_0{=}0.5$; this is a decaying-rate rule that estimator C does not assume. Robustness supervisors add a fatigue-dependent deterministic threshold or random attention lapses. Interventions may be capped by a per-episode budget $B\in\{\infty,6,3\}$; forced non-interventions are excluded from the likelihood.
+with $\beta{=}10$ and $c{=}0.5$. Here $\Delta$ is the expected regret of letting the robot act. A takeover executes $\arg\max_a Q_{\thetastar}$ for one step. After each episode the supervisor observes the executed outcome $o_k\in\{0,1\}$, which includes its own interventions, and updates its belief. Under the \emph{recency} rule, $b_{k+1}=(1-\alpha)b_k+\alpha o_k$ with $\alpha\in\{0,0.05,0.3\}$ and $b_0\in\{0.2,0.8\}$. The primary H1 supervisor is \emph{Beta--Bernoulli}, $b_k=(\nu m_0+\sum_{j<k}o_j)/(\nu+k)$ with prior strength $\nu{=}2$ and $m_0{=}0.5$; C does not assume this decaying-rate rule. Robustness supervisors add a fatigue-dependent deterministic threshold or random attention lapses. A per-episode budget $B\in\{\infty,6,3\}$ may cap interventions, and forced non-interventions are excluded from the likelihood.
 
-\textbf{Estimators.} All four estimators fit the same eligible decisions by penalised Bernoulli likelihood of \eqref{eq:model}, with $\theta$ on the unit sphere and the assumed $(\beta,c)$. \textbf{A} (stationary) fits one constant belief $b$. \textbf{B} (per-round) adds ridge-penalised round intercepts $\gamma_r$ to A; an intercept is algebraically a per-round cost $c_r=c-\gamma_r/\beta$. \textbf{C} (dynamic) fits $(b_0,\alpha)$ of the recency rule and reconstructs beliefs causally from observed outcomes. \textbf{D} (belief oracle) receives the true belief path but still estimates $\theta$; it is not a reward oracle. Fits use 16 deterministic starts, L-BFGS-B with box bounds (so $\hat\alpha{=}0$ is reachable), and selection by training objective only. Non-converged fits are flagged and never dropped.
+\textbf{Estimators.} All four estimators fit the same eligible decisions by penalised Bernoulli likelihood of \eqref{eq:model}, with $\theta$ on the unit sphere and the assumed $(\beta,c)$.
+\textbf{A} (stationary) fits one constant belief $b$.
+\textbf{B} (per-round) adds ridge-penalised round intercepts $\gamma_r$; an intercept is algebraically a per-round cost $c_r=c-\gamma_r/\beta$.
+\textbf{C} (dynamic) fits $(b_0,\alpha)$ of the recency rule and reconstructs beliefs causally from observed outcomes.
+\textbf{D} (belief oracle) receives the true belief path but still estimates $\theta$.
+Fits use 16 deterministic starts, L-BFGS-B with box bounds (so $\hat\alpha{=}0$ is reachable), and selection by training objective. Non-converged fits are flagged and never dropped.
 
-\textbf{Probes and held-out data.} In the probe arm, three rounds (one per third of training) replace 5 ordinary episodes with episodes of a frozen policy ($w{=}0.5$) from identical initial states and robot randomness; total episodes are matched. Held-out data are separate observation-only shadow episodes of the same frozen policy, about 116 distinct states per seed. Their labels are drawn from the arm's own true belief at that time, and each estimator predicts with its own belief estimate at that time.
+\textbf{Probes and held-out data.} In the probe arm, three rounds (one drawn at random per seed from each third of training) replace 5 ordinary episodes with episodes of a frozen policy ($w{=}0.5$). These start from identical initial states with identical robot randomness, and total episodes are matched. The held-out data are separate observation-only shadow episodes of the same policy, 5 per round. Their labels come from the arm's own true belief, and each estimator predicts with its own belief estimate.
 
 \section{Identifiability}
 \label{sec:theory}
-Does the intervention law \eqref{eq:model} determine $(\theta,b_0,\alpha)$ at all, and are probes needed? We answer for two features, $\theta=(\cos\varphi,\sin\varphi)$, with unknown $\eta=(\varphi,b_0,\alpha)\in S^1\times[0,1]^2$. A \emph{design} is a finite set of decision cells $i=(s_i,k_i)$ (a state and its episode) together with an observed outcome history $o_0,\dots,o_{K-1}$. The population map is $P_D(\eta)=(p_i(\eta))_{i\in D}$, where $p_i$ uses only the outcomes before episode $k_i$.
+We ask whether \eqref{eq:model} determines $(\theta,b_0,\alpha)$, and whether probes are needed. We work with two features, $\theta=(\cos\varphi,\sin\varphi)$ and $\theta_\perp=d\theta/d\varphi$, and unknown $\eta=(\varphi,b_0,\alpha)\in\Theta=S^1\times[0,1]^2$. A \emph{design} is a finite set of decision cells $i=(s_i,k_i)$ (a state and its episode) with an observed outcome history. The population map is $P_D(\eta)=(p_i(\eta))_i$, where $p_i$ uses only the outcomes before episode $k_i$.
 
 \begin{assumption}[A0--A3]\label{ass}
-\textbf{A0} (linear $Q$): $Q_\theta(s,a)=\theta^\top\psi(s,a)$ with known $\theta$-independent $\psi$ over finitely many actions.
-\textbf{A1} (known quantities, sequential conditioning): $\beta>0$, $c$, $\psi$, $\pi_C$, $\pi_N$, the design and the outcome history are known; $p_i$ is the probability of $I_i$ given that decision's own past.
-\textbf{A2} (correct belief model): beliefs follow the recency rule with one $\alpha$ in every episode, probes included.
-\textbf{A3} (locally fixed argmax): at every cell used, $\arg\max_a Q_{\thetastar}(s_i,a)$ is unique.
+\textbf{A0} $Q_\theta=\theta^\top\psi$, with known, $\theta$-independent $\psi$ over finitely many actions.
+\textbf{A1} $\beta>0$, $c$, $\psi$, $\pi_C$, $\pi_N$, the design and the outcomes are known; each $p_i$ is the probability of $I_i$ given that decision's own past.
+\textbf{A2} Beliefs follow the recency rule with one $\alpha$, including in probe episodes.
+\textbf{A3} At every cell used, $\arg\max_aQ_{\thetastar}(s_i,a)$ is unique.
 \end{assumption}
 
-Write $m_X(s)=\sum_a\pi_X(a|s)\psi(s,a)$, the novice regret vector $g=\psi(s,a^*)-m_N$, and the reference contrast $h=m_C-m_N$. Then $\Delta_i=\theta^\top g_i-b_{k_i}\,\theta^\top h_i$ is affine in the belief. Let $x_i=\theta_\perp^\top(g_i-b_{k_i}h_i)$ and $y_i=\theta^\top h_i$. Differentiating the recursion gives $\partial b_k/\partial b_0=(1-\alpha)^k$ and $d_k=\partial b_k/\partial\alpha=\sum_{j<k}(1-\alpha)^{k-1-j}(o_j-b_j)$, a discounted sum of \emph{surprises}. Hence $\partial\Delta_i/\partial\eta=(x_i,\,-y_i(1-\alpha)^{k_i},\,-y_i d_{k_i})$ (Lemmas~\ref{lem:path}--\ref{lem:jac}, App.~\ref{app:proofs}).
+Let $m_X(s)=\sum_a\pi_X(a|s)\psi(s,a)$, $g=\psi(s,a^*)-m_N$ and $h=m_C-m_N$, so that $\Delta_i=\theta^\top g_i-b_{k_i}\theta^\top h_i$. Let $x_i=\theta_\perp^\top(g_i-b_{k_i}h_i)$ and $y_i=\theta^\top h_i$. Differentiating the recursion gives $\partial b_k/\partial b_0=(1-\alpha)^k$ and $d_k=\partial b_k/\partial\alpha=\sum_{j<k}(1-\alpha)^{k-1-j}(o_j-b_j)$, a discounted sum of \emph{surprises}. Hence $\partial\Delta_i/\partial\eta=(x_i,-y_i(1-\alpha)^{k_i},-y_id_{k_i})$ (App.~\ref{app:proofs}).
 
 \begin{theorem}[local identifiability]\label{thm:local}
-Assume A0--A3. Suppose the design contains cells $(s_A,k)$ and $(s_P,k)$ in the same episode and $(s_Q,k{+}1)$ in the next ($s_Q=s_P$ is allowed). If (C1) $x_Ay_P-x_Py_A\neq0$, (C2) $y_Q\neq0$, (C3) $\alpha^*<1$ or $k=0$, and (C4) $o_k\neq b^*_k$ (automatic when $b_0^*\in(0,1)$ and $\alpha^*<1$), then the corresponding $3\times3$ Jacobian minor is
-\[
-\det=(x_Ay_P-x_Py_A)\,y_Q\,(1-\alpha^*)^k\,(o_k-b_k^*)\neq0,
-\]
-and $\eta^*$ is locally identifiable; indeed $P_D$ is injective near $\eta^*$, including at $\alpha^*\in\{0,1\}$.
+Assume A0--A3. Suppose the design contains cells $(s_A,k)$ and $(s_P,k)$ in one episode and $(s_Q,k{+}1)$ in the next; $s_Q=s_P$, a probe repeat, is allowed. Evaluate $x$ and $y$ at $\eta^*$. Suppose (C1) $x_Ay_P-x_Py_A\neq0$, (C2) $y_Q\neq0$, (C3) $\alpha^*<1$ or $k=0$, and (C4) $o_k\neq b_k^*$; C4 is automatic if $b_0^*\in(0,1)$ and $\alpha^*<1$. Then the $3\times3$ Jacobian minor of these rows is $(x_Ay_P-x_Py_A)\,y_Q\,(1-\alpha^*)^k(o_k-b_k^*)\neq0$. Hence $P_D$ is injective near $\eta^*$, and $\eta^*$ is locally identifiable, including when $\alpha^*\in\{0,1\}$. If $h(s_A)=0$, the $A$ cell may lie in any episode.
 \end{theorem}
-C1 says that two states seen at one belief level separate the reward direction from the belief level. C2--C4 say that the change in belief between consecutive episodes, which is driven by a surprise $o_k-b_k$, pins down $\alpha$. The condition is feasible: two states with features $\{(1,0),0\}$ and $\{(0,1),0\}$ give $\det=-\sin^3\!\varphi^*(1-\alpha^*)^k(o_k-b_k^*)\neq0$ for every $\varphi^*\in(0,\pi/2)$. For this design, $\eta^*$ is moreover \emph{globally} identifiable on the full parameter space whenever $\alpha^*>0$. At $\alpha^*=0$ exactly two parameters are equivalent, $\eta^*$ and $(-\varphi^*,1-b_0^*,0)$: a reward sign flip paired with a belief flip, at which the Jacobian has full rank. One further calibration state removes this ambiguity (Theorem~\ref{thm:global}, App.~\ref{app:proofs}). Local identifiability therefore does not imply global identifiability.
 
-\textbf{Probes are not necessary.} Theorem~\ref{thm:local} allows $s_Q\neq s_P$: any belief-sensitive state in the next episode works as well as a probe repeat. Fisher information adds over cells, so a budget-matched probe design changes information by $I_{\text{probe}}=I-I_R+I_P$, where $R$ is the set of replaced cells and $P$ the set of probe cells. Whether this helps depends on which cells are swapped, not on repetition. Replacing a belief-sensitive cell by a probe repeat of a calibration state can drop the rank from 3 to 2. Repetition has identifying value only against unmodelled per-state effects (App.~\ref{app:proofs}). The three-feature analogue (the simulator's dimension) and a rank check on 480 realised pilot designs (rank 4 in all, with Cram\'er--Rao SE of $\theta$ about $1.3$--$1.5^\circ$) are in \texttt{docs/IDENTIFIABILITY.md}.
+C1 means that two states seen at one belief level separate the reward direction from the belief level. C2--C4 mean that a surprise-driven change in belief between consecutive episodes pins down $\alpha$.
 
-\textbf{Identifiability is not estimation performance.} These are population statements under correct specification with known $(\beta,c)$. They say nothing about finite-sample precision, optimiser behaviour, or the misspecified cases that matter most below. The primary H1 supervisor violates A2, so C estimates a pseudo-true $(b_0,\alpha)$ \citep{white1982misspecified}. The mismatch grid violates A1. With unknown $c$ and $\alpha^*=0$, $(b_0,c)$ are exactly confounded whenever $\theta^\top h$ is constant across cells, and $(\beta,b_0,c)$ are confounded when the competent policy is optimal everywhere (App.~\ref{app:proofs}). The theory explains why probes should add little under correct specification. It does not predict the size of the H1 effect.
-\reviewnote{All proofs (App.~A, docs/IDENTIFIABILITY.md) were drafted by an AI agent and checked by two adversarial AI reviews; they require your independent verification.}
+The condition is feasible. Let $s_A$ have actions $\{(1,0),0\}$ with both reference policies on $0$. Let $s_P$ have actions $\{(0,1),0\}$, with $\pi_C$ on $(0,1)$ and $\pi_N$ on $0$, and be seen in episodes $k$ and $k{+}1$. This design gives $\det=-\sin^3\!\varphi^*(1-\alpha^*)^k(o_k-b_k^*)$, which is nonzero under C3--C4 for all $\varphi^*\in(0,\pi/2)$. With $b_0^*\in(0,1)$, $\eta^*$ is then globally identifiable on $\Theta$ whenever $\alpha^*>0$.
+
+At $\alpha^*=0$, exactly $\eta^*$ and $(-\varphi^*,1-b_0^*,0)$ are equivalent: a reflection of the second reward weight paired with $b_0\to1-b_0$, at which the Jacobian has full rank. Local identifiability therefore does not imply global identifiability; one more calibration state restores it (Theorem~\ref{thm:global}).
+
+\textbf{Probes are not necessary under correct specification.} Theorem~\ref{thm:local} allows $s_Q\neq s_P$, so any belief-sensitive state in the next episode works as well as a probe repeat. Hold the outcome history fixed; this is an idealisation, since in the simulator probes also change later beliefs. A budget-matched probe design then changes the Fisher information from $I$ to $I-I_R+I_P$, where $R$ is the set of replaced cells and $P$ the set of probe cells. The effect depends on which cells are swapped, not on repetition, and it can be harmful: replacing a belief-sensitive cell with a repeat of a calibration state removes $\alpha$ from $P_D$ (App.~\ref{app:proofs}, which also states the three-feature analogue).
+
+\textbf{Identifiability is not estimation performance.} These are population statements, under correct specification with known $(\beta,c)$, on a possibly small neighbourhood. They say nothing about finite-sample precision or optimisation.
+
+They also do not cover the cases that matter most below. The H1 supervisor violates A2, so C estimates a pseudo-true $(\theta,b_0,\alpha)$. The mismatch grid violates A1. With unknown $c$ and $\alpha^*=0$, $(b_0,c)$ are exactly confounded when $\theta^\top h$ is constant across cells (App.~\ref{app:proofs}).
+
+On pilot designs of the correctly specified recency supervisor, the probe arm's Cram\'er--Rao SEs are within a few percent of those of a fresh-state control (\texttt{docs/IDENTIFIABILITY.md} \S9.1).
 
 \section{Experimental design and statistics}
 \label{sec:design}
-The main sweep has 52 cells: recency $\{\alpha\}\times\{b_0\}\times\{B\}$, Beta--Bernoulli $s\in\{2,20\}\times m_0\in\{0.2,0.5,0.8\}$, and the two robustness supervisors, each with and without probes, on seeds 0--19. Pilot seeds were disjoint and never reused. Configurations, code and evaluation splits were frozen before any main-seed data existed. The mismatch grid refits all four estimators on the same data with assumed/true ratios $\{0.5,1,2\}^2$ for $(\beta,c)$ in three cells; it is a core post-plan (TA) analysis and descriptive. Co-primary endpoints are held-out intervention NLL per decision and the cosine between $\hat\theta$ and $\thetastar$. Inference uses paired-seed bootstrap (10{,}000 resamples, percentile intervals primary, BCa and $t$ as sensitivity checks). \textbf{H1} passes iff both 95\% lower bounds of $\text{NLL}_A-\text{NLL}_C$ and $\cos_C-\cos_A$ exceed 0 in the Beta--Bernoulli $s{=}2$, no-probe cell. \textbf{H3} requires all 90\% intervals within $\pm0.02$ nats and $\pm0.05$ cosine in both $\alpha^*{=}0$ cells (TOST as an intersection--union test; \citealp{schuirmann1987tost,berger1996bioequivalence}). \textbf{H2} is prespecified estimation with no threshold. Everything else is exploratory and labelled as such.
+\textbf{Sweeps.} The main sweep has 52 cells, each with and without probes, on seeds 0--19. They cover recency supervisors (all combinations of $\alpha$, $b_0$ and $B$), Beta--Bernoulli supervisors ($\nu\in\{2,20\}$, $m_0\in\{0.2,0.5,0.8\}$), and the two robustness supervisors. Pilot seeds were disjoint. Configurations, code and evaluation splits were frozen before any main-seed data existed. The mismatch grid refits all four estimators on the same data with assumed/true ratios $\{0.5,1,2\}^2$ for $(\beta,c)$ in three cells; this is a TA-requested, post-plan, descriptive analysis.
+
+\textbf{Endpoints and tests.} The co-primary endpoints are held-out intervention NLL per decision and the cosine between $\hat\theta$ and $\thetastar$. Inference uses a paired-seed bootstrap \citep{efron1993bootstrap}: 10{,}000 resamples, percentile intervals as primary, and BCa and $t$ intervals as sensitivity checks.
+\textbf{H1} passes iff both 95\% lower bounds, of $\text{NLL}_A-\text{NLL}_C$ and of $\cos_C-\cos_A$, exceed 0 in the Beta--Bernoulli, no-probe cell.
+\textbf{H3} requires every 90\% interval to lie within $\pm0.02$ nats and $\pm0.05$ cosine in both $\alpha^*{=}0$ cells, a TOST applied as an intersection--union test \citep{schuirmann1987tost,berger1996bioequivalence}.
+\textbf{H2} is prespecified estimation with no threshold.
+Everything else is exploratory, and post hoc analyses added after the audit are labelled. The prespecified go/no-go check passed on pilot seeds: stationary cosine $\geq\GoCosMin$ at $\alpha{=}0$, against permutation-null means $\leq\GoNullMax$.
+
+\textbf{Deviations from the plan} (all logged in \texttt{docs/DESIGN.md} \S9).
+(i) The held-out ``probes'' are observation-only shadow episodes, and the supervisor does not update on them, whereas a real supervisor would.
+(ii) The plan fixed no interval method; percentile intervals were set as primary before the freeze, and excess NLL (KL to the generator) was added.
+(iii) Generator constants, such as the fatigue rate, were set from generator-only pilots.
+(iv) A one-step takeover can execute WAIT, which happens in 7.5\% of takeovers in the H1 cell.
+(v) The optional YAM real-data check was not run, because lab approval did not arrive by 22 November.
+(vi) The reaction-delay and learned-reference-policy ablations were not run.
 
 \section{Results}
 \label{sec:results}
 
+\begin{table}[t]
+\centering\small
+\caption{Prespecified tests: paired-seed mean with percentile interval (95\% unless noted; 20 seeds). Positive values favour C (H1, H3) or the probe arm (H2). BB: Beta--Bernoulli ($\nu{=}2$, $m_0{=}0.5$). $^\dagger$This raw-NLL interval reflects different held-out label sets, not better estimation (\S\ref{sec:h2}).}
+\label{tab:hyp}
+\input{generated/tab_hyp.tex}
+\end{table}
+
+\subsection{H1 (confirmatory): passes, with a small effect}
+\textbf{Primary cell.} C beats A on both co-primary endpoints (Table~\ref{tab:hyp}; seed-level view in Fig.~\ref{fig:paired}, App.~\ref{app:figs}). NLL: $\HoneNll$ nats per decision, positive in $\HoneNllPos$ of 20 seeds ($d_z=\HoneNllDz$). Cosine: $\HoneCos$, positive in $\HoneCosPos$ of 20 seeds ($d_z=\HoneCosDz$). Percentile, BCa and $t$ intervals agree. Mean angle to $\thetastar$: $\HoneAngA^\circ$ for A, $\HoneAngC^\circ$ for C and $\AngD^\circ$ for the belief oracle. Brier score: A $\BrierA$, C $\BrierC$, D $\BrierD$. The probe arm agrees: $\HoneProbeNll$ and $\HoneProbeCos$.
+
+\textbf{Effect size.} In absolute terms the effect is small: $\HoneRel$\% of A's NLL and under one degree. Relative to the reducible error it is not small. C removes $\ExRed$\% of A's excess NLL ($\ExA\to\ExC$) and comes within $0.1^\circ$ of the oracle.
+
+\textbf{Mechanism and generality} (exploratory). The gain removes a systematic bias. A's error, projected on the direction in which the regret features drift during training, is $\DirA$ (negative in $\DirAneg$ of 20 seeds). C's is $\DirC$, and A's at $\alpha^*{=}0$ is $\DirAzero$. C's NLL interval lies above A's in all $\CvaNonrecN$ Beta--Bernoulli, lapse and fatigue cells, and its cosine interval in $\CvaNonrecCosPos$ of them; the exceptions are both arms of $\nu{=}20$, $m_0{=}0.8$. Both intervals lie above A's in all $\CvaDriftN$ drifting recency cells, where the relative NLL gains are $\CvaDriftRelLo$--$\CvaDriftRelHi$\%. Even there C's angle gain is at most $\CvaDriftAngMax^\circ$. B, with its free per-round intercepts, already recovers part of the gain; C beats B by $\CvbNll$ nats and $\CvbAng^\circ$. Paired $b_0$ cells share most episodes through common random numbers, so they are not independent replications.
+
+\textbf{Decisions.} We detect no decision consequence. Every estimator is near ceiling: normalised regret is at most $\RegretMax$, ranking accuracy is at least $\RankAccMin$, and the paired A$-$C recovery-regret difference $\RegretCA$ includes 0.
+
+\textbf{Why the effect is small.} Two features of the simulation plausibly limit it. The H1 belief path is compressed, moving only from $\BeliefFirst$ to $\BeliefLast$, because the cumulative-mean rule lags. The supervisor also updates on assisted outcomes: its takeovers rescue $\AvaRescued$\% of episodes, raising executed success to $\AvaExec$ against $\AvaAuto$ for the same episodes run autonomously.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{failure_modes.png}
-\caption{\textbf{Cost misspecification dominates belief drift.} Mean (dot) and maximum (line) angle between $\hat\theta$ and $\thetastar$ over 20 seeds, log scale, for each assumed/true $(\beta,c)$ ratio. Left: H1 primary cell (Beta--Bernoulli, no probes); centre: its probe arm; right: recency $\alpha^*{=}0$. Shaded: matched. The whole benefit of modelling belief drift in the H1 cell is the A$\to$C gap in the shaded column ($\HoneAngA^\circ\to\HoneAngC^\circ$). Assuming $c$ twice too large sends A, C and the belief oracle D to about $120^\circ$, i.e.\ cosine $\approx\MmCtwoCosC$. B's per-round intercepts absorb the cost error.}
+\caption{\textbf{A misplaced cost threshold dominates belief drift} (core post-plan, descriptive). Mean (dot) and seed-maximum (line) angle between $\hat\theta$ and $\thetastar$ over 20 seeds, on a log scale, for each assumed/true $(\beta,c)$ ratio; the shaded column is matched. The entire benefit of modelling drift in the H1 cell is the A$\to$C gap in the shaded column. Assuming $c$ twice too large sends A, C and the belief oracle D to about $\MmCtwoC^\circ$. In the Beta--Bernoulli cells, B's per-round intercepts absorb the cost error.}
 \label{fig:failure}
 \end{figure}
 
-\subsection{H1 (confirmatory): passes, with a small effect}
-In the primary cell C beats A on both co-primary endpoints (Table~\ref{tab:hyp}, Fig.~\ref{fig:paired}). The NLL difference is $\HoneNll$, positive in $\HoneNllPos$/20 seeds ($d_z=\HoneNllDz$). The cosine difference is $\HoneCos$, positive in $\HoneCosPos$/20 seeds ($d_z=\HoneCosDz$). Percentile, BCa and $t$ intervals agree. In practical units, the mean angle to $\thetastar$ falls from $\HoneAngA^\circ$ to $\HoneAngC^\circ$, a gain of $\HoneAng^\circ$, and the NLL gain is $\HoneRel$\% of A's NLL. The probe arm gives the same conclusion ($\HoneProbeNll$; $\HoneProbeCos$). The direction of the effect is consistent across conditions (exploratory): C has lower NLL than A, with the 95\% interval above 0, in all $\CvaNonrecN$ Beta--Bernoulli, lapse and fatigue cells and all $\CvaDriftN$ drifting recency cells, where the relative gain is $\CvaDriftRelLo$--$\CvaDriftRelHi$\%. Paired $b_0$ cells share most episodes through common random numbers, so they are not independent replications.
-
-These gains do not translate into better decisions. Held-out recovery-decision regret is at most $\RegretMax$ (normalised) for every estimator in the H1 cell, and pairwise action-ranking accuracy is at least $\RankAccMin$. The cosine bar is also weak in this task: the reward-agnostic equal-weights direction already has cosine 0.962 with $\thetastar$. Two features of the simulated data plausibly limit the effect. First, the belief range is compressed (the H1 belief path moves from about $\BeliefFirst$ to $\BeliefLast$) because the cumulative-mean rule lags. Second, the supervisor's interventions rescue $\AvaRescued$\% of episodes, raising executed success to $\AvaExec$ against $\AvaAuto$ for the same episodes run autonomously. The supervisor updates on assisted outcomes, which damps its belief swings.
-
-\begin{table}[t]
-\centering\small
-\caption{Prespecified tests. Paired-seed mean and percentile interval (95\% unless noted; 20 seeds). Positive = C better (H1, H3) or probe arm better (H2). BB = Beta--Bernoulli, rec.\ = recency.}
-\label{tab:hyp}
-\resizebox{\linewidth}{!}{\input{generated/tab_hyp.tex}}
-\end{table}
-
-\subsection{H3 (confirmatory): passes, but the margins do not discriminate}
-With constant belief ($\alpha^*{=}0$), all four 90\% intervals lie inside the margins in both cells, so H3 passes (Table~\ref{tab:hyp}). C is in fact very slightly \emph{worse} than A in NLL ($-1.4\times10^{-4}$ nats, the price of the extra parameter), and $\hat\alpha=0$ exactly in $\HthreeAAlphaZero$/20 and $\HthreeBAlphaZero$/20 fits, where C reproduces A. This PASS is weak evidence, for a reason anticipated before the freeze and confirmed afterwards. The same 90\% test passes in $\HthreeDiscPass$ of $\HthreeDiscN$ matched cells, including the H1 primary cell. In $\HthreeDiscCbetter$ of the passing cells C is significantly better than A on NLL. All $\HthreeDiscFail$ failures are drifting recency cells and fail on NLL only. No cell can fail the cosine margin: the largest single-seed $|\cos_C-\cos_A|$ anywhere is $\HthreeMaxSeedDcos$, below the $0.05$ margin. The H3 intervals use at most $\HthreeNllUsed$\% of the NLL margin and $\HthreeCosUsed$\% of the cosine margin. The informative result is therefore the tight interval around zero, not the PASS. We keep the prespecified margins unchanged.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{paired_differences.png}
-\caption{Seed-level paired differences (grey dots) with percentile bootstrap intervals (bars). Top: H1 (both arms) and H2 (C, no-probe minus probe) at their own scale. Bottom: H3 drawn at the scale of its prespecified margins (shaded), showing how little of the margin the intervals use.}
-\label{fig:paired}
-\end{figure}
-
-\subsection{H2 (prespecified estimation): no measurable probe benefit}
-At identical episode budgets, C with probes is not better than C without on any estimation endpoint. The cosine and excess-NLL intervals include 0 in all $\HtwoNpairs$ cell pairs, and raw NLL includes 0 in $\HtwoNllIncl$ of $\HtwoNpairs$. The exception is the H1 cell, where the prespecified raw-NLL difference is $\HtwoHoneNll$. This is not an estimation gain. The held-out labels of each arm are drawn from that arm's own true belief path, and probe episodes change that path (mean belief difference $\HtwoHoneBelief$). The probe arm's labels are simply easier to predict. The NLL of the true generator on the same labels moves by $\HtwoOracle$, and A and D move by $\HtwoA$ and $\HtwoD$. C's excess NLL, which removes the label-set difference, changes by $\HtwoHoneExcess$. In the $\alpha^*{=}0$ cells the two arms' oracle NLLs are identical in $\HtwoAzeroIdentical$/$\HtwoAzeroN$ seeds. The likelihood profiles and Fisher SEs show no tightening either (App.~\ref{app:figs}). Of $\ProfIntervals$ profile and SE intervals, $\ProfExcl$ exclude 0, $\ProfExclLooser$ of them in the direction of \emph{looser} estimates with probes, and $\ProfExclAzero$ in the $\alpha^*{=}0$ boundary cells. There the $\alpha$ grid step is $\ProfStepSeLo$--$\ProfStepSeHi$ Fisher SEs, and the 95\% $\alpha$ interval is a single grid point in $\ProfAzeroWidthZero$ of $\ProfAzeroN$ profiles, so those widths are not interpretable. These estimates are correlated and uncorrected for multiplicity. We report H2 as null. We do not claim equivalence: H2 had no equivalence margin. The null agrees with the theory above: under correct specification, probes do not add identifying information beyond other belief-sensitive states.
-
 \subsection{Cost and rationality misspecification: the dominant failure mode}
-Table~\ref{tab:mm} and Fig.~\ref{fig:failure} show the H1 cell refitted under assumed $(\beta,c)$ errors on identical data. Matched, every estimator is within $\MmMatchedA^\circ$ of $\thetastar$. With $c$ assumed $2\times$ too large (a $+5$ logit offset at $\beta^*{=}10$), A, C and D all land at about $\MmCtwoC^\circ$ (cosine $\approx\MmCtwoCosC$, negative in $\MmCtwoNeg$/20 seeds). With $c$ assumed $0.5\times$, A and C land at $\MmChalfC^\circ$ and D at $\MmChalfD^\circ$. A $\beta$ error alone costs $\MmBetaLo$--$\MmBetaHi^\circ$ for A and C. Wherever $c$ is wrong, C collapses to A ($\hat\alpha=0$ in 20/20 seeds), in $\MmCollapseCellsHone$ of the $\MmMismatchedCellsHone$ mismatched H1-cell conditions and $\MmCollapseCells$/$\MmMismatchedCells$ overall. Its belief dynamics are no longer used, and the threshold error is absorbed by the reward. Even the belief oracle D is not protected; it is often worse, because it cannot move its belief to absorb the error. In contrast, B, whose round intercepts amount to a free per-round cost, stays within $\MmBmaxAngle^\circ$ (cosine $\geq\MmBminCos$ in every seed). At $\beta{\times}2$, $c{\times}1$, C still beats A on NLL ($\MmBtwoNll$) while losing on cosine ($\MmBtwoCos$). Better intervention prediction does not imply better reward recovery.
+\label{sec:mismatch}
+Table~\ref{tab:mm} and Fig.~\ref{fig:failure} refit the H1 cell on identical data under assumed $(\beta,c)$ errors; all angles are means to $\thetastar$. \textbf{Matched.} Every estimator is within $\MmMatchedA^\circ$, with a seed maximum of $\MmAmatchedMax^\circ$. \textbf{$c$ assumed $2\times$} (a $+5$ logit offset at $\beta^*{=}10$). A, C and D land at $\MmCtwoC$--$\MmCtwoD^\circ$; the cosine is $\approx\MmCtwoCosC$, negative in all 20 seeds, and A is never closer than $\MmActwoMin^\circ$. Decisions collapse with the reward estimate: A's action-ranking accuracy falls from $\MmRankAmatched$ to $\MmRankActwo$, and its normalised recovery regret rises to $\MmRegretActwo$. \textbf{$c$ assumed $0.5\times$.} A and C land at $\MmChalfC^\circ$ and D at $\MmChalfD^\circ$, both worse than the reward-agnostic equal-weights direction ($\EqAng^\circ$). \textbf{Collapse of C.} In all $\MmBBcWrong$ cost-misspecified conditions of the two Beta--Bernoulli cells, C collapses to A ($\hat\alpha=0$ in 20 of 20 seeds). The threshold error is then absorbed by the reward. \textbf{The belief oracle.} D is no protection, and is often worse, because it cannot move its belief. \textbf{$\beta$ errors alone} leave A and C at $\MmBetaLo$--$\MmBetaHi^\circ$. \textbf{Estimator B.} In the H1 cell B stays at $\leq\MmBmaxAngle^\circ$ (every seed $\leq\MmBseedMaxHone^\circ$), with ranking accuracy $\MmRankBctwo$ even at $c{\times}2$. This holds by construction: with $\beta$ correct, a constant cost error is exactly a shift of B's intercepts. B is less robust in the $\alpha^*{=}0$ recency cell, where its mean reaches $\MmBmeanMaxRec^\circ$ and single seeds $\MmBseedMaxRec^\circ$. \textbf{Prediction versus recovery.} At $\beta{\times}2$, $c{\times}1$, C still beats A on NLL ($\MmBtwoNll$) but loses on cosine ($\MmBtwoCos$). Better intervention prediction does not imply better reward recovery.
 
 \begin{table}[t]
 \centering\small
-\caption{$\beta/c$ mismatch, H1 primary cell (core post-plan, descriptive). Mean angle to $\thetastar$ (degrees, 20 seeds) per estimator; last column: number of seeds in which C collapsed to A ($\hat\alpha{=}0$).}
+\caption{$\beta/c$ mismatch in the H1 cell (core post-plan, descriptive; no intervals): mean angle to $\thetastar$ and pairwise action-ranking accuracy over 20 seeds. Last column: seeds in which C collapsed to A ($\hat\alpha{=}0$). Seed ranges do not overlap: matched A is at most $\MmAmatchedMax^\circ$, and A at $c{\times}2$ is at least $\MmActwoMin^\circ$.}
 \label{tab:mm}
 \input{generated/tab_mismatch.tex}
 \end{table}
 
-\subsection{Robustness and secondary results (exploratory)}
-Under fatigue-driven costs C beats even the belief oracle D by $\CvdFatigue$ nats. D's fixed cost cannot follow the drift, while C's fitted belief path absorbs it. This is another sign that C's benefit is ``absorbing a drifting threshold'' rather than ``knowing the belief''. Budgets reduce the eligible decisions to as few as $\BudgetEligMin$\% without changing the direction of the C-versus-A results. Of $\ConvFits$ matched fits, $\ConvNotAll$ ($\ConvNotC$ of them C) are flagged as not converged; none were dropped. Percentile, BCa and $t$ intervals disagree in $\AgreeDis$ of $\AgreeN$ endpoint rows, all of them estimation or descriptive rows; none of the decision rows disagree.
+\subsection{H3 (confirmatory): passes, but the margins do not discriminate}
+\textbf{Result.} With constant belief, all four 90\% intervals lie inside the margins, so H3 passes (Table~\ref{tab:hyp}). Because A is correct and nested in C here, a tight interval is expected: the test measures only the cost of estimating $\alpha$ needlessly. C is slightly worse than A in NLL at $b_0{=}0.2$ ($\HthreeANllMean$ nats; at $b_0{=}0.8$ the interval includes 0). $\hat\alpha=0$ exactly in $\HthreeAAlphaZero$ and $\HthreeBAlphaZero$ of 20 fits, where C reproduces A.
+
+\textbf{The margins barely discriminate} (exploratory, post hoc; anticipated before the freeze). The same 90\% test passes in $\HthreeDiscPass$ of $\HthreeDiscN$ matched cells, including the H1 cell. In $\HthreeDiscCbetter$ of the passing cells, C's NLL advantage has a 95\% interval excluding 0 (unadjusted). All $\HthreeDiscFail$ failures are drifting recency cells, which fail only because C's advantage exceeds the $+0.02$ margin. No cell can fail the cosine margin: the largest single-seed $|\cos_C-\cos_A|$ is $\HthreeMaxSeedDcos$. The H3 intervals use at most $\HthreeNllUsed$\% of the NLL margin and $\HthreeCosUsed$\% of the cosine margin.
+The informative result is the tight interval, not the PASS. The margins are unchanged.
+
+\subsection{H2 (prespecified estimation): no detectable probe benefit}
+\label{sec:h2}
+\textbf{Result.} At identical budgets, probes do not detectably improve C. The cosine and excess-NLL intervals include 0 in all $\HtwoNpairs$ cell pairs, and the raw-NLL interval in $\HtwoNllIncl$. The exception is the H1 cell, where the prespecified raw-NLL difference is $\HtwoHoneNll$.
+
+\textbf{The H1-cell difference is not an estimation gain} (exploratory, post hoc). Each arm's held-out labels come from its own true belief path. Probes change that path (mean belief difference $\HtwoHoneBelief$), which makes the probe arm's labels easier to predict. The true generator's NLL on the same labels moves by $\HtwoOracle$, and A and D move by $\HtwoA$ and $\HtwoD$. C's excess NLL, which compares each arm with its own true probabilities, changes by $\HtwoHoneExcess$. In the $\alpha^*{=}0$ cells, where the two belief paths coincide, the arms' oracle NLLs are identical in $\HtwoAzeroIdentical$ of $\HtwoAzeroN$ seeds.
+
+\textbf{Profiles and Fisher SEs show no tightening} (Fig.~\ref{fig:profiles}). Of $\ProfIntervals$ profile and SE intervals, $\ProfExcl$ exclude 0. Of these, $\ProfExclLooser$ indicate \emph{looser} estimates with probes, and $\ProfExclAzero$ lie in the $\alpha^*{=}0$ boundary cells. There the $\alpha$ grid step is $\ProfStepSeLo$--$\ProfStepSeHi$ Fisher SEs, and the 95\% $\alpha$ interval is a single grid point in $\ProfAzeroWidthZero$ of $\ProfAzeroN$ profiles, so those widths are not interpretable. These estimates are correlated and uncorrected for multiplicity.
+
+\textbf{Interpretation.} We report H2 as null and claim no equivalence. In the six correctly specified recency pairs the null is consistent with the theory; the theory does not cover the misspecified H1 pair.
+
+\subsection{Robustness and secondary results (exploratory)} \textbf{Fatigue.} Under fatigue-driven costs, C beats even the belief oracle D, by $\CvdFatigueCI$ nats. D's fixed cost cannot follow the drift, whereas C's belief path absorbs it, so part of C's benefit can be absorbing a drifting threshold. \textbf{Budgets.} Budgets cut the eligible decisions to as few as $\BudgetEligMin$\%. C's NLL interval stays above A's in all $\CvaBudN$ budgeted drifting cells. \textbf{Sensitivity.} Smoothing the max changes angles by at most $\SensTau^\circ$, and B's ridge scale by at most $\SensSigma^\circ$ (matched cells). B's mismatch results use the default scale only. \textbf{Convergence.} Of $\ConvFits$ matched fits, $\ConvNotAll$ are flagged as non-converged ($\ConvNotC$ for C), and none were dropped. \textbf{Interval methods.} Percentile, BCa and $t$ intervals disagree in $\AgreeDis$ of $\AgreeN$ endpoint rows, none of them decision rows.
 
 \section{Discussion}
 \label{sec:discussion}
-\textbf{Why cost misspecification dominates, and alternative explanations.} With $\beta$ known and $\theta$ on the unit sphere, a threshold error can be absorbed only through the belief or the reward direction. The belief enters $\Delta$ only as $b\,\theta^\top h(s)$, which is bounded and state-dependent, so it cannot reproduce a constant logit shift. With $c{\times}0.5$ the fitted belief of C sits at a bound in $\MmChalfBound$/20 seeds; with $c{\times}2$ it rarely does (A: $\MmCtwoBoundA$/20), and the shift is absorbed by rotating $\theta$ instead. B escapes because its intercepts are a free cost. Three alternative readings deserve stating. (i) \emph{Magnitude, not kind.} A factor-two cost error is a 2.5--5 logit shift, whereas the realised belief drift in the H1 cell is modest. We compare the error sizes of the prespecified grids, not error sizes matched on any common scale. The claim is ``substantially larger in the tested setting'', not in general. (ii) \emph{Single reward direction.} All results use one $\thetastar$ and one feature map; the near-reversal under $c{\times}2$ may be specific to this geometry. (iii) \emph{Known-$\beta$ structure.} If $\beta$ or $c$ were estimated, the confounding results of \S\ref{sec:theory} predict weak identification of $(b_0,c)$ at small $\alpha$. A free intercept may fix reward recovery while losing belief interpretability, as B does.
+\textbf{Why a cost error is so damaging here.} $\Delta$ is positively homogeneous of degree 1 in $\theta$, so with $\beta$ known and $\|\theta\|=1$ the model fixes both the logit slope $\beta\|\theta\|$ and the intercept $\beta c$. A $\beta$ error scales slope and intercept together and leaves the threshold $\Delta=c$ in place; a $c$ error moves the threshold.
 
-\textbf{Threats to validity.} \emph{Internal:} paired seeds, common random numbers, a freeze before main data, and an independent audit with adversarial verification limit analyst degrees of freedom. Remaining internal threats are the shared simulator assumptions across all estimators, the H2 label-path artifact (which we diagnose rather than remove), and boundary and misspecification effects on profile and Wald quantities. \emph{External:} the supervisor is synthetic and obeys the logit model by construction (except in the robustness cells). Features and continuation are known to the learner, takeovers are single-step, and the schedule is fixed. There are no human or hardware data, and nothing here shows a physical policy improvement.
+At $c{\times}2$ the assumed threshold exceeds $\Delta(\thetastar,b)$ for every belief $b$ in all but $\MechAbove$\% of eligible decisions, yet the supervisor intervened in $\MechRate$\% of them. No belief can reproduce that rate near $\thetastar$, so the fit rotates $\theta$, and the likelihood becomes multimodal ($\MmModesCtwo$ modes per fit against $\MmModesMatched$ matched). B escapes because its intercepts act as a free cost.
+
+Three readings limit the claim. (i) \emph{Size, not kind.} The ignored belief drift moves the supervisor's logit by $\MechDrift$ logits on average ($\MechDriftP$ at the 95th percentile), whereas the cost errors move it by 2.5--5 logits. The grids are not matched on a common scale, so the claim is ``larger in the tested setting'', not ``larger per unit of error''. (ii) \emph{Geometry.} All results use one $\thetastar$, one feature map and fixed $(\beta^*,c^*)$. In the two-feature toy design of \texttt{docs/IDENTIFIABILITY.md} \S6, the beliefs absorb most of the same errors with little rotation, so the size of the effect is setting-specific. (iii) \emph{Fixed reward scale.} A learner with a free reward scale $\kappa$ facing $c{\times}k$ nests the $\beta{\times}k$, $c{\times}1$ model, because $\beta(k\Delta-kc)=k\beta(\Delta-c)$. Its training fit can therefore be no worse than that row, where C's angle is $\MmBtwoC^\circ$; its angle, however, is not guaranteed. The failure is a misplaced threshold under a fixed reward scale.
+
+\textbf{The error is detectable.} At $c{\times}2$, A's held-out NLL ($\MmNllActwo$) is worse than a constant base-rate predictor ($\MmBaseEntropy$ nats). At $c{\times}0.5$ the predicted intervention rate ($\MmPredChalf$) far exceeds the observed rate ($\MmLabelRate$). Ignoring drift costs only $\HoneNll$ nats.
+
+\textbf{Internal validity.} Paired seeds, common random numbers, a pre-data freeze and an adversarially verified audit limit analyst freedom. Remaining internal threats: simulator assumptions shared by all estimators; multimodal likelihoods under misspecification, resolved by 16 starts; percentile undercoverage at $n{=}20$ (Monte Carlo coverage 0.86--0.93, \texttt{docs/DESIGN.md} \S1), although BCa and $t$ agree for H1; the H2 label-path effect; mismatch arms that share most episodes; boundary and misspecification effects on profile and Wald quantities \citep{self1987boundary}.
+
+\textbf{External validity.} Supervision is synthetic and follows \eqref{eq:model} by construction, except in the robustness cells. Our supervisor intervenes less as its belief rises. Human data suggest a non-monotone relation, in which needed corrections are withheld from incompetent robots and unnecessary ones are given to competent ones \citep{wang2025competency}; \eqref{eq:model} cannot express this. $\psi$, $\pi_C$ and $\pi_N$ are known; takeovers last one step; the schedule is fixed; and the held-out states come from one policy. There are no human or hardware data and no evidence of physical policy improvement.
 
 \section{Limitations, future work and conclusion}
 \label{sec:limits}
-\textbf{Limitations.} The study has 20 seeds and one $\thetastar$. Exploratory comparisons are not corrected for multiplicity. The H3 margins are non-discriminative. ``True reward'' regret uses the 5-step surrogate $Q^*$, not environment return. Profile thresholds are uncalibrated at boundary truths \citep{self1987boundary} and under misspecification. The $\alpha$ grid is too coarse at $\alpha^*{=}0$. The theory is population-level and assumes correct specification.
-\textbf{Future work.} The natural next steps are to jointly estimate $c$, or a round-varying cost, alongside the belief dynamics as a separately labelled extension, to test several reward directions, and to run human-subject studies. Physical-robot validation was out of scope.
-\textbf{Conclusion.} In this controlled setting, modelling supervisor belief drift helps reliably but slightly, probes do not help at a fixed budget, and getting the intervention cost right matters far more. A practical lesson for intervention-based reward learning is to treat the intervention threshold as a quantity to be estimated or robustified, before refining models of how the supervisor's trust evolves.
+\textbf{Limitations.} 20 seeds and one $\thetastar$. Exploratory comparisons are not corrected for multiplicity. The H3 margins are non-discriminative. Regret uses the 5-step surrogate $Q^*$. The $\alpha$ grid is too coarse at $\alpha^*{=}0$. The theory is population-level and assumes correct specification.
+
+\textbf{Future work.} (1) Jointly estimate a constant cost and C's belief dynamics, as a labelled extension. The predicted $(b_0,c)$ confounding at small $\alpha$ makes this a test of whether threshold estimation and belief tracking complement each other. (2) Repeat the cost grid at several reward directions, true costs and finer cost errors, to separate size from kind. (3) Model supervisors who update on watched evaluation episodes, and multi-step takeovers. (4) Run a human-subject version of the matched-probe design that tests the non-monotone trust--correction relation.
+
+\textbf{Conclusion.} In this controlled setting, modelling supervisor belief drift helps reliably but slightly, and probes show no detectable benefit at a fixed budget. A misplaced intervention threshold matters far more, and it is detectable from the fit. For intervention-based reward learning, the practical lesson is to compare the fit against an intercept-only baseline and to estimate or robustify the intervention threshold before refining models of how trust evolves.
 
 \section*{Reproducibility}
 \label{sec:repro}
-All results come from saved outputs through committed scripts: \texttt{experiments/run\_sweep.py} (simulation and fits), \texttt{analyze.py}, \texttt{figures.py} and \texttt{paper\_numbers.py}, which generates every number in this paper. The run environment is pinned in \texttt{requirements-lock.txt}. The main sweep took 753\,s, the mismatch sweep 218\,s, and the profiles about 4.5\,h on a laptop CPU. \texttt{configs/FROZEN.json} pins the configurations and code. A post-freeze audit (\texttt{docs/AUDIT.md}) reproduced H1, H3, the data and the fits independently and bit-identically. It led to reporting revision R1 (\texttt{configs/REPORTING\_REVISION\_R1.json}), which changed only reporting code. It adds the caveats above and reruns nothing. A verifier confirms that every frozen number is unchanged. No external code was adapted.
+Every result number, table and figure is generated from saved outputs by committed scripts in \texttt{experiments/}: \texttt{run\_sweep.py} (simulation and fits), \texttt{analyze.py}, \texttt{figures.py}, \texttt{mechanism\_diagnostics.py}, and \texttt{paper\_numbers.py}, which writes the \LaTeX{} macros used in the text. The environment is pinned in \texttt{requirements-lock.txt}. With 10 worker processes on a laptop CPU, wall-clock times were 753\,s (main sweep), 218\,s (mismatch) and about 4.5\,h (profiles). \texttt{configs/FROZEN.json} pins the configurations and code. A post-freeze audit (\texttt{docs/AUDIT.md}) reproduced H1, H3, the data and the fits bit-identically. Reporting revisions R1--R2 (\texttt{configs/REPORTING\_REVISION\_R*.json}) changed reporting code only and reran nothing, and a verifier confirms that every frozen number is unchanged. No external code was adapted.
 
 {\small
 \bibliographystyle{plainnat}
 \bibliography{refs}
 }
 
-\section*{Required disclosures (CS329H; 150 words each)}
-\reviewnote{To be written by the author personally. The course requires all three; omitting any costs 10\% of the course grade. Check with course staff whether these count toward the 8-page limit; here they follow the references.}
-\paragraph{Integrity statement.} \emph{[Author to write: how plagiarism of text and ideas, bias and inaccuracies were identified and addressed.]}
-\paragraph{Reflection.} \emph{[Author to write: how and why AI tools were used, their impact on learning, and future use.]}
-\paragraph{Impact statement.} \emph{[Author to write: social, ethical or environmental impacts, possible misuse and mitigations, attribution, data handling and compliance.]}
+\section*{Required disclosures (CS329H; about 150 words each)}
+\reviewnote{To be written by the author personally; confirm with course staff whether these go in the PDF, a Gradescope field, or both.}
+\paragraph{Integrity statement.} \emph{[Author to write.]}
+\paragraph{Reflection on AI use.} \emph{[Author to write.]}
+\paragraph{Impact statement.} \emph{[Author to write.]}
 
 \appendix
 \section{Proofs and further theory}
 \label{app:proofs}
-Throughout, A0--A3 hold where cited, $\Theta=S^1\times[0,1]^2$, and $\theta_\perp=d\theta/d\varphi$.
+A0--A3 hold where cited.
 
 \begin{lemma}[belief path]\label{lem:path}
-$b_k=(1-\alpha)^kb_0+\alpha\sum_{j<k}(1-\alpha)^{k-1-j}o_j$, $\partial b_k/\partial b_0=(1-\alpha)^k$, and $d_k=\partial b_k/\partial\alpha$ satisfies $d_0=0$, $d_{k+1}=(1-\alpha)d_k+(o_k-b_k)$.
+$b_k=(1-\alpha)^kb_0+\alpha\sum_{j<k}(1-\alpha)^{k-1-j}o_j$ and $\partial b_k/\partial b_0=(1-\alpha)^k$. The derivative $d_k=\partial b_k/\partial\alpha$ satisfies $d_0=0$ and $d_{k+1}=(1-\alpha)d_k+(o_k-b_k)$.
 \end{lemma}
 \begin{proof}
-Differentiate $b_{k+1}=(1-\alpha)b_k+\alpha o_k$: in $b_0$, $a_{k+1}=(1-\alpha)a_k$ with $a_0=1$; in $\alpha$, $d_{k+1}=(1-\alpha)d_k-b_k+o_k$ with $d_0=0$. Unroll.
+Differentiate $b_{k+1}=(1-\alpha)b_k+\alpha o_k$. In $b_0$: $a_{k+1}=(1-\alpha)a_k$ with $a_0=1$. In $\alpha$: $d_{k+1}=(1-\alpha)d_k-b_k+o_k$ with $d_0=0$. Unroll both recursions.
 \end{proof}
-If $b_0\in(0,1)$ and $\alpha<1$ then $b_k\in(0,1)$ for all $k$, being a convex combination with weight $(1-\alpha)^k>0$ on $b_0$; hence $o_k\neq b_k$ for binary $o_k$, which gives C4.
+If $b_0\in(0,1)$ and $\alpha<1$, then $b_k\in(0,1)$ for all $k$, being a convex combination with weight $(1-\alpha)^k>0$ on $b_0$. Hence $o_k\neq b_k$ for binary $o_k$, which gives C4.
 
 \begin{lemma}[Jacobian]\label{lem:jac}
 Under A0 and A3, $\partial\Delta_i/\partial(\varphi,b_0,\alpha)=(x_i,\,-y_i(1-\alpha)^{k},\,-y_id_k)$ for cell $i$ in episode $k$. The logit Jacobian is $\beta$ times this.
 \end{lemma}
 \begin{proof}
-On a neighbourhood where the maximiser $a_i^*$ is fixed (A3, continuity), $\Delta_i=\theta^\top\psi(s_i,a_i^*)-\sum_a\pi_{b_k}(a|s_i)\theta^\top\psi(s_i,a)=\theta^\top(g_i-b_kh_i)$. Differentiating in $\varphi$ gives $x_i$, and in $b$ gives $-y_i$. Apply the chain rule with Lemma~\ref{lem:path}.
+On a neighbourhood where the maximiser $a_i^*$ is fixed (A3 and continuity), $\Delta_i=\theta^\top\psi(s_i,a_i^*)-\sum_a\pi_{b_k}(a|s_i)\theta^\top\psi(s_i,a)=\theta^\top(g_i-b_kh_i)$. Its derivative in $\varphi$ is $x_i$ and in $b$ is $-y_i$. Apply the chain rule with Lemma~\ref{lem:path}.
 \end{proof}
 
 \begin{lemma}[rank and local injectivity]\label{lem:rank}
-(a) With $n_i\geq1$ conditionally independent observations per cell, the Fisher information is $I=\beta^2J^\top\mathrm{diag}(n_ip_i(1-p_i))J$, so $\operatorname{rank}I=\operatorname{rank}J$. (b) If $\operatorname{rank}J_D(\eta^*)=3$, then $P_D$ is injective on $U\cap\Theta$ for an open $U\ni\eta^*$, including when $\alpha^*\in\{0,1\}$ or $b_0^*\in\{0,1\}$.
+(a) With $n_i\geq1$ conditionally independent observations per cell, the Fisher information is $I=\beta^2J^\top\mathrm{diag}(n_ip_i(1-p_i))J$, so $\operatorname{rank}I=\operatorname{rank}J$. (b) If $\operatorname{rank}J_D(\eta^*)=3$, then $P_D$ is injective on $U\cap\Theta$ for some open $U\ni\eta^*$, including when $\alpha^*\in\{0,1\}$ or $b_0^*\in\{0,1\}$.
 \end{lemma}
 \begin{proof}
-(a) The weights are strictly positive. (b) $\Delta_i$ is polynomial in $(b_0,\alpha)$ and analytic in $\varphi$, so it extends smoothly to an open set of $\mathbb{R}^3$. Three rows with a nonzero minor define a local diffeomorphism by the inverse function theorem, hence an injective map on an open $U$. Restricting to $\Theta$ preserves injectivity, and $p=\sigma(\beta(\Delta-c))$ is strictly increasing in $\Delta$.
+(a) The weights are strictly positive. (b) $\Delta_i$ is polynomial in $(b_0,\alpha)$ and analytic in $\varphi$, so it extends smoothly to an open set of $\mathbb{R}^3$. Three rows with a nonzero minor define a local diffeomorphism (inverse function theorem), hence an injective map on an open $U$. Restricting to $\Theta$ preserves injectivity, and $p=\sigma(\beta(\Delta-c))$ is strictly increasing in $\Delta$.
 \end{proof}
-Rank deficiency does not imply non-identification, and full rank does not imply global identification (Counterexample below). Rothenberg's information-matrix criterion \citep{rothenberg1971identification} assumes an open parameter space; Lemma~\ref{lem:rank}(b) handles boundary truths through the smooth extension.
+Full rank does not imply global identification (Theorem~\ref{thm:global}(c)). Rank deficiency does not imply non-identification either; see \texttt{docs/IDENTIFIABILITY.md}, Proposition~2(c). Rothenberg's information-matrix criterion \citep{rothenberg1971identification} assumes an open parameter space; Lemma~\ref{lem:rank}(b) handles boundary truths through the smooth extension.
 
 \begin{proof}[Proof of Theorem~\ref{thm:local}]
-Let $a=(1-\alpha)^k$ and $d=d_k$. By Lemma~\ref{lem:path}, $a_{k+1}=(1-\alpha)a$ and $d_{k+1}=(1-\alpha)d+(o_k-b_k)$. The rows are $r_A=(x_A,-y_Aa,-y_Ad)$, $r_P=(x_P,-y_Pa,-y_Pd)$ and $r_Q=(x_Q,-y_Q(1-\alpha)a,-y_Qd_{k+1})$. If $y_P\neq0$, then $r_A-(y_A/y_P)r_P=((x_Ay_P-x_Py_A)/y_P,0,0)$. Expanding along the first column gives $\det=\frac{x_Ay_P-x_Py_A}{y_P}\,y_Py_Q\,(a\,d_{k+1}-(1-\alpha)a\,d)=(x_Ay_P-x_Py_A)\,y_Q\,a\,(o_k-b_k)$. Both sides are polynomials in the free entries $x_\cdot,y_\cdot$ that agree on the dense set $y_P\neq0$, so the identity holds everywhere. Under C1--C4 every factor is nonzero; apply Lemma~\ref{lem:rank}(b).
+Let $a=(1-\alpha)^k$ and $d=d_k$. By Lemma~\ref{lem:path}, $a_{k+1}=(1-\alpha)a$ and $d_{k+1}=(1-\alpha)d+(o_k-b_k)$. The three rows are
+\[
+r_A=(x_A,-y_Aa,-y_Ad),\qquad r_P=(x_P,-y_Pa,-y_Pd),\qquad r_Q=(x_Q,-y_Q(1-\alpha)a,-y_Qd_{k+1}).
+\]
+If $y_P\neq0$, then $r_A-(y_A/y_P)r_P=((x_Ay_P-x_Py_A)/y_P,0,0)$. Expanding along the first column gives
+\[
+\det=\frac{x_Ay_P-x_Py_A}{y_P}\,y_Py_Q\,\big(a\,d_{k+1}-(1-\alpha)a\,d\big)=(x_Ay_P-x_Py_A)\,y_Q\,a\,(o_k-b_k).
+\]
+Both sides are polynomials in $(x_\cdot,y_\cdot,a,d,o_k-b_k)$ that agree on the dense set $y_P\neq0$, so the identity holds everywhere. Under C1--C4 every factor is nonzero; apply Lemma~\ref{lem:rank}(b). If $h(s_A)=0$, then $y_A=0$ and $r_A=(x_A,0,0)$ in every episode.
 \end{proof}
 
 \begin{theorem}[global identifiability for the explicit design]\label{thm:global}
-Let $s_A$ have actions with features $\{v,0\}$, $v=(1,0)$, with both reference policies on action $0$, so $h_A=0$. Let $s_P$ have actions $\{u,0\}$, $u=(0,1)$, with $\pi_C$ on $u$ and $\pi_N$ on $0$. Observe $s_A$ in some episode and $s_P$ in consecutive episodes $k,k{+}1$, with arbitrary outcomes. Let $\varphi^*\in(0,\pi/2)$, $b_0^*\in(0,1)$, and $\alpha^*\in[0,1)$ (or $[0,1]$ if $k=0$). (a) $\eta^*$ is globally identifiable on $(0,\pi/2)\times[0,1]^2$. (b) On $\Theta$ it is globally identifiable whenever $\alpha^*>0$. (c) If $\alpha^*=0$, the equivalence class is exactly $\{\eta^*,(-\varphi^*,1-b_0^*,0)\}$. (d) Adding a calibration state with actions $\{(0,1),0\}$ and $h=0$ restores global identifiability for every admissible $\alpha^*$.
+\textbf{Design.} $s_A$ has actions with features $\{v,0\}$, $v=(1,0)$, and both reference policies on action $0$, so $h_A=0$. $s_P$ has actions $\{u,0\}$, $u=(0,1)$, with $\pi_C$ on $u$ and $\pi_N$ on $0$. $s_A$ is observed in some episode and $s_P$ in consecutive episodes $k$ and $k{+}1$, with an arbitrary outcome history.
+
+\textbf{Truth.} $\varphi^*\in(0,\pi/2)$, $b_0^*\in(0,1)$, and $\alpha^*\in[0,1)$ (or $[0,1]$ if $k=0$).
+
+\textbf{Claims.}
+\begin{itemize}
+\item[(a)] $\eta^*$ is globally identifiable on $(0,\pi/2)\times[0,1]^2$.
+\item[(b)] On $\Theta$, $\eta^*$ is globally identifiable whenever $\alpha^*>0$.
+\item[(c)] If $\alpha^*=0$, the equivalence class is exactly $\{\eta^*,(-\varphi^*,1-b_0^*,0)\}$.
+\item[(d)] Adding a calibration state with actions $\{(0,1),0\}$ and $h=0$ restores global identifiability for every admissible $\alpha^*$.
+\end{itemize}
 \end{theorem}
-\begin{proof}[Proof sketch]
-$\beta$ is known, so probabilities determine $\Delta$. In the first quadrant, $\Delta_A=\cos\varphi'$ fixes $\varphi'$. Next, $\Delta_{P,j}=(1-b'_j)\sin\varphi^*$ fixes $b'_k,b'_{k+1}$, and $b'_{k+1}-b'_k=\alpha'(o_k-b'_k)$ with $o_k\neq b_k^*$ fixes $\alpha'$ and then $b_0'$. In the second and third quadrants, $\Delta_A=0<\cos\varphi^*$. In the fourth quadrant, $\varphi'=-\varphi^*$ forces $b'_j=1-b^*_j$, and the recursion then requires $\alpha'<0$ unless $\alpha^*=0$, where it gives the stated flip. The extra state gives $\Delta_{A2}=\max(\sin\varphi',0)=\sin\varphi^*$, which rules out the fourth quadrant. The full case analysis is in \texttt{docs/IDENTIFIABILITY.md}, Theorem~2.
+\begin{proof}
+$\beta$ is known, so probabilities determine $\Delta$. By Lemma~\ref{lem:path} and the hypotheses, $b_k^*\in(0,1)$, so $o_k\neq b_k^*$.
+
+\textbf{Pinning down $\varphi$.} $\Delta_A=\max(\cos\varphi',0)=\cos\varphi^*>0$ forces $\varphi'=\pm\varphi^*$.
+
+\textbf{Case $\varphi'=\varphi^*$.} $\Delta_{P,j}=(1-b'_j)\sin\varphi^*$ gives $b'_j=b^*_j$ for $j=k,k{+}1$. Then $b'_{k+1}-b'_k=\alpha'(o_k-b'_k)$ gives $\alpha'=\alpha^*$. Finally, $b_0'=b_0^*$ follows from $k=0$, or by inverting Lemma~\ref{lem:path} when $\alpha^*<1$. This proves (a) and the first-quadrant part of (b).
+
+\textbf{Case $\varphi'=-\varphi^*$.} Action $0$ is optimal at $s_P$, so $\Delta_{P,j}=b'_j\sin\varphi^*$ and $b'_j=1-b^*_j$. Substituting into the recursion gives $\alpha'(o_k+b_k^*-1)=\alpha^*(b_k^*-o_k)$. If $\alpha^*>0$, this forces $\alpha'<0$ (whether $o_k=0$ or $1$), which is infeasible; this proves (b). If $\alpha^*=0$, then $\alpha'=0$ and $b_0'=1-b_0^*$; this proves (c).
+
+\textbf{Part (d).} The extra state gives $\Delta_{A2}=\max(\sin\varphi',0)=\sin\varphi^*>0$, which excludes $\varphi'=-\varphi^*$.
 \end{proof}
 
-\textbf{Probe accounting and counterexample.} Fisher information is additive over conditionally independent cells (Lemma~\ref{lem:rank}a). A budget-matched swap of cells $R$ for probe cells $P$ gives $I-I_R+I_P$; it weakly reduces every Cram\'er--Rao variance iff $I_P\succeq I_R$ in the relevant directions, and the reverse can happen. Concretely, in the full-rank design $\{A@0,P@0,Q@1\}$, replacing $Q@1$ by a frozen-policy repeat $A@1$ of the calibration state (where $h_A=0$) leaves belief-sensitive cells in only one episode and drops the rank to 2. Repetition does buy robustness to an unknown additive per-state term $e(s)$: without repeats such a term makes $\eta$ completely unidentified, while within-state contrasts $\Delta_{s,k}-\Delta_{s,k'}=-(b_k-b_{k'})\theta^\top h_s$ cancel it.
+\textbf{Probe accounting.} Hold the outcome history fixed. Fisher information is additive over conditionally independent cells (Lemma~\ref{lem:rank}a), so a budget-matched swap of cells $R$ for probe cells $P$ gives $I-I_R+I_P$.
+\begin{itemize}
+\item If $I_P\succeq I_R$, every Cram\'er--Rao variance weakly decreases.
+\item If $I_R\succeq I_P$, every one weakly increases.
+\item Otherwise the effect depends on the direction.
+\end{itemize}
+A counterexample shows probes can harm. Take the full-rank design $\{A@0,P@0,Q@1\}$ and replace $Q@1$ by a frozen-policy repeat $A@1$ of the calibration state, where $h_A=0$. Then $\alpha$ no longer enters $P_D$.
 
-\textbf{Unknown cost or rationality.} If $c$ is unknown, $\alpha^*=0$ and $\theta^\top h_i=y$ for every cell, then $(\varphi,b_0,0,c)$ and $(\varphi,b_0+\delta,0,c-\delta y)$ give identical probabilities. If $\beta$ and $c$ are both unknown, $\alpha^*=0$ and $g_i=h_i$ everywhere, the logit is $\beta(1-b_0)\theta^\top g_i-\beta c$, so $(\beta,b_0,c)$ is confounded along a one-dimensional family. The known-$(\beta,c)$ results above therefore do not extend automatically.
-\reviewnote{The three-feature theorems (IDENTIFIABILITY.md §8) and the pilot rank/CRB evidence (§9.1) are cited, not reproduced, to stay within the page budget; check whether you want Theorem 3 stated here.}
+Under correct specification, repetition has no special identifying role. It does help against an unknown additive per-state term $e(s)$. Without repeats, such a term leaves $\eta$ completely unidentified. With repeats, the within-state contrasts $\Delta_{s,k}-\Delta_{s,k'}=-(b_k-b_{k'})\theta^\top h_s$ cancel $e(s)$, except at $\alpha^*=0$, where they vanish.
+
+\textbf{Unknown cost or rationality.}
+\begin{itemize}
+\item If $c$ is unknown, $\alpha^*=0$ and $\theta^\top h_i=y$ for every cell, then $(\varphi,b_0,0,c)$ and $(\varphi,b_0+\delta,0,c-\delta y)$ give identical probabilities.
+\item If $\beta$ and $c$ are both unknown, $\alpha^*=0$ and $g_i=h_i$ everywhere, the logit is $\beta(1-b_0)\theta^\top g_i-\beta c$, so $(\beta,b_0,c)$ is confounded along a one-dimensional family.
+\end{itemize}
+The known-$(\beta,c)$ results therefore do not extend automatically.
+
+\textbf{Three features (the simulator's dimension).} With $\theta\in S^2$, unknown $(\theta,b_0,\alpha)$ and an orthonormal frame $(e_1,e_2)$ of the tangent plane at $\thetastar$, take three cells in episode $k$ and one belief-sensitive cell $(s_Q,k{+}1)$. Let $M$ have rows $(e_1^\top w_i,\,e_2^\top w_i,\,y_i)$ with $w_i=g_i-b_kh_i$. The corresponding $4\times4$ minor is $(1-\alpha^*)^k(o_k-b_k^*)\,y_Q\det M$, so the condition C1$'$, $\det M\neq0$, together with C2--C4 gives local identifiability (\texttt{docs/IDENTIFIABILITY.md}, Theorem~3). On all 480 realised pilot designs of the matched recency supervisor, the eligible-decision Jacobian has full rank 4 at the truth. The median Cram\'er--Rao SE of $\theta$ is $1.3$--$1.5^\circ$ with an unlimited budget and about $1.8^\circ$ at budget 3 (\texttt{experiments/theory/simulator\_rank.py}).
+\reviewnote{Verify Lemmas 1--3 and Theorems 1--2 yourself before submission; they were AI-drafted and AI-reviewed.}
 
 \section{Additional figures}
 \label{app:figs}
 \begin{figure}[h]
 \centering
 \includegraphics[width=\linewidth]{likelihood_profiles.png}
-\caption{Main-run likelihood profiles of C (no probes blue, probes orange; 20 seeds each) for three key cells. Left: joint 95\% regions ($2\Delta\text{NLL}\leq5.99$). Centre and right: 1-D profile deviance over $\alpha$ and $b_0$, with grid points marked. Row (c): at $\alpha^*{=}0$ the 95\% $\alpha$ interval is a single grid point in every profile, so its width is below grid resolution and not interpretable. Thresholds are large-sample approximations, invalid at boundary truths and under misspecification (row a); they are used descriptively.}
+\caption{Main-run likelihood profiles of C (no probes: blue; probes: orange; 20 seeds each) for three key cells. Left: joint 95\% regions ($2\Delta\text{NLL}\leq5.99$). Centre and right: 1-D profile deviance over $\alpha$ and $b_0$, with grid points marked. Row (c): at $\alpha^*{=}0$ the 95\% $\alpha$ interval is a single grid point in every profile, so its width is below grid resolution and not interpretable. The thresholds are large-sample approximations, invalid at boundary truths and under misspecification (row a), and are used descriptively.}
 \label{fig:profiles}
 \end{figure}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=\linewidth]{h2_profiles.png}
-\caption{H2 companion: C's profile deviance per seed in every profiled cell pair. Pink: $\alpha^*{=}0$, where $\alpha$ widths are below grid resolution. Probe and no-probe profiles overlap in every cell.}
+\includegraphics[width=\linewidth]{paired_differences.png}
+\caption{Seed-level paired differences (grey dots) with percentile bootstrap intervals (bars). Top: H1 (both arms) and H2 (C; positive = probes better) at their own scale. Bottom: H3 drawn at the scale of its prespecified margins (shaded).}
+\label{fig:paired}
 \end{figure}
 
 \begin{figure}[h]
@@ -246,8 +330,8 @@ $\beta$ is known, so probabilities determine $\Delta$. In the first quadrant, $\
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.85\linewidth]{episodes.png}
-\caption{Simulator illustration (pilot seed, not evidence): object paths, executed interventions, obstacle and goal for novice (top) and competent (bottom) checkpoints.}
+\includegraphics[width=0.8\linewidth]{episodes.png}
+\caption{Simulator illustration (pilot seed; not evidence): object paths, executed interventions, obstacle and goal at the novice (top) and competent (bottom) checkpoints.}
 \end{figure}
 
 \end{document}

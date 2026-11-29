@@ -72,7 +72,7 @@ def fig_episodes(sim, cfg, sl, out: Path, seed: int) -> dict:
     ordinary = np.flatnonzero(~tr.ep_is_probe)
     picks = {"round 0 (novice checkpoint)": [e for e in ordinary if tr.ep_round[e] == 0][:3],
              "round 9 (competent checkpoint)": [e for e in ordinary if tr.ep_round[e] == 9][:3]}
-    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.2))
+    fig, axes = plt.subplots(2, 3, figsize=(9.0, 5.6), gridspec_kw={"hspace": 0.5})
     info = {}
     for row, (lab, eps) in enumerate(picks.items()):
         for col, e in enumerate(eps):
@@ -81,16 +81,16 @@ def fig_episodes(sim, cfg, sl, out: Path, seed: int) -> dict:
             draw_scene(ax, cfg, trc.state[s][0, 4:6])
             draw_path(ax, trc.state[s], tr.I[s])
             ex, au = int(tr.outcome[e]), int(trc.ep_autonomous_success[e])
-            ax.set_title(f"ep {e}: {int(tr.I[s].sum())} interventions\nexecuted success {ex}, autonomous {au}",
-                         fontsize=8)
+            n_i = int(tr.I[s].sum())
+            ax.set_title(f"episode {e}: {n_i} intervention{'' if n_i == 1 else 's'}\nexecuted success {ex}, "
+                         f"autonomous {au}", fontsize=9)
             info[int(e)] = {"round": int(tr.ep_round[e]), "interventions": int(tr.I[s].sum()),
                             "executed_success": ex, "autonomous_success": au,
                             "belief": float(sim.truth.belief_train[e])}
         axes[row, 0].set_ylabel(lab, fontsize=9)
     fig.suptitle("Ordinary episodes: object path (blue), executed interventions (red circles), "
                  "obstacle (grey), goal (green)\n" + PILOT_NOTE.format(seed=seed), fontsize=9)
-    fig.tight_layout()
-    fig.savefig(out / "episodes.png", dpi=160)
+    fig.savefig(out / "episodes.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
     return info
 

@@ -1,0 +1,56 @@
+{
+ "revision_id": "R2",
+ "date": "2026-11-29",
+ "supersedes": "R1",
+ "authorised": "researcher's explicit instruction of 2026-11-29 (strict rubric audit; reporting-only fixes; no new experiments)",
+ "summary": "Figure readability after the strict grader audit (docs/RUBRIC_AUDIT.md): plain-language cell labels, no internal category tags inside final figures, figures drawn near print width, legend placement, and the simulator illustration's title spacing. analysis.py is byte-identical to R1, so every analysis number is unchanged. New exploratory, post hoc reporting computations from saved data: experiments/mechanism_diagnostics.py (logit-scale belief drift; support of Delta above the assumed cost) and additional manuscript macros in experiments/paper_numbers.py (neither script is in the freeze hash).",
+ "original_freeze": {
+  "frozen_file": "configs/FROZEN.json",
+  "frozen_file_sha256": "aea6cd05668b1b8d7f98aab96b4245c741bebef244e907a91d0f65e868765ac0",
+  "freeze_code_sha256": "6e36e6764938fd4c4dbe1abbeb6181d1fa955678e4ae87bccac57b8cf199a97b",
+  "frozen_code_commit": "94b0462fb2f8d0e522a9f2efeb5397a4ddf9c298",
+  "freeze_commit": "89496dc",
+  "results_commit": "60a1577",
+  "sweep_hashes": {
+   "main": "7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb",
+   "mismatch": "07a458d9ccc57f46e1220d4c3d807d250266ecf62444b3488624339465f07313"
+  }
+ },
+ "experimental_code": {
+  "compute_source_sha256": "11be612ba6714e83dae14dbae793a8af23cfcb14fbb46e30d057f2002ad29d15",
+  "note": "sweeps.compute_source_hash(): every package module except the post-processing analysis.py; equals results/main/manifest.json compute_source_sha256, so no simulation, estimator or fitting code changed. run_sweep.py and profiles.py are unchanged."
+ },
+ "reporting_code": {
+  "freeze_code_sha256": "53561723d6843c225d87449e563bd0942ddad050cbfba7a1c444162fc4bdb220",
+  "changed_files_vs_R1": [
+   "experiments/figures.py"
+  ],
+  "analysis_py_sha256": "70980c23b46a683cc4f5015f98f25cfc842a98388bace2c78fa5daaf3c0e7872",
+  "analysis_py_unchanged_since": "R1 (bf17973)",
+  "note": "sweeps.freeze_code_hash() after R2; differs from R1's only through experiments/figures.py."
+ },
+ "inputs_reused": [
+  "results/main/{rows,datasets,manifest}.json",
+  "results/main/profiles/{profiles,manifest}.json",
+  "results/mismatch/{rows,datasets,manifest}.json",
+  "results/raw/main/profiles/*.npz (2-D grids for likelihood_profiles.png; each verified against profiles.json)",
+  "results/raw/main/data/<data_id>/*.npz (mechanism_diagnostics.py; each verified against datasets.json data_hash)"
+ ],
+ "outputs": {
+  "analysis": "results/main/reporting_r2/analysis",
+  "figures": "results/main/reporting_r2/figures",
+  "mechanism": "results/main/reporting_r2/mechanism.json",
+  "verification": "results/main/reporting_r2/VERIFY.md"
+ },
+ "protected_outputs": [
+  "results/main/analysis",
+  "results/main/figures"
+ ],
+ "commands": [
+  ".venv/bin/python experiments/analyze.py --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --reporting-revision configs/REPORTING_REVISION_R2.json --out results/main/reporting_r2/analysis",
+  ".venv/bin/python experiments/figures.py --analysis results/main/reporting_r2/analysis --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --reporting-revision configs/REPORTING_REVISION_R2.json --out results/main/reporting_r2/figures",
+  ".venv/bin/python experiments/verify_reporting_revision.py --frozen results/main/analysis --revision results/main/reporting_r2/analysis --out results/main/reporting_r2",
+  ".venv/bin/python experiments/mechanism_diagnostics.py --out results/main/reporting_r2",
+  ".venv/bin/python experiments/paper_numbers.py --analysis results/main/reporting_r2/analysis --mechanism results/main/reporting_r2/mechanism.json --out paper/generated"
+ ]
+}
