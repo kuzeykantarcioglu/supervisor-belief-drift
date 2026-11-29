@@ -1,0 +1,59 @@
+{
+ "frozen": "results/main/analysis",
+ "revision": "results/main/reporting_r2/analysis",
+ "revision_id": "R2",
+ "analysis_json": {
+  "n_leaves_compared": 53578,
+  "n_identical": 53578,
+  "differences": [],
+  "n_differences": 0,
+  "missing_in_revision": [],
+  "n_missing": 0,
+  "unexpected_additions": [],
+  "r1_additions": [
+   "categories/R1_H2_label_artifact",
+   "categories/R1_H3_margin_discrimination",
+   "categories/R1_interval_agreement_complete",
+   "categories/R1_profile_resolution",
+   "reporting_revision/authorised",
+   "reporting_revision/commands",
+   "reporting_revision/date",
+   "reporting_revision/experimental_code",
+   "reporting_revision/inputs_reused",
+   "reporting_revision/original_freeze",
+   "reporting_revision/outputs",
+   "reporting_revision/protected_outputs",
+   "reporting_revision/reporting_code",
+   "reporting_revision/revision_id",
+   "reporting_revision/summary",
+   "reporting_revision/supersedes",
+   "reporting_revision/verified",
+   "sections/R1_H2_label_artifact",
+   "sections/R1_H3_margin_discrimination",
+   "sections/R1_interval_agreement_complete",
+   "sections/R1_profile_resolution"
+  ]
+ },
+ "report_md": {
+  "n_frozen_lines": 2127,
+  "all_in_order": true,
+  "first_missing_line": null
+ },
+ "tables": {
+  "n_frozen": 39,
+  "identical": 39,
+  "differing": [],
+  "missing": [],
+  "new_in_revision": [
+   "R1_H2_label_artifact__table.csv",
+   "R1_H3_margin_discrimination__summary.csv",
+   "R1_H3_margin_discrimination__table.csv",
+   "R1_interval_agreement_complete__all.csv",
+   "R1_interval_agreement_complete__by_section.csv",
+   "R1_interval_agreement_complete__disagreements.csv",
+   "R1_profile_resolution__table.csv"
+  ]
+ },
+ "inputs_identical": true,
+ "pass": true
+}

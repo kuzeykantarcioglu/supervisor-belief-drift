@@ -1,0 +1,38 @@
+{
+ "label": "EXPLORATORY, post hoc (reporting revision R2): computed from saved training data at the true parameters; not a prespecified analysis",
+ "inputs": {
+  "datasets_json_sha256": "934e7b61a26e7ff6344a74356617ff049fb8109241757052fb164f9ced4cd3c6"
+ },
+ "cells": {
+  "betabern-s2-m00.5-Binf-P0": {
+   "n_seeds": 20,
+   "beta_true": 10.0,
+   "c_true": 0.5,
+   "drift_logit_mean": 0.16842758833180446,
+   "drift_logit_p95_mean": 0.5580622959007188,
+   "cost_error_logit_offset": {
+    "c_x0.5": 2.5,
+    "c_x2": 5.0
+   },
+   "frac_delta_above_2c_true_belief": 0.0026443437291317467,
+   "frac_delta_above_2c_any_belief": 0.010538238758231759,
+   "frac_theta_h_nonneg": 0.9842562551165456,
+   "train_intervention_rate": 0.16880867761421087
+  },
+  "recency-a0-b00.2-Binf-P0": {
+   "n_seeds": 20,
+   "beta_true": 10.0,
+   "c_true": 0.5,
+   "drift_logit_mean": 6.551923516205664e-17,
+   "drift_logit_p95_mean": 1.9446633494621236e-16,
+   "cost_error_logit_offset": {
+    "c_x0.5": 2.5,
+    "c_x2": 5.0
+   },
+   "frac_delta_above_2c_true_belief": 0.001376513439754427,
+   "frac_delta_above_2c_any_belief": 0.005738620988592974,
+   "frac_theta_h_nonneg": 0.9841024055022473,
+   "train_intervention_rate": 0.23192569800613713
+  }
+ }
+}

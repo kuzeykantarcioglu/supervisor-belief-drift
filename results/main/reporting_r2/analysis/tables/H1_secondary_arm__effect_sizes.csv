@@ -1,0 +1,7 @@
+# category: prespecified-estimation; final
+cell,quantity,mean,cohen_dz,pct_lo,pct_hi,bca_lo,bca_hi,t_lo,t_hi,level,n_seeds_positive,note
+betabern-s2-m00.5-Binf-P1,nll,0.005762665768441974,0.8293094370300537,,,,,,,0.95,16,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P1,cos,0.0005305336905550018,0.6545259782122523,,,,,,,0.95,15,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P1,angle_A_minus_C_deg,0.7441201140810545,0.6546866696223774,0.2460357024254914,1.221377020594673,0.21735602007997668,1.1977756322689295,0.21217261972067147,1.2760676084414375,0.95,15,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P1,rel_nll_improvement_pct,1.7142190437316942,0.8580642397282666,0.8729421766362886,2.607913798279078,0.9289744496106214,2.6764816171218797,0.7792316953719975,2.649206392091391,0.95,16,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P1,excess_nll_A_minus_C,0.005869958166021874,1.744445223803845,0.004515718237800115,0.0074562055041009,0.0046671456518344095,0.00768500089956813,0.004295116520498586,0.007444799811545162,0.95,20,reported alongside; not part of the prespecified decision

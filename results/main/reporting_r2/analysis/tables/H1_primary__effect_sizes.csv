@@ -1,0 +1,7 @@
+# category: confirmatory; final
+cell,quantity,mean,cohen_dz,pct_lo,pct_hi,bca_lo,bca_hi,t_lo,t_hi,level,n_seeds_positive,note
+betabern-s2-m00.5-Binf-P0,nll,0.006342779027272152,0.8763637251731689,,,,,,,0.95,18,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,cos,0.0004680955320332636,0.6643559549591501,,,,,,,0.95,16,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,angle_A_minus_C_deg,0.7467676551333725,0.7131953531845265,0.28708721057396597,1.1822281859420152,0.2729019016796745,1.1633145418510473,0.256722369097396,1.2368129411693491,0.95,16,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,rel_nll_improvement_pct,1.862502547454567,0.8994959112167251,1.0079187062950061,2.751135075605939,1.0844766645860835,2.878267172145599,0.8934286324620676,2.831576462447066,0.95,18,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,excess_nll_A_minus_C,0.0064042254548356435,1.9520280807773045,0.005056014721099701,0.007862416695943333,0.005156168735987635,0.00804938046578055,0.004868760978509709,0.007939689931161578,0.95,20,reported alongside; not part of the prespecified decision
