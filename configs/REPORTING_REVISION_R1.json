@@ -1,0 +1,59 @@
+{
+ "revision_id": "R1",
+ "date": "2026-11-29",
+ "authorised": "researcher's explicit instruction of 2026-11-29 (reporting-code corrections only; no reruns)",
+ "summary": "Post-audit reporting corrections (docs/AUDIT.md): H3 margin-discrimination caveat next to the equivalence result, H2 held-out label artifact next to the raw-NLL comparison, complete interval-method agreement table, profile grid-resolution caveat, figure readability, and the likelihood-profile figure redrawn from the MAIN profiles with alpha = 0 widths flagged.",
+ "original_freeze": {
+  "frozen_file": "configs/FROZEN.json",
+  "frozen_file_sha256": "aea6cd05668b1b8d7f98aab96b4245c741bebef244e907a91d0f65e868765ac0",
+  "freeze_code_sha256": "6e36e6764938fd4c4dbe1abbeb6181d1fa955678e4ae87bccac57b8cf199a97b",
+  "frozen_code_commit": "94b0462fb2f8d0e522a9f2efeb5397a4ddf9c298",
+  "freeze_commit": "89496dc",
+  "results_commit": "60a1577",
+  "sweep_hashes": {
+   "main": "7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb",
+   "mismatch": "07a458d9ccc57f46e1220d4c3d807d250266ecf62444b3488624339465f07313"
+  }
+ },
+ "experimental_code": {
+  "compute_source_sha256": "11be612ba6714e83dae14dbae793a8af23cfcb14fbb46e30d057f2002ad29d15",
+  "note": "sweeps.compute_source_hash(): every package module except the post-processing analysis.py; equals results/main/manifest.json compute_source_sha256, so no simulation, estimator or fitting code changed. run_sweep.py and profiles.py are unchanged."
+ },
+ "reporting_code": {
+  "freeze_code_sha256": "e7e8b8bc7e75583113dc1544bce6baa7cff69c3326f4747a6387101bda9c4022",
+  "changed_files": [
+   "src/supervisor_belief_drift/analysis.py",
+   "experiments/analyze.py",
+   "experiments/figures.py"
+  ],
+  "note": "sweeps.freeze_code_hash() after the revision (all package modules + experiments/{run_sweep,analyze,figures}.py). It differs from the original freeze code hash only through the three changed files; configs/FROZEN.json is not modified, so main-seed simulation runs remain refused."
+ },
+ "inputs_reused": [
+  "results/main/{rows,datasets,manifest}.json",
+  "results/main/profiles/{profiles,manifest}.json",
+  "results/mismatch/{rows,datasets,manifest}.json",
+  "results/raw/main/profiles/*.npz (2-D grids for likelihood_profiles.png; each verified against profiles.json)"
+ ],
+ "outputs": {
+  "analysis": "results/main/reporting_r1/analysis",
+  "figures": "results/main/reporting_r1/figures",
+  "verification": "results/main/reporting_r1/VERIFY.md"
+ },
+ "protected_outputs": [
+  "results/main/analysis",
+  "results/main/figures"
+ ],
+ "audit_findings_addressed": {
+  "F2/H3-margins": "R1_H3_margin_discrimination + caveat under the H3 decision",
+  "F1/H2-NLL/PROF-7": "R1_H2_label_artifact + caveat next to the H2 intervals",
+  "F5/PROF-3": "R1_interval_agreement_complete",
+  "PROF-1/F3/PROF-6": "R1_profile_resolution + alpha* = 0 flags in figures",
+  "F9": "figure readability (figures.py)",
+  "PROV-1/PROF-5/F8": "likelihood_profiles.png from the main profiles"
+ },
+ "commands": [
+  ".venv/bin/python experiments/analyze.py --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --reporting-revision configs/REPORTING_REVISION_R1.json --out results/main/reporting_r1/analysis",
+  ".venv/bin/python experiments/figures.py --analysis results/main/reporting_r1/analysis --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --reporting-revision configs/REPORTING_REVISION_R1.json --out results/main/reporting_r1/figures",
+  ".venv/bin/python experiments/verify_reporting_revision.py --frozen results/main/analysis --revision results/main/reporting_r1/analysis --out results/main/reporting_r1"
+ ]
+}

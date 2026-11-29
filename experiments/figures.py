@@ -1,11 +1,18 @@
 """Figures from SAVED results only (no hand-entered numbers): DESIGN.md §6, SPEC deliverables.
 
 Inputs: an analysis directory written by experiments/analyze.py (analysis.json), the sweeps' collected
-rows/datasets (results/<out>/rows.json, datasets.json), the main sweep's profile stage
-(results/<out>/profiles/profiles.json) and, for the validation profile figure, the arrays written by
-experiments/profiles.py (results/raw/pilot/validation/profiles/*.npz, with the profiled cell's truth
-read from results/pilot/validation/profiles/profiles_summary.json). A figure whose inputs are
-missing is skipped and listed as such in figures_manifest.json.
+rows/datasets (results/<out>/rows.json, datasets.json) and the main sweep's profile stage
+(results/<out>/profiles/profiles.json, hash-verified). The joint (b0, alpha) contours of
+likelihood_profiles.png additionally read the full profile grids results/raw/<out>/profiles/<prof_id>.npz;
+each grid is used only if its 1-D profiles reproduce the verified record's ``profile_alpha_dev`` and
+``profile_b0_dev`` (otherwise the contour panel is omitted and the manifest says so). A figure whose
+inputs are missing is skipped and listed as such in figures_manifest.json.
+
+Reporting revision R1 (post-audit, docs/AUDIT.md F9 / PROV-1): readable equivalence panel at margin
+scale, per-panel profile axes, alpha* = 0 width flags, the likelihood-profile figure redrawn from the
+MAIN profiles (the earlier pilot-validation figure is retired; it survives only in the historical
+results/main/figures), a failure-mode summary and non-overlapping legends. ``--reporting-revision`` is
+verified exactly like experiments/analyze.py's and must match the analysis.json it draws.
 
 Provenance: the sweep results are read only through the same verification as experiments/analyze.py
 (``analyze.load_inputs``), and the figures are refused (exit code 2) unless analysis.json was made from
@@ -21,7 +28,8 @@ Figures (PNG, light theme, colour-blind-safe categorical order A blue, B orange,
   h2_profiles.png            H2 companion: 1-D profile deviance over alpha and b0, both arms, per cell
   matched_prefix.png         H2 companion: matched-prefix intervention rate by probe round
   assisted_vs_autonomous.png true belief vs executed (assisted) and autonomous success by round
-  likelihood_profiles.png    validation likelihood profiles with / without probes
+  likelihood_profiles.png    MAIN-run C profiles (joint 95% regions, 1-D alpha and b0) for three key cells
+  failure_modes.png          mean angle to θ* per estimator over the β/c mismatch grid vs the matched H1 gain
 
 Usage::
 
@@ -54,19 +62,18 @@ EST_COLOR = {"A": "#2a78d6", "B": "#eb6834", "C": "#1baf7a", "D": "#eda100"}
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100")
 INK, INK2, MUTED, GRID, BASE, SURFACE = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7", "#fcfcfb"
 SEQ = LinearSegmentedColormap.from_list("seq_blue", ["#cde2fb", "#86b6ef", "#3987e5", "#256abf", "#184f95", "#0d366b"])
-PROFILE_DIR = X.DEFAULT_ROOT / "raw" / "pilot" / "validation" / "profiles"
-PROFILE_SUMMARY = X.DEFAULT_ROOT / "pilot" / "validation" / "profiles" / "profiles_summary.json"
+PROFILE_DIR = None            # raw main-profile grids: default results/raw/<main out>/profiles (main())
 ARM_COLOR = {False: "#2a78d6", True: "#eb6834"}
 
 
 def style() -> None:
     plt.rcParams.update({
         "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
-        "font.family": "sans-serif", "font.size": 8.5, "axes.titlesize": 9, "axes.labelsize": 8.5,
+        "font.family": "sans-serif", "font.size": 9.5, "axes.titlesize": 9.5, "axes.labelsize": 9.5,
         "axes.edgecolor": BASE, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
         "text.color": INK, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
         "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True, "lines.linewidth": 2.0,
-        "legend.frameon": False, "legend.fontsize": 8,
+        "legend.frameon": False, "legend.fontsize": 8.5, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5,
     })
 
 
@@ -109,46 +116,66 @@ def _forest_items(an: dict) -> list[dict]:
     return items
 
 
+def _forest_panel(ax, its: list[dict], key: str, ci_key: str, g) -> list[float]:
+    n = len(its)
+    span: list[float] = []
+    ax.axvline(0.0, color=BASE, lw=1.0, zorder=1)
+    for i, it in enumerate(its):
+        y = n - 1 - i
+        d = np.asarray(it[key], dtype=float)
+        ci = it[ci_key]
+        ax.scatter(d, y + g.uniform(-0.15, 0.15, d.size), s=11, color=MUTED, alpha=0.8, lw=0, zorder=2)
+        ax.hlines(y, ci["pct_lo"], ci["pct_hi"], color=INK, lw=2.4, zorder=3)
+        ax.scatter([ci["mean"]], [y], s=36, color=INK, zorder=4, edgecolor=SURFACE, linewidth=1.5)
+        span += list(d) + [ci["pct_lo"], ci["pct_hi"]]
+    ax.set_yticks(range(n))
+    ax.set_ylim(-0.6, n - 0.4)
+    return span
+
+
 def fig_paired_differences(an: dict, out: Path, label: str) -> Path | None:
+    """Top row: H1 and H2 paired differences at their own scale (95% CIs). Bottom row: the H3
+    equivalence cells drawn at the scale of the prespecified margins (shaded), so the reader sees how
+    small the 90% intervals are relative to the margins (audit F2/F9)."""
     items = _forest_items(an)
     if not items:
         return None
-    n = len(items)
-    fig, axes = plt.subplots(1, 2, figsize=(9.0, 0.48 * n + 1.6), sharey=True)
+    groups = [x for x in ([it for it in items if it["margins"] is None], [it for it in items if it["margins"] is not None])
+              if x]
+    hr = [0.52 * len(x) + 0.5 for x in groups]
+    fig, axes = plt.subplots(len(groups), 2, figsize=(10.0, sum(hr) + 1.2), squeeze=False,
+                             gridspec_kw={"height_ratios": hr, "hspace": 0.45, "wspace": 0.08})
     g = np.random.default_rng(0)  # jitter only (presentation), fixed
-    for ax, key, ci_key, mi, xl in ((axes[0], "d_nll", "ci_nll", 0, "NLL difference (nats/decision)"),
-                                    (axes[1], "d_cos", "ci_cos", 1, "cosine difference")):
-        ax.axvline(0.0, color=BASE, lw=1.0, zorder=1)
-        span = []
-        for i, it in enumerate(items):
-            y = n - 1 - i
-            d = np.asarray(it[key], dtype=float)
-            ci = it[ci_key]
-            ax.scatter(d, y + g.uniform(-0.15, 0.15, d.size), s=10, color=MUTED, alpha=0.8, lw=0, zorder=2)
-            ax.hlines(y, ci["pct_lo"], ci["pct_hi"], color=INK, lw=2.0, zorder=3)
-            ax.scatter([ci["mean"]], [y], s=34, color=INK, zorder=4, edgecolor=SURFACE, linewidth=1.5)
-            span += list(d) + [ci["pct_lo"], ci["pct_hi"]]
-        lo, hi = float(np.min(span)), float(np.max(span))
-        pad = 0.08 * max(hi - lo, 1e-12)
-        ax.set_xlim(lo - pad, hi + pad)
-        for i, it in enumerate(items):
-            if it["margins"] is None:
-                continue
-            m = it["margins"][mi]
-            y = n - 1 - i
-            for s in (-m, m):
-                if lo - pad <= s <= hi + pad:
-                    ax.vlines(s, y - 0.35, y + 0.35, color="#e34948", lw=1.2, linestyles="--", zorder=2)
-            if not (lo - pad <= m <= hi + pad):
-                ax.annotate(f"margin ±{m:g} off-scale", (hi + pad, y + 0.22), ha="right", fontsize=6.5, color=INK2)
-        ax.set_xlabel(xl)
-        ax.ticklabel_format(axis="x", style="sci", scilimits=(-3, 3))
-    axes[0].set_yticks(range(n))
-    axes[0].set_yticklabels([f"{it['label']} ({it['level']}%)" for it in reversed(items)], fontsize=7)
-    axes[0].set_title("NLL: positive = C (or probe arm) better", loc="left")
-    axes[1].set_title("Cosine: positive = C (or probe arm) better", loc="left")
-    _suptitle(fig, "Seed-level paired differences; dots = seeds, bar = percentile bootstrap CI, black dot = mean",
-              label)
+    for ri, its in enumerate(groups):
+        eq = its[0]["margins"] is not None
+        for cj, (key, ci_key, mi, xl) in enumerate((("d_nll", "ci_nll", 0, "NLL difference (nats/decision)"),
+                                                   ("d_cos", "ci_cos", 1, "cosine difference"))):
+            ax = axes[ri, cj]
+            span = _forest_panel(ax, its, key, ci_key, g)
+            if eq:
+                m = its[0]["margins"][mi]
+                used = max(max(abs(it[ci_key]["pct_lo"]), abs(it[ci_key]["pct_hi"])) for it in its) / m
+                ax.axvspan(-m, m, color="#e6f2ea", zorder=0)
+                for sgn in (-m, m):
+                    ax.axvline(sgn, color="#c2362f", lw=1.2, ls="--", zorder=1)
+                ax.set_xlim(-1.3 * m, 1.3 * m)
+                ax.text(0.99, 0.03, f"shaded: margin ±{m:g}; 90% CIs use ≤ {100 * used:.2g}% of it",
+                        transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color=INK2)
+            else:
+                lo, hi = float(np.min(span)), float(np.max(span))
+                pad = 0.08 * max(hi - lo, 1e-12)
+                ax.set_xlim(min(lo - pad, -pad), hi + pad)
+                ax.ticklabel_format(axis="x", style="sci", scilimits=(-3, 3))
+            if ri == len(groups) - 1 or not eq:
+                ax.set_xlabel(xl)
+            if cj == 0:
+                ax.set_yticklabels([f"{it['label']} ({it['level']}%)" for it in reversed(its)], fontsize=7.5)
+            else:
+                ax.set_yticklabels([])
+            if ri == 0:
+                ax.set_title(("NLL" if cj == 0 else "Cosine") + ": positive = C (or probe arm) better", loc="left")
+    _suptitle(fig, "Seed-level paired differences (dots = seeds; bar = percentile bootstrap CI; black dot = mean). "
+                   "Bottom: H3 at margin scale", label)
     return _save(fig, out / "paired_differences.png")
 
 
@@ -351,48 +378,170 @@ def validation_truth(summary_path: Path | None) -> dict | None:
     return {"alpha": float(cell["alpha"]), "b0": float(cell["b0"])}
 
 
-def fig_profiles(profile_dir: Path, out: Path, summary_path: Path | None = PROFILE_SUMMARY) -> Path | None:
-    files = sorted(Path(profile_dir).glob("seed*_P*.npz")) if Path(profile_dir).exists() else []
-    seeds = sorted({f.name.split("_")[0] for f in files})
-    if not seeds:
-        return None
-    sd = seeds[0]
-    arms = [(p, Path(profile_dir) / f"{sd}_P{p}.npz") for p in (0, 1)]
-    arms = [(p, f) for p, f in arms if f.exists()]
-    truth = validation_truth(summary_path)   # from the saved summary, not a code constant
+LP_CELLS = (("betabern-s2-m00.5-Binf", "H1 primary (Beta-Bernoulli, misspecified for C)"),
+            ("recency-a0.05-b00.2-Binf", "recency, α* = 0.05 (correctly specified)"),
+            ("recency-a0-b00.2-Binf", "recency, α* = 0 (boundary; H3 cell)"))
+UNRELIABLE = "#fbe3e1"
 
-    fig, axes = plt.subplots(2, len(arms), figsize=(4.2 * len(arms), 6.6), squeeze=False,
-                             gridspec_kw={"hspace": 0.5})
-    for j, (p, f) in enumerate(arms):
-        z = np.load(f, allow_pickle=False)
-        ax = axes[0, j]
-        for est in AN.ESTS:
-            k = f"gc_{est}_fine"
-            if f"{k}_nll" in z.files:
-                ax.plot(z[f"{k}_angles"], z[f"{k}_nll"] - float(z[f"{k}_fitnll"]), color=EST_COLOR[est], label=est)
-                ax.axvline(float(z[f"{k}_phistar"]), color=EST_COLOR[est], lw=0.8, ls=":")
-        ax.set_xlabel("angle along great circle θ̂ → θ* (deg)")
-        ax.set_ylabel("NLL − NLL(θ̂) (nats, profiled)")
-        ax.set_title(f"{sd}, probes={p}: reward profile (dotted = θ*)", loc="left")
-        ax.legend(loc="upper center", ncol=4)
-        ax = axes[1, j]
-        dev = 2.0 * (z["grid_nll"] - np.nanmin(z["grid_nll"]))
-        cs = ax.contour(z["alpha_grid"], z["b0_grid"], dev, levels=[1.0, 3.84, 5.99, 10.0, 25.0], colors=[SERIES[0]],
-                        linewidths=1.2)
-        ax.clabel(cs, fontsize=6, fmt="%g")
-        ax.scatter([float(z["C_hat_alpha"])], [float(z["C_hat_b0"])], color=EST_COLOR["C"], s=30, zorder=3,
-                   label="C fit")
+
+def _zoom(grid: Sequence[float], devs: Sequence[Sequence[float]], level: float, pad_steps: int = 2) -> tuple[float, float]:
+    """x-range of the grid points where any profile has deviance <= level, padded by grid steps."""
+    gr = np.asarray(grid, dtype=float)
+    m = np.min(np.asarray(devs, dtype=float), axis=0) <= level
+    if not m.any():
+        return float(gr[0]), float(gr[-1])
+    i, j = int(np.argmax(m)), int(len(m) - 1 - np.argmax(m[::-1]))
+    i, j = max(0, i - pad_steps), min(len(gr) - 1, j + pad_steps)
+    return float(gr[i]), float(gr[j])
+
+
+def _alpha_width_zero(r: dict) -> bool:
+    return AN.profile_interval(r["alpha_grid"], r["profile_alpha_dev"])["width"] <= 1e-12
+
+
+def load_profile_grid(rec: dict, raw_dir: Path | None) -> np.ndarray | None:
+    """Full 2-D deviance grid of a profile record from its raw npz, or None if the file is missing or
+    its 1-D profiles do not reproduce the verified record (so an unverified grid is never drawn)."""
+    if raw_dir is None or not rec.get("prof_id"):
+        return None
+    f = Path(raw_dir) / f"{rec['prof_id']}.npz"
+    if not f.exists():
+        return None
+    z = np.load(f, allow_pickle=False)
+    nll = np.asarray(z["nll"], dtype=float)
+    dev = 2.0 * (nll - nll.min())
+    if not (np.allclose(dev.min(axis=0), rec["profile_alpha_dev"], rtol=0, atol=1e-9)
+            and np.allclose(dev.min(axis=1), rec["profile_b0_dev"], rtol=0, atol=1e-9)
+            and np.allclose(z["alpha_grid"], rec["alpha_grid"]) and np.allclose(z["b0_grid"], rec["b0_grid"])):
+        return None
+    return dev
+
+
+def fig_likelihood_profiles(profiles: list[dict] | None, out: Path, label: str, raw_dir: Path | None = None,
+                            status: dict | None = None) -> Path | None:
+    """MAIN-run profiles of estimator C (theta re-optimised) for three key cells (rows): the joint 95%
+    region (2dNLL <= 5.99) of every seed per arm (from the verified raw grids), and the 1-D profile
+    deviance over alpha and b0 (from profiles.json). In alpha* = 0 cells the alpha panel is shaded and
+    the number of single-grid-point (width 0) 95% intervals is printed: those widths are below grid
+    resolution and not interpretable (audit PROF-1). Deviances are relative to the grid minimum."""
+    if not profiles:
+        return None
+    cells = [(c, t) for c, t in LP_CELLS if any(r["cell"].startswith(c + "-P") for r in profiles)]
+    if not cells:
+        return None
+    status = status if status is not None else {}
+    fig, axes = plt.subplots(len(cells), 3, figsize=(10.0, 2.9 * len(cells) + 0.9), squeeze=False,
+                             gridspec_kw={"hspace": 0.78, "wspace": 0.3})
+    n_grid, n_missing = 0, 0
+    for i, (base, title) in enumerate(cells):
+        rs = sorted([r for r in profiles if r["cell"][:-3] == base], key=lambda r: (r["probes"], r["seed"]))
+        truth = next((r.get("truth") for r in rs if r.get("truth")), None)
+        ag, bg = np.asarray(rs[0]["alpha_grid"], float), np.asarray(rs[0]["b0_grid"], float)
+        ax = axes[i, 0]
+        xs, ys = [], []
+        for r in rs:
+            dev = load_profile_grid(r, raw_dir)
+            if dev is None:
+                n_missing += 1
+                continue
+            n_grid += 1
+            ax.contour(ag, bg, dev, levels=[AN.CHI2_2], colors=[ARM_COLOR[bool(r["probes"])]], linewidths=0.9,
+                       alpha=0.75)
+            k = dev <= AN.CHI2_2
+            xs += list(np.broadcast_to(ag[None, :], dev.shape)[k])
+            ys += list(np.broadcast_to(bg[:, None], dev.shape)[k])
+        for r in rs:
+            if r.get("fit"):
+                ax.scatter([r["fit"]["alpha"]], [r["fit"]["b0"]], s=6, color=ARM_COLOR[bool(r["probes"])], lw=0,
+                           zorder=3)
         if truth is not None:
-            ax.scatter([truth["alpha"]], [truth["b0"]], marker="x", color=INK, s=30, zorder=3,
-                       label=f"truth (α*={truth['alpha']:g}, b0*={truth['b0']:g})")
+            ax.scatter([truth["alpha"]], [truth["b0"]], marker="x", s=45, color=INK, zorder=4, label="truth")
+        if xs:
+            st_a, st_b = float(np.min(np.diff(ag))), float(np.min(np.diff(bg)))
+            ax.set_xlim(max(0.0, min(xs) - 2 * st_a) - 0.002, min(ag[-1], max(xs) + 2 * st_a) + 0.002)
+            ax.set_ylim(max(0.0, min(ys) - 2 * st_b) - 0.01, min(1.0, max(ys) + 2 * st_b) + 0.01)
+        else:
+            ax.text(0.5, 0.5, "raw grids unavailable\n(results/raw not present)", transform=ax.transAxes,
+                    ha="center", va="center", fontsize=8, color=INK2)
         ax.set_xlabel("α")
         ax.set_ylabel("b0")
-        ax.set_title(f"{sd}, probes={p}: C profile 2ΔNLL over (b0, α)", loc="left")
-        ax.legend(loc="upper right", fontsize=6.5)
-    _suptitle(fig, "Likelihood profiles with / without probes", "VALIDATION (correctly specified recency data, "
-              "pilot seeds; experiments/profiles.py); not H2 evidence"
-              + ("" if truth is not None else "; truth marker unavailable (no saved summary)"))
+        ax.set_title("joint 95% regions (2ΔNLL ≤ 5.99)", loc="left", fontsize=8.5)
+        ax.text(0.0, 1.22, f"({'abc'[i]}) {title}", transform=ax.transAxes, ha="left", va="bottom", fontsize=9.5,
+                color=INK, fontweight="bold")
+        for j, (gk, pk, name, prm) in enumerate((("alpha_grid", "profile_alpha_dev", "α", "alpha"),
+                                                 ("b0_grid", "profile_b0_dev", "b0", "b0")), start=1):
+            ax = axes[i, j]
+            grid = rs[0][gk]
+            for r in rs:
+                ax.plot(r[gk], np.minimum(r[pk], 30.0), color=ARM_COLOR[bool(r["probes"])], lw=1.0, alpha=0.8)
+            ax.axhline(AN.CHI2_1, color=MUTED, lw=0.9, ls="--")
+            lo, hi = _zoom(grid, [r[pk] for r in rs], 20.0)
+            ax.set_xlim(lo, hi)
+            ax.set_ylim(0, 20)
+            if truth is not None:
+                ax.axvline(truth[prm], color=INK, lw=0.9, ls=":")
+            ax.plot(grid, np.zeros(len(grid)), "|", color=INK2, ms=5, mew=0.7, clip_on=True)
+            if prm == "alpha" and truth is not None and float(truth["alpha"]) == 0.0:
+                nz = sum(_alpha_width_zero(r) for r in rs)
+                ax.axvspan(lo, hi, color=UNRELIABLE, zorder=0)
+                ax.text(0.97, 0.95, f"95% α width = 0 (one grid point)\nin {nz}/{len(rs)} profiles:\n"
+                                    "below grid resolution,\nNOT interpretable", transform=ax.transAxes, ha="right",
+                        va="top", fontsize=7.5, color=WARN, zorder=5,
+                        bbox={"facecolor": SURFACE, "edgecolor": WARN, "linewidth": 0.6, "pad": 2.5})
+            ax.set_xlabel(name + "  (ticks = grid points)")
+            ax.set_ylabel(f"2·ΔNLL profile over {name}")
+            ax.set_title(f"1-D profile over {name} (dashed 3.84)", loc="left", fontsize=8.5)
+    axes[0, 0].plot([], [], color=ARM_COLOR[False], label="no probes")
+    axes[0, 0].plot([], [], color=ARM_COLOR[True], label="probes")
+    axes[0, 0].legend(loc="upper right", fontsize=7.5)
+    status.update({"n_grids_drawn": n_grid, "n_grids_missing_or_unverified": n_missing})
+    _suptitle(fig, "[prespecified-estimation] Main-run likelihood profiles of C (20 seeds per arm; dotted / × = truth; "
+                   "chi-square thresholds approximate, descriptive)", label)
     return _save(fig, out / "likelihood_profiles.png")
+
+
+def fig_failure_modes(an: dict, out: Path, label: str) -> Path | None:
+    """Mean (and max) angle to θ* per estimator over the β/c mismatch grid, per mismatch cell, on a
+    log axis, against the matched H1 A - C angle gain (audit F7; core-post-plan, descriptive)."""
+    sec = an["sections"].get("mismatch")
+    if not sec:
+        return None
+    grid = sec["result"]["grid"]
+    cells = sorted({g["cell"] for g in grid}, key=lambda c: (c != S.H1_PRIMARY, c))
+    order = [(1.0, 1.0), (1.0, 0.5), (1.0, 2.0), (0.5, 1.0), (2.0, 1.0), (0.5, 0.5), (0.5, 2.0), (2.0, 0.5), (2.0, 2.0)]
+    h1 = an["sections"].get("H1_primary", {}).get("result", {})
+    gain = (h1.get("effect_sizes", {}).get("endpoints", {}).get("angle_A_minus_C_deg") or {}).get("mean")
+    fig, axes = plt.subplots(1, len(cells), figsize=(3.7 * len(cells) + 0.4, 3.6), squeeze=False, sharey=True,
+                             gridspec_kw={"wspace": 0.08})
+    for k, cell in enumerate(cells):
+        ax = axes[0, k]
+        sub = {(g["beta_ratio"], g["c_ratio"], g["estimator"]): g for g in grid if g["cell"] == cell}
+        xs = [o for o in order if any((o[0], o[1], e) in sub for e in AN.ESTS)]
+        for e_i, e in enumerate(AN.ESTS):
+            pts = [(x_i, sub[(b, c, e)]) for x_i, (b, c) in enumerate(xs) if (b, c, e) in sub]
+            if not pts:
+                continue
+            off = (e_i - 1.5) * 0.17
+            xv = [x_i + off for x_i, _ in pts]
+            ax.scatter(xv, [max(gg["angle_mean"], 1e-2) for _, gg in pts], color=EST_COLOR[e], s=24, zorder=3, label=e)
+            ax.vlines(xv, [max(gg["angle_mean"], 1e-2) for _, gg in pts], [max(gg["angle_max"], 1e-2) for _, gg in pts],
+                      color=EST_COLOR[e], lw=1.0, alpha=0.7)
+        ax.axvspan(-0.5, 0.5, color="#eef3fb", zorder=0)
+        ax.set_yscale("log")
+        ax.set_xticks(range(len(xs)), [f"{b:g}\n{c:g}" for b, c in xs], fontsize=7.5)
+        ax.set_xlabel("assumed/true  β (top), c (bottom)", fontsize=8)
+        ax.set_title(cell, loc="left", fontsize=8.5)
+        ax.axhline(90.0, color=MUTED, lw=0.8, ls=":")
+        if k == 0:
+            ax.set_ylabel("angle to θ* (deg; dot = mean, line to max)")
+            if gain is not None:
+                ax.text(0.02, 0.97, f"matched H1 gain of C over A: {gain:.2g}°", transform=ax.transAxes, ha="left",
+                        va="top", fontsize=7.5, color=INK2)
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, [f"estimator {x}" for x in lab], loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4, fontsize=8)
+    _suptitle(fig, "[core-post-plan] Reward-direction error under β/c misspecification (shaded = matched; "
+                   "dotted = 90°, orthogonal); data at β* = 10, c* = 0.5", label)
+    return _save(fig, out / "failure_modes.png")
 
 
 # ----------------------------------------------------------------------------- H2 companions (sweep)
@@ -430,8 +579,8 @@ def fig_h2_profiles(profiles: list[dict] | None, out: Path, label: str) -> Path 
     pairs = sorted({r["cell"][:-3] for r in profiles})
     flags = h2_panel_flags(profiles)
     n = len(pairs)
-    fig, axes = plt.subplots(2, n, figsize=(2.35 * n + 0.6, 5.4), squeeze=False, sharey="row",
-                             gridspec_kw={"hspace": 0.6, "wspace": 0.12})
+    fig, axes = plt.subplots(2, n, figsize=(2.6 * n + 0.6, 5.8), squeeze=False, sharey="row",
+                             gridspec_kw={"hspace": 0.62, "wspace": 0.14})
     for j, base in enumerate(pairs):
         for i, (gk, pk, name, prm) in enumerate((("alpha_grid", "profile_alpha_dev", "α", "alpha"),
                                                  ("b0_grid", "profile_b0_dev", "b0", "b0"))):
@@ -445,9 +594,16 @@ def fig_h2_profiles(profiles: list[dict] | None, out: Path, label: str) -> Path 
             if truth is not None:
                 ax.axvline(truth["alpha" if name == "α" else "b0"], color=INK, lw=0.9, ls=":")
             ax.set_ylim(0, 30)
+            prs = [r for r in profiles if r["cell"][:-3] == base]
+            lo, hi = _zoom(prs[0][gk], [r[pk] for r in prs], 30.0)
+            ax.set_xlim(lo, hi)
             ax.set_xlabel(name)
             fl = flags[(base, prm)]
             notes = []
+            if prm == "alpha" and truth is not None and float(truth["alpha"]) == 0.0:
+                ax.axvspan(lo, hi, color=UNRELIABLE, zorder=0)
+                notes.append((f"α* = 0: width 0 in {sum(_alpha_width_zero(r) for r in prs)}/{len(prs)}, "
+                              "not interpretable", WARN))
             if fl["truncated"]:
                 for sp in ax.spines.values():
                     sp.set_edgecolor(WARN)
@@ -458,10 +614,10 @@ def fig_h2_profiles(profiles: list[dict] | None, out: Path, label: str) -> Path 
             if fl["nuisance_flagged"] and i == 0:
                 notes.append((f"θ-restart > 1e-3: {fl['nuisance_flagged']}/{fl['n']}", INK2))
             for k, (txt, col) in enumerate(notes):
-                ax.text(0.97, 0.96 - 0.075 * k, txt, transform=ax.transAxes, ha="right", va="top", fontsize=5.6,
-                        color=col)
+                ax.text(0.97, 0.96 - 0.085 * k, txt, transform=ax.transAxes, ha="right", va="top", fontsize=6.3,
+                        color=col, zorder=5, bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 0.8, "alpha": 0.9})
             if i == 0:
-                ax.set_title(base, loc="left", fontsize=6.5)
+                ax.set_title(base, loc="left", fontsize=7.2)
             if j == 0:
                 ax.set_ylabel(f"2·ΔNLL profile over {name}")
     axes[0, 0].plot([], [], color=ARM_COLOR[False], label="no probes")
@@ -469,7 +625,8 @@ def fig_h2_profiles(profiles: list[dict] | None, out: Path, label: str) -> Path 
     axes[0, 0].legend(loc="center right", fontsize=6.5)
     _suptitle(fig, "[prespecified-estimation] H2 companion: C profile deviance (theta re-optimised), one line per "
                    "seed; dashed = 3.84, dotted = 5.99 (approximate chi-square thresholds, descriptive),\n"
-                   "dotted vertical = truth (recency cells); red frame = some profile TRUNCATED by the grid", label)
+                   "dotted vertical = truth (recency cells); red frame = some profile TRUNCATED by the grid; "
+                   "pink = alpha* = 0 (widths below grid resolution); x-axes zoomed per panel", label)
     return _save(fig, out / "h2_profiles.png")
 
 
@@ -493,7 +650,8 @@ def fig_matched_prefix(an: dict, out: Path, label: str) -> Path | None:
         ax.set_xlabel("probe round (time order)")
         ax.set_xticks([1, 2, 3])
     axes[1].set_ylim(0, 1)
-    axes[0].legend(fontsize=6.5, loc="upper right")
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2, fontsize=7.5)
     _suptitle(fig, "[exploratory] Model-free H2 companion: interventions on identical probe states by probe round "
                    "(mean over seeds)", label)
     return _save(fig, out / "matched_prefix.png")
@@ -506,14 +664,16 @@ def _sha(p: Path) -> str:
 
 def make_all(an_path: Path, rows: list[dict], datasets: list[dict], out: Path,
              profile_dir: Path | None = PROFILE_DIR, inputs: Sequence[Path] = (), profiles: list[dict] | None = None,
-             profile_summary: Path | None = PROFILE_SUMMARY) -> dict:
-    """Render every figure into a temp sibling of ``out`` and swap it in (sweeps.staged_dir)."""
+             ) -> dict:
+    """Render every figure into a temp sibling of ``out`` and swap it in (sweeps.staged_dir).
+    ``profile_dir`` holds the raw 2-D profile grids (<prof_id>.npz) of ``profiles`` (optional)."""
     style()
     an = json.loads(Path(an_path).read_text())
     label = an.get("label", "")
     made: dict[str, list[str]] = defaultdict(list)
     skipped = []
     out = Path(out)
+    lp_status: dict = {}
     with S.staged_dir(out, "figures_manifest.json") as tmp:
         for name, fn in (("paired_differences", lambda: fig_paired_differences(an, tmp, label)),
                          ("mismatch", lambda: fig_mismatch(an, tmp, label)),
@@ -523,8 +683,9 @@ def make_all(an_path: Path, rows: list[dict], datasets: list[dict], out: Path,
                          ("h2_profiles", lambda: fig_h2_profiles(profiles, tmp, label)),
                          ("matched_prefix", lambda: fig_matched_prefix(an, tmp, label)),
                          ("assisted_vs_autonomous", lambda: fig_assisted_vs_autonomous(an, tmp, label)),
-                         ("likelihood_profiles", lambda: fig_profiles(profile_dir, tmp, profile_summary)
-                          if profile_dir else None)):
+                         ("likelihood_profiles", lambda: fig_likelihood_profiles(profiles, tmp, label, profile_dir,
+                                                                                 lp_status)),
+                         ("failure_modes", lambda: fig_failure_modes(an, tmp, label))):
             r = fn()
             rs = r if isinstance(r, list) else ([r] if r else [])
             if rs:
@@ -533,8 +694,9 @@ def make_all(an_path: Path, rows: list[dict], datasets: list[dict], out: Path,
                 skipped.append(name)
         man = {"label": label, "figures": dict(made), "skipped_missing_inputs": skipped,
                "inputs": {str(p): _sha(p) for p in [Path(an_path), *inputs] if Path(p).exists()},
-               "profile_dir": str(profile_dir) if profile_dir else None,
-               "profile_summary": str(profile_summary) if profile_summary else None,
+               "raw_profile_grid_dir": str(profile_dir) if profile_dir else None,
+               "likelihood_profiles_grids": lp_status,
+               "reporting_revision": (an.get("reporting_revision") or {}).get("revision_id"),
                "manifest": X.manifest(" ".join([sys.executable, *sys.argv]))}
         S.atomic_write_json(man, tmp / "figures_manifest.json")
     return man
@@ -549,13 +711,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--root", type=Path, default=None)
     ap.add_argument("--no-profiles", action="store_true", help="the analysis was run with --no-profiles")
-    ap.add_argument("--profile-dir", type=Path, default=PROFILE_DIR)
-    ap.add_argument("--profile-summary", type=Path, default=PROFILE_SUMMARY)
+    ap.add_argument("--profile-dir", type=Path, default=PROFILE_DIR,
+                    help="raw 2-D profile grids (default results/raw/<main out>/profiles; verified per grid)")
+    ap.add_argument("--reporting-revision", type=Path, default=None,
+                    help="reporting-revision record (verified as in analyze.py; must match analysis.json)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import analyze as AZ   # same verification as the analysis
 
     try:
+        msw = S.load_sweep(a.main_sweep)
+        is_main = bool(set(msw.seeds) & set(S.C.MAIN_SEEDS))
+        if is_main:
+            AZ.refuse_historical(a.out)
         inp = AZ.load_inputs(a.main_sweep, a.mismatch_sweep, a.root, profiles=not a.no_profiles)
         an_file = a.analysis / "analysis.json"
         if not an_file.exists():
@@ -566,16 +734,23 @@ def main(argv: list[str] | None = None) -> int:
                           if (recorded or {}).get(k) != inp["files"].get(k))
             raise S.ProvenanceError(f"{an_file} was not made from the current verified results (differing inputs: "
                                     f"{diff[:6]}); rerun experiments/analyze.py with the same configs")
+        an_rv = (json.loads(an_file.read_text()).get("reporting_revision") or {}).get("revision_id")
+        if a.reporting_revision:
+            rv = AZ.verify_reporting_revision(a.reporting_revision, a.out, inp["main"]["manifest"], is_main=is_main)
+            if an_rv != rv.get("revision_id"):
+                raise S.ProvenanceError(f"{an_file} is not reporting revision {rv.get('revision_id')} (it is {an_rv})")
+        elif an_rv:
+            raise S.ProvenanceError(f"{an_file} is reporting revision {an_rv}; pass --reporting-revision")
     except (S.ProvenanceError, PermissionError, ValueError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
     sw = inp["main_sweep"]
     root = Path(a.root or X.DEFAULT_ROOT)
+    pdir = a.profile_dir if a.profile_dir is not None else root / "raw" / sw.out / "profiles"
     try:
-        man = make_all(an_file, inp["main"]["rows"], inp["main"]["datasets"], a.out, a.profile_dir,
+        man = make_all(an_file, inp["main"]["rows"], inp["main"]["datasets"], a.out, pdir,
                        [root / sw.out / "rows.json", root / sw.out / "datasets.json"],
-                       profiles=inp["profiles"]["records"] if inp["profiles"] else None,
-                       profile_summary=a.profile_summary)
+                       profiles=inp["profiles"]["records"] if inp["profiles"] else None)
     except PermissionError as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2

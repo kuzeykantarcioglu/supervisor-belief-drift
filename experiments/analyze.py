@@ -14,6 +14,17 @@ labelled as such in every output. Nothing is simulated or fit.
 ``--n-boot`` other than the prespecified 10,000 is refused for main seeds unless
 ``--exploratory-nboot`` is given; any non-prespecified value labels every output EXPLORATORY.
 
+Reporting revisions (post-freeze, reporting code only). ``--reporting-revision
+configs/REPORTING_REVISION_R1.json`` adds the R1 reporting sections (``analysis.r1_sections``) after the
+frozen ones, and is refused (exit 2) unless ``verify_reporting_revision`` holds: the revision record is
+committed (tracked, byte-identical to HEAD); configs/FROZEN.json is byte-identical to the original
+freeze (sha256 in the record) and still pins the original code hash; the experimental (data/fit) code
+hash ``sweeps.compute_source_hash()`` equals the record's and the main sweep manifest's (so no
+simulation or fit code changed); the current reporting code hash ``sweeps.freeze_code_hash()`` equals
+the record's; the git tree outside results/ is clean (main seeds); and ``--out`` is not one of the
+historical outputs (``HISTORICAL_OUTPUTS``), which are never overwritten. Without the flag the output
+is the frozen analysis, unchanged; for main seeds it may not be written into a historical directory.
+
 Usage::
 
     .venv/bin/python experiments/analyze.py --main-sweep configs/sweep_pilot_smoke.json \\
@@ -31,6 +42,60 @@ from supervisor_belief_drift import config as C
 from supervisor_belief_drift import experiment as X
 from supervisor_belief_drift import stats
 from supervisor_belief_drift import sweeps as S
+
+
+HISTORICAL_OUTPUTS = ("results/main/analysis", "results/main/figures")   # frozen record (commit 60a1577)
+
+
+def _sha256(p: Path) -> str:
+    import hashlib
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def refuse_historical(out: Path, repo: Path = X.REPO_ROOT) -> None:
+    """Never write into the frozen record's output directories."""
+    o = Path(out).resolve()
+    for h in HISTORICAL_OUTPUTS:
+        if o == (Path(repo) / h).resolve():
+            raise PermissionError(f"{out} is a historical output of the frozen run ({h}); it is never overwritten. "
+                                  "Write a reporting revision into its own directory.")
+
+
+def verify_reporting_revision(path: Path, out: Path, main_manifest: dict, *, repo: Path = X.REPO_ROOT,
+                              is_main: bool = True,
+                              dirty_fn=None, code_hash_fn=None, compute_hash_fn=None) -> dict:
+    """Check a reporting-revision record (module docstring); returns it parsed or raises PermissionError."""
+    repo = Path(repo)
+    rec = S._check_frozen_file(Path(path), repo)          # tracked + byte-identical to HEAD
+    of = rec.get("original_freeze") or {}
+    fp = repo / of.get("frozen_file", "configs/FROZEN.json")
+    if not fp.exists() or _sha256(fp) != of.get("frozen_file_sha256"):
+        raise PermissionError(f"{fp} is not byte-identical to the original freeze recorded in {path}")
+    frozen = S._check_frozen_file(fp, repo)
+    if frozen.get("compute_source_sha256") != of.get("freeze_code_sha256"):
+        raise PermissionError("FROZEN.json no longer pins the original freeze code hash")
+    exp = (rec.get("experimental_code") or {}).get("compute_source_sha256")
+    now = (compute_hash_fn or S.compute_source_hash)()
+    if not exp or now != exp:
+        raise PermissionError(f"experimental (data/fit) code hash {now[:12]} != the revision's {str(exp)[:12]}: "
+                              "simulation or fitting code changed; a reporting revision cannot cover that")
+    if main_manifest.get("compute_source_sha256") != exp:
+        raise PermissionError("the main sweep manifest was not produced by the experimental code the revision names")
+    rc = (rec.get("reporting_code") or {}).get("freeze_code_sha256")
+    now_rc = (code_hash_fn or S.freeze_code_hash)(repo)
+    if now_rc != rc:
+        raise PermissionError(f"reporting code hash {now_rc[:12]} != the revision's {str(rc)[:12]}: the analysis or "
+                              "figure code changed after the revision was recorded")
+    refuse_historical(out, repo)
+    if is_main:
+        dirty = (dirty_fn or (lambda: S.git_dirty_paths(repo)))()
+        if dirty is None or dirty:
+            raise PermissionError(f"reporting revision on main seeds needs a clean committed tree (outside results/): "
+                                  f"{(dirty or ['git status unavailable'])[:10]}")
+    r = S._git(repo, "rev-parse", "HEAD")
+    head = r.stdout.decode().strip() if r is not None and r.returncode == 0 else None
+    return {**rec, "verified": {"head": head, "compute_source_sha256": now, "freeze_code_sha256": now_rc,
+                                "frozen_file_sha256": of.get("frozen_file_sha256")}}
 
 
 def load_inputs(main_cfg: Path, mm_cfg: Path | None, root: Path | None, *, profiles: bool,
@@ -71,6 +136,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="allow a non-prespecified --n-boot on main seeds (outputs labelled EXPLORATORY)")
     ap.add_argument("--no-profiles", action="store_true",
                     help="analyse without the profile stage (the report lists the H2 profile companion as missing)")
+    ap.add_argument("--reporting-revision", type=Path, default=None,
+                    help="committed reporting-revision record (e.g. configs/REPORTING_REVISION_R1.json): adds the "
+                         "post-audit reporting sections; verified against the original freeze")
     a = ap.parse_args(argv)
     t0 = time.perf_counter()
     try:
@@ -79,11 +147,15 @@ def main(argv: list[str] | None = None) -> int:
         if a.n_boot != stats.N_BOOT and is_main and not a.exploratory_nboot:
             raise PermissionError(f"--n-boot {a.n_boot} differs from the prespecified {stats.N_BOOT} on main seeds; "
                                   "pass --exploratory-nboot to run it as a labelled exploratory analysis")
+        if is_main:
+            refuse_historical(a.out)
         inp = load_inputs(a.main_sweep, a.mismatch_sweep, a.root, profiles=not a.no_profiles)
         mv, mmv, pv = inp["main"], inp["mm"], inp["profiles"]
+        rv = (verify_reporting_revision(a.reporting_revision, a.out, mv["manifest"], is_main=is_main)
+              if a.reporting_revision else None)
         res = AN.analyze(mv["rows"], mv["datasets"], mmv["rows"] if mmv else None, mmv["datasets"] if mmv else None,
                          seeds=msw.seeds, n_boot=a.n_boot, profiles=pv["records"] if pv else None,
-                         profiles_status=inp["profiles_status"])
+                         profiles_status=inp["profiles_status"], reporting_revision=rv)
     except (S.ProvenanceError, PermissionError, ValueError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2

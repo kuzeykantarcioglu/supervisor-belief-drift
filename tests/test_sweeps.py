@@ -287,7 +287,11 @@ def test_write_configs_refuses_frozen_files(tmp_path):
 
 
 def test_run_sweep_cli_refuses_main_config(capsys, monkeypatch, tmp_path):
-    assert not (REPO / "configs" / "FROZEN.json").exists()
+    # Written before the M3 freeze (it asserted FROZEN.json did not exist). Since reporting revision R1 the
+    # package/pipeline code differs from the frozen code hash, so a main-seed run is refused either way.
+    if (REPO / "configs" / "FROZEN.json").exists():
+        frozen = json.loads((REPO / "configs" / "FROZEN.json").read_text())
+        assert frozen["compute_source_sha256"] != S.freeze_code_hash()
 
     def boom(*a, **k):  # if the guard ever let a main-seed sweep through, fail before any work
         raise AssertionError("main-seed work was started")

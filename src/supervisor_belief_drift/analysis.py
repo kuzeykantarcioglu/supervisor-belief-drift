@@ -1083,6 +1083,266 @@ def interval_agreement(sec: Mapping[str, dict]) -> dict:
                      "decision is never changed. Effect-size intervals are not decision-relevant and are not listed.")}
 
 
+# ----------------------------------------------------------------------------- reporting revision R1
+# Post-audit reporting additions (docs/AUDIT.md; configs/REPORTING_REVISION_R1.json). They are computed
+# ONLY when ``analyze(..., reporting_revision=...)`` is given, read the same verified rows, datasets
+# and profiles, never modify an existing section, and are labelled "R1 reporting diagnostic". With
+# ``reporting_revision=None`` the output is the frozen analysis, unchanged.
+R1_TAG = "R1 reporting diagnostic (post-audit; computed from the frozen rows; not a prespecified analysis)"
+R1_PROFILE_GAP_TOL = 0.1   # nats: grid minimum this far above the fit = deviance reference is off-grid
+
+
+def _ci_bounds(ci: Mapping) -> tuple[float, float]:
+    return float(ci["pct_lo"]), float(ci["pct_hi"])
+
+
+def r1_h3_margin_discrimination(rows: Sequence[dict], sec: Mapping[str, dict], *, n_boot: int = stats.N_BOOT,
+                                seeds: Sequence[int] | None = None) -> dict:
+    """Does the prespecified H3 rule (90% percentile intervals of NLL_A - NLL_C and cos_C - cos_A
+    strictly inside +/-0.02 nats and +/-0.05) discriminate? The same single-cell TOST is applied to
+    EVERY matched cell. Intervals are taken from the frozen sections where they exist (H3: the
+    confirmatory family; H3_margin_calibration: its family) and otherwise computed with the
+    H3_margin_calibration family, so a cell's interval is identical wherever it appears. Joined
+    with the exploratory 95% C-vs-A intervals (``C_vs_A_all_cells``) to count cells that pass the
+    equivalence rule although C is significantly better than A."""
+    h3 = sec["H3"]["result"]
+    mg = h3["margins"]
+    calib = {x["cells"][0]: x for x in sec.get("H3_margin_calibration", {}).get("result", [])}
+    cva = {x["cell"]: x for x in sec.get("C_vs_A_all_cells", {}).get("result", [])}
+    recs = []
+    for c in _cells(rows):
+        if c in h3["cells"]:
+            src, ints, within = "H3 (confirmatory family)", h3["intervals"], h3["within"]
+        elif c in calib:
+            src, ints, within = "H3_margin_calibration", calib[c]["intervals"], calib[c]["within"]
+        else:
+            x = h3_analysis(rows, [c], family="H3_margin_calibration", category="exploratory", n_boot=n_boot,
+                            seeds=seeds)
+            src, ints, within = "computed (H3_margin_calibration family)", x["intervals"], x["within"]
+        nlo, nhi = _ci_bounds(ints[f"{c}/nll"])
+        clo, chi = _ci_bounds(ints[f"{c}/cos"])
+        s = _ac(rows, c, seeds=seeds)
+        dcos = paired_diff(s["cos_c"], s["cos_a"]).values
+        v = cva.get(c, {})
+        recs.append({"cell": c, "interval_source": src, "pass_tost": bool(within[f"{c}/nll"] and within[f"{c}/cos"]),
+                     "nll_within": bool(within[f"{c}/nll"]), "cos_within": bool(within[f"{c}/cos"]),
+                     "nll90_lo": nlo, "nll90_hi": nhi, "cos90_lo": clo, "cos90_hi": chi,
+                     "nll_margin_used": max(abs(nlo), abs(nhi)) / mg["nll"],
+                     "cos_margin_used": max(abs(clo), abs(chi)) / mg["cos"],
+                     "max_abs_seed_dcos": float(np.max(np.abs(dcos))),
+                     "C_better_nll95": bool(_f(v.get("nll_lo")) > 0), "C_better_cos95": bool(_f(v.get("cosine_lo")) > 0)})
+    passing = [r for r in recs if r["pass_tost"]]
+    fails = [r for r in recs if not r["pass_tost"]]
+    h1 = next((r for r in recs if r["cell"] == h3_h1_cell(sec)), None)
+    h3c = [r for r in recs if r["cell"] in h3["cells"]]
+    summ = {"n_cells": len(recs), "n_pass": len(passing), "n_fail": len(fails),
+            "n_pass_with_C_better_nll95": sum(r["C_better_nll95"] for r in passing),
+            "n_pass_with_C_better_nll_or_cos95": sum(r["C_better_nll95"] or r["C_better_cos95"] for r in passing),
+            "n_fail_nll_only": sum((not r["nll_within"]) and r["cos_within"] for r in fails),
+            "n_fail_cos": sum(not r["cos_within"] for r in fails),
+            "failing_cells": [r["cell"] for r in fails],
+            "h1_primary_cell": h1["cell"] if h1 else None, "h1_primary_passes_tost": bool(h1 and h1["pass_tost"]),
+            "max_abs_seed_dcos_all_cells": max(r["max_abs_seed_dcos"] for r in recs),
+            "cos_margin": mg["cos"], "nll_margin": mg["nll"],
+            "h3_cells_max_nll_margin_used": max(r["nll_margin_used"] for r in h3c),
+            "h3_cells_max_cos_margin_used": max(r["cos_margin_used"] for r in h3c)}
+    note = (f"**H3 margin-discrimination caveat ({R1_TAG}).** The prespecified H3 rule passes, but its margins "
+            f"barely discriminate in this simulator: the same 90% TOST passes in {summ['n_pass']} of {summ['n_cells']} "
+            f"matched cells, including the H1 primary cell ({_fmt(summ['h1_primary_passes_tost'])}), and in "
+            f"{summ['n_pass_with_C_better_nll95']} passing cells C is significantly better than A on NLL "
+            f"(exploratory 95% interval > 0). All {summ['n_fail']} failures fail on NLL only "
+            f"({summ['n_fail_nll_only']} NLL-only, {summ['n_fail_cos']} on cosine). No cell can fail the cosine margin "
+            f"in practice: the largest single-seed |cos_C - cos_A| in any cell is "
+            f"{summ['max_abs_seed_dcos_all_cells']:.3g} (margin {mg['cos']:g}). In the two H3 cells the 90% intervals "
+            f"use at most {100 * summ['h3_cells_max_nll_margin_used']:.2g}% of the NLL margin and "
+            f"{100 * summ['h3_cells_max_cos_margin_used']:.2g}% of the cosine margin. H3 PASS therefore means "
+            "'no practically large A/C difference under the prespecified margins', not evidence that the margins "
+            "separate drifting from stationary supervision. The margins are unchanged (DESIGN §0 condition 5).")
+    return {"note": note, "summary": [summ], "table": recs}
+
+
+def h3_h1_cell(sec: Mapping[str, dict]) -> str | None:
+    return (sec.get("H1_primary") or {}).get("result", {}).get("cell")
+
+
+R1_LABEL_ESTS = ("A", "B", "C", "D")
+
+
+def r1_h2_label_artifact(rows: Sequence[dict], pairs: Sequence[tuple[str, str]], *, section: str,
+                         n_boot: int = stats.N_BOOT, seeds: Sequence[int] | None = None) -> list[dict]:
+    """Why the raw held-out NLL can differ between the H2 arms without any estimation gain. The
+    held-out labels of each arm are drawn from that arm's OWN true belief path (the two arms see
+    different training histories), so the label sets differ whenever beliefs drift. Per pair, paired
+    noprobe - probe differences (positive = probe arm lower) of: the raw NLL of every estimator, the
+    NLL of the TRUE generator probabilities on the same labels (``nll_true_p``, "oracle"), C's excess
+    NLL (raw minus oracle) and the held-out label rate. If the oracle moves as much as the
+    estimators, the raw-NLL difference is a label-set difference, not a probe benefit."""
+    m = master_entropy(rows)
+    out = []
+    for p0, p1 in pairs:
+        g = dict(fit_group="matched", expect=seeds)
+        d: dict[str, SeedSeries] = {}
+        for e in R1_LABEL_ESTS:
+            if select(rows, cell=p0, estimator=e, fit_group="matched") and select(rows, cell=p1, estimator=e,
+                                                                                    fit_group="matched"):
+                d[f"nll_{e}"] = paired_diff(seed_series(rows, "nll", cell=p0, estimator=e, **g),
+                                            seed_series(rows, "nll", cell=p1, estimator=e, **g))
+        o0 = seed_series(rows, "nll_true_p", cell=p0, estimator="C", **g)
+        o1 = seed_series(rows, "nll_true_p", cell=p1, estimator="C", **g)
+        d["nll_oracle_true_p"] = paired_diff(o0, o1)
+        d["excess_nll_C"] = paired_diff(seed_series(rows, "excess_nll", cell=p0, estimator="C", **g),
+                                        seed_series(rows, "excess_nll", cell=p1, estimator="C", **g))
+        d["label_rate_probe_minus_noprobe"] = paired_diff(
+            seed_series(rows, "mean_label_rate", cell=p1, estimator="C", **g),
+            seed_series(rows, "mean_label_rate", cell=p0, estimator="C", **g))
+        ints = {k: bootstrap_one(v, master=m, family=f"R1_{section}_label_artifact", n_boot=n_boot)
+                for k, v in d.items()}
+        n_same = int(np.sum(np.abs(o0.values - o1.values) == 0.0))
+        out.append({"section": section, "cells": [p0, p1], "n_seeds_identical_oracle_nll": n_same,
+                    "n": int(o0.values.size), "intervals": ints})
+    return out
+
+
+def r1_h2_note(arts: Sequence[dict]) -> str:
+    lines = [f"**H2 held-out label artifact ({R1_TAG}).** The raw held-out NLL of the two H2 arms is computed on "
+             "DIFFERENT label sets: each arm's held-out labels are drawn from its own true belief path, and the "
+             "arms' belief paths differ when beliefs drift. A raw-NLL difference is a probe benefit only if the "
+             "oracle NLL (true generator probabilities, same labels) does not move. Excess NLL (raw minus oracle) "
+             "removes the label-set difference. Positive = probe arm lower; 95% percentile intervals over seeds:",
+             ""]
+    for a in arts:
+        it = a["intervals"]
+
+        def q(k: str) -> str:
+            v = it.get(k)
+            if not v:
+                return "-"
+            return (f"{v['mean']:.2g} [{v['pct_lo']:.2g}, {v['pct_hi']:.2g}]" if v.get("bootstrapped")
+                    else f"{v['mean']:.2g} (not bootstrapped)")
+        lines.append(f"- `{a['cells'][0][:-3]}`: C raw {q('nll_C')}; oracle {q('nll_oracle_true_p')}; A raw "
+                     f"{q('nll_A')}; D raw {q('nll_D')}; C excess {q('excess_nll_C')}; identical oracle NLL in "
+                     f"{a['n_seeds_identical_oracle_nll']}/{a['n']} seeds.")
+    lines.append("\nWhere the oracle and every estimator shift together and C's excess-NLL difference includes 0, "
+                 "the raw-NLL interval reflects the label sets, not estimation. H2 is reported as null on every "
+                 "estimation endpoint; the prespecified raw-NLL intervals above are unchanged.")
+    return "\n".join(lines) + "\n"
+
+
+def r1_interval_agreement_complete(sec: Mapping[str, dict]) -> dict:
+    """The frozen ``interval_agreement`` rows (decision rows + H2 estimation rows) PLUS the rows it
+    omitted: H2_budget (exploratory) and the beta/c mismatch grid (core-post-plan, C vs A), each
+    with the criterion '95% CI excludes 0'. Every row gets a role (decision / estimation /
+    exploratory / descriptive) and whether it is in the frozen table. Never changes a decision."""
+    role = {"H1_primary": "decision (confirmatory)", "H1_secondary_arm": "estimation (prespecified, no decision)",
+            "H3": "decision (confirmatory)", "H2": "estimation (prespecified, no threshold)",
+            "H2_profiles": "estimation (prespecified companion, no threshold)"}
+    rows = [{**r, "role": role.get(r["section"], "?"), "in_frozen_table": True}
+            for r in sec["interval_agreement"]["result"]["all"]]
+    for x in sec.get("H2_budget", {}).get("result", []):
+        for ep, ci in x["intervals"].items():
+            ok = {k: _excl0(ci[f"{k}_lo"], ci[f"{k}_hi"]) for k in ("pct", "bca", "t")}
+            rows.append({**_agree_row("H2_budget", x["cells"][0], ep, "95% CI excludes 0", ci, ok),
+                         "role": "exploratory", "in_frozen_table": False})
+    for x in sec.get("mismatch", {}).get("result", {}).get("paired_C_vs_A", []):
+        for ep in ("nll_A_minus_C", "cos_C_minus_A"):
+            ci = x[ep]
+            if not all(ci.get(f"{k}_{s}") is not None for k in ("pct", "bca", "t") for s in ("lo", "hi")):
+                continue
+            ok = {k: _excl0(ci[f"{k}_lo"], ci[f"{k}_hi"]) for k in ("pct", "bca", "t")}
+            r = _agree_row("mismatch", f"{x['cell']} beta x{x['beta_ratio']:g} c x{x['c_ratio']:g}", ep,
+                           "95% CI excludes 0", ci, ok)
+            r["near_zero_difference"] = bool(abs(_f(ci.get("mean"))) < 1e-6)
+            rows.append({**r, "role": "descriptive (core-post-plan)", "in_frozen_table": False})
+    by: dict[str, dict] = {}
+    for r in rows:
+        b = by.setdefault(r["section"], {"section": r["section"], "role": r["role"], "n_checked": 0, "n_disagree": 0,
+                                         "in_frozen_table": r["in_frozen_table"]})
+        b["n_checked"] += 1
+        b["n_disagree"] += int(not r["agree"])
+    dis = [r for r in rows if not r["agree"]]
+    nz = sum(bool(r.get("near_zero_difference")) for r in dis)
+    note = (f"**Complete interval-method agreement table ({R1_TAG}).** {len(rows)} rows, {len(dis)} where percentile, "
+            f"BCa and t disagree on the stated criterion. The frozen table (section interval_agreement) checked "
+            f"{sec['interval_agreement']['result']['n_checked']} rows ({sec['interval_agreement']['result']['n_disagree']} "
+            f"disagreements); this adds H2_budget and the beta/c mismatch rows. Only the H1 and H3 decision rows are "
+            f"decision-relevant; all of them agree. {nz} mismatch disagreements are numerically zero differences "
+            "(|mean| < 1e-6, C collapsed to A). Percentile intervals remain primary; nothing is re-decided.")
+    return {"note": note, "by_section": list(by.values()), "disagreements": dis, "all": rows}
+
+
+def r1_profile_resolution(records: Sequence[dict]) -> dict:
+    """Grid-resolution diagnostics of the profile stage (audit PROF-1). Per cell and arm: the alpha
+    grid step next to the median observed-Fisher SE of alpha, the number of profiles whose 1-D 95%
+    alpha interval is a single grid point (width 0) or at most one step wide, and the number whose
+    grid minimum lies more than R1_PROFILE_GAP_TOL nats above the fitted NLL (the deviance is then
+    referenced to an off-grid minimum and 2dNLL is understated). ``alpha_width_reliable`` is False
+    where the true alpha is the boundary 0 or any width is below the grid resolution."""
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in records:
+        by[r["cell"]].append(r)
+    out = []
+    for cell in sorted(by):
+        rs = by[cell]
+        ag = np.asarray(rs[0]["alpha_grid"], dtype=np.float64)
+        step = float(np.min(np.diff(ag)))
+        w = np.array([profile_interval(r["alpha_grid"], r["profile_alpha_dev"])["width"] for r in rs])
+        se = np.array([_f(r["fisher"].get("se_alpha")) for r in rs])
+        gap = np.array([_f(r["grid_min_minus_fit_nll"]) for r in rs])
+        truth = rs[0].get("truth")
+        a_true = None if truth is None else float(truth["alpha"])
+        n0, n1 = int(np.sum(w <= 1e-12)), int(np.sum(w <= step + 1e-12))
+        med = float(np.nanmedian(se)) if np.isfinite(se).any() else float("nan")
+        out.append({"cell": cell, "probes": bool(rs[0]["probes"]), "n": len(rs), "alpha_true": a_true,
+                    "alpha_grid_step_min": step, "median_fisher_se_alpha": med,
+                    "step_over_median_se": step / med if med and math.isfinite(med) and med > 0 else float("nan"),
+                    "n_width95_alpha_zero": n0, "n_width95_alpha_le_one_step": n1,
+                    "median_width95_alpha": float(np.median(w)),
+                    "n_gridmin_gap_gt_tol": int(np.sum(gap > R1_PROFILE_GAP_TOL)), "max_gridmin_gap": float(np.max(gap)),
+                    "alpha_width_reliable": bool(not (a_true == 0.0 or n1 > 0))})
+    tot = sum(x["n"] for x in out)
+    ng = sum(x["n_gridmin_gap_gt_tol"] for x in out)
+    unrel = [x["cell"] for x in out if not x["alpha_width_reliable"]]
+    a0 = [x for x in out if x["alpha_true"] == 0.0]
+    note = (f"**Profile grid-resolution caveat ({R1_TAG}).** The approved alpha grid has a smallest step of "
+            f"{min(x['alpha_grid_step_min'] for x in out):g}. In the alpha* = 0 cells this step is "
+            f"{min(x['step_over_median_se'] for x in a0):.2g}-{max(x['step_over_median_se'] for x in a0):.2g} median "
+            f"Fisher SEs of alpha, and the 1-D 95% alpha interval is a single grid point (width 0) in "
+            f"{sum(x['n_width95_alpha_zero'] for x in a0)} of {sum(x['n'] for x in a0)} profiles there: alpha widths "
+            f"in these cells are below grid resolution and NOT interpretable (cells/arms flagged unreliable: "
+            f"{len(unrel)}). The grid minimum lies > {R1_PROFILE_GAP_TOL:g} nats above the fitted NLL in {ng} of {tot} "
+            f"profiles (max {max(x['max_gridmin_gap'] for x in out):.3g} nats), so 2dNLL relative to the grid minimum "
+            "is understated there. Widths are descriptive, arm-relative comparisons on identical grids.") if a0 else (
+            f"**Profile grid-resolution caveat ({R1_TAG}).** grid minimum > {R1_PROFILE_GAP_TOL:g} nats above the fit "
+            f"in {ng} of {tot} profiles.")
+    return {"note": note, "table": out, "unreliable_alpha_width_cells": unrel}
+
+
+def r1_sections(rows: Sequence[dict], datasets: Sequence[dict], sec: Mapping[str, dict],
+                profiles: Sequence[dict] | None, *, n_boot: int, seeds: Sequence[int]) -> dict[str, dict]:
+    """The R1 reporting sections (added after the frozen ones; never modify them)."""
+    out = {"R1_H3_margin_discrimination": {
+        "category": "exploratory", "title": "R1: H3 margin discrimination (same TOST on every matched cell)",
+        "result": r1_h3_margin_discrimination(rows, sec, n_boot=n_boot, seeds=seeds)}}
+    arts = r1_h2_label_artifact(rows, h2_pairs(datasets, "H2"), section="H2", n_boot=n_boot, seeds=seeds)
+    arts_b = r1_h2_label_artifact(rows, h2_pairs(datasets, "H2_budget"), section="H2_budget", n_boot=n_boot,
+                                  seeds=seeds)
+    flat = [{"section": a["section"], "cell_noprobe": a["cells"][0], "quantity": k, **_ci_row(k, v),
+             "bootstrapped": v.get("bootstrapped"), "n_seeds_identical_oracle_nll": a["n_seeds_identical_oracle_nll"]}
+            for a in arts + arts_b for k, v in a["intervals"].items()]
+    out["R1_H2_label_artifact"] = {
+        "category": "exploratory", "title": "R1: H2 held-out label artifact (oracle and all estimators, noprobe - probe)",
+        "result": {"note": r1_h2_note(arts), "note_budget": r1_h2_note(arts_b), "pairs": arts + arts_b,
+                   "table": flat}}
+    out["R1_interval_agreement_complete"] = {
+        "category": "exploratory", "title": "R1: complete interval-method agreement table (all endpoints with intervals)",
+        "result": r1_interval_agreement_complete(sec)}
+    if profiles is not None:
+        out["R1_profile_resolution"] = {"category": "exploratory",
+                                        "title": "R1: profile grid resolution (alpha widths at alpha* = 0)",
+                                        "result": r1_profile_resolution(profiles)}
+    return out
+
+
 # ----------------------------------------------------------------------------- orchestration
 def _cells_with(datasets: Sequence[dict], role: str) -> list[str]:
     return sorted({d["cell"] for d in datasets if role in d.get("roles", [])})
@@ -1106,11 +1366,14 @@ def detect_label(rows: Sequence[dict]) -> str:
 def analyze(main_rows: Sequence[dict], main_datasets: Sequence[dict], mm_rows: Sequence[dict] | None = None,
             mm_datasets: Sequence[dict] | None = None, *, seeds: Sequence[int], n_boot: int = stats.N_BOOT,
             profiles: Sequence[dict] | None = None,
-            profiles_status: str = "not provided (no profile records were passed)") -> dict:
+            profiles_status: str = "not provided (no profile records were passed)",
+            reporting_revision: Mapping | None = None) -> dict:
     """Full Phase 3 analysis of VERIFIED inputs (``sweeps.load_verified``). Returns a JSON-safe dict
     of labelled sections. ``seeds`` is the planned seed list: every series must hold exactly these.
     ``profiles`` are the profile-stage records (``sweeps.load_verified_profiles``) or None with a
-    ``profiles_status`` explaining why (reported, never silently omitted)."""
+    ``profiles_status`` explaining why (reported, never silently omitted). ``reporting_revision``
+    (the verified revision record, e.g. configs/REPORTING_REVISION_R1.json) adds the R1 reporting
+    sections (``r1_sections``) after the frozen ones; None reproduces the frozen analysis."""
     from . import sweeps as S   # role names / cell names; import here to keep analysis importable alone
 
     seeds = [int(s) for s in seeds]
@@ -1207,10 +1470,15 @@ def analyze(main_rows: Sequence[dict], main_datasets: Sequence[dict], mm_rows: S
         "category": "prespecified-estimation",
         "title": "Interval-method agreement: percentile (primary) vs BCa vs t on decision-relevant endpoints",
         "result": interval_agreement(sec)}
-    return {"label": label, "seeds": seeds, "n_seeds": len(seeds), "n_boot": n_boot,
-            "n_boot_prespecified": n_boot == stats.N_BOOT,
-            "n_rows": {"main": len(main_rows), "mismatch": len(mm_rows or [])},
-            "categories": {k: v["category"] for k, v in sec.items()}, "sections": sec}
+    if reporting_revision is not None:
+        sec.update(r1_sections(main_rows, main_datasets, sec, profiles, n_boot=n_boot, seeds=seeds))
+    res = {"label": label, "seeds": seeds, "n_seeds": len(seeds), "n_boot": n_boot,
+           "n_boot_prespecified": n_boot == stats.N_BOOT,
+           "n_rows": {"main": len(main_rows), "mismatch": len(mm_rows or [])},
+           "categories": {k: v["category"] for k, v in sec.items()}, "sections": sec}
+    if reporting_revision is not None:
+        res["reporting_revision"] = dict(reporting_revision)
+    return res
 
 
 # ----------------------------------------------------------------------------- rendering
@@ -1327,6 +1595,9 @@ def section_tables(name: str, sec: dict) -> dict[str, list[dict]]:
                 **{f"belief_d_{k}": x["true_belief_early_minus_late"].get(k) for k in ("mean", "pct_lo", "pct_hi")}}
                for x in r["early_minus_late"]]
         return {"by_round": r["by_round"], "early_minus_late": dif}
+    if name.startswith("R1_") and isinstance(r, dict):
+        return {k: [{c: (json.dumps(v) if isinstance(v, (list, dict)) else v) for c, v in x.items()} for x in r[k]]
+                for k in ("summary", "by_section", "disagreements", "table", "all") if r.get(k)}
     if isinstance(r, list):
         return {"table": [{k: (json.dumps(v) if isinstance(v, (list, dict)) else v) for k, v in x.items()} for x in r]}
     return {}
@@ -1342,6 +1613,18 @@ def to_markdown(res: dict) -> str:
     out.append(f"# Phase 3 analysis report\n\nSeeds: {res['seeds']} (n = {res['n_seeds']}); bootstrap resamples: "
                f"{res['n_boot']}. Categories: confirmatory / prespecified-estimation / core-post-plan / exploratory "
                "(docs/DESIGN.md §1). Positive differences favour C (or the probe arm).\n")
+    rv = res.get("reporting_revision")
+    allsec = res["sections"]
+    if rv:
+        of = rv.get("original_freeze", {})
+        out.append(f"**Reporting revision {rv.get('revision_id')}** ({rv.get('date')}; {rv.get('authorised')}). "
+                   f"{rv.get('summary', '')} Original freeze: `{of.get('frozen_file')}` (sha256 "
+                   f"{str(of.get('frozen_file_sha256'))[:12]}, code {str(of.get('freeze_code_sha256'))[:12]}, commit "
+                   f"{str(of.get('frozen_code_commit'))[:12]}); experimental (data/fit) code hash "
+                   f"{str(rv.get('experimental_code', {}).get('compute_source_sha256'))[:12]}, unchanged. Every section "
+                   "below without an R1 tag is the frozen analysis, number for number (verified by "
+                   "experiments/verify_reporting_revision.py); R1 caveats are placed next to the results they "
+                   "qualify, and the R1 sections are listed at the end.\n")
     for name, sec in res["sections"].items():
         out.append(f"\n## [{sec['category']}] {sec['title']}\n")
         if lab:
@@ -1361,6 +1644,12 @@ def to_markdown(res: dict) -> str:
         if name == "H3":
             out.append(f"Cells {r['cells']}. Rule: {r['rule']}. Result: **{'PASS' if r['pass'] else 'FAIL'}** "
                        f"(percentile); BCa {_fmt(r['pass_bca'])}, t {_fmt(r['pass_t'])}; fragile {_fmt(r['fragile'])}.\n")
+            if "R1_H3_margin_discrimination" in allsec:
+                out.append(allsec["R1_H3_margin_discrimination"]["result"]["note"] + "\n")
+        if name == "H2" and "R1_H2_label_artifact" in allsec:
+            out.append(allsec["R1_H2_label_artifact"]["result"]["note"])
+        if name == "H2_budget" and "R1_H2_label_artifact" in allsec:
+            out.append(allsec["R1_H2_label_artifact"]["result"]["note_budget"])
         if name == "assisted_vs_autonomous" and r.get("cells_without_counterfactual"):
             out.append(f"**Counterfactual missing for cells:** {r['cells_without_counterfactual']}\n")
         if name == "H2_profiles" and isinstance(r, list):
@@ -1388,9 +1677,14 @@ def to_markdown(res: dict) -> str:
         if name.startswith("H2_profiles") and sec.get("limitations"):
             out.append("**Limitations of the likelihood-ratio thresholds:**\n\n" +
                        "\n".join(f"- {x}" for x in sec["limitations"]) + "\n")
+            if name == "H2_profiles" and "R1_profile_resolution" in allsec:
+                out.append(allsec["R1_profile_resolution"]["result"]["note"] + "\n")
         if name == "interval_agreement":
             out.append(f"Checked {r['n_checked']} decision-relevant endpoint/decision rows; "
                        f"**{r['n_disagree']} where percentile, BCa and t disagree** (listed first).\n")
+            if "R1_interval_agreement_complete" in allsec:
+                out.append(allsec["R1_interval_agreement_complete"]["result"]["note"] + " Full table: section "
+                           "R1_interval_agreement_complete.\n")
         if name == "mismatch" and r.get("matched_determinism"):
             dm = r["matched_determinism"]
             out.append(f"Matched-cell determinism: {dm['n_compared']} (1,1) rows compared with main, "

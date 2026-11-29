@@ -327,7 +327,9 @@ def test_figures_render_from_synthetic_results(tmp_path):
     assert {"paired_differences.png", "belief_paths.png", "intervention_by_round.png", "recovery_angles.png",
             "h2_profiles.png", "matched_prefix.png", "assisted_vs_autonomous.png"} <= names
     assert sum(n.startswith("mismatch_") for n in names) == 3
-    assert man["skipped_missing_inputs"] == ["likelihood_profiles"]
+    assert {"likelihood_profiles.png", "failure_modes.png"} <= names     # R1: drawn from the (main) profiles
+    assert man["skipped_missing_inputs"] == []
+    assert man["likelihood_profiles_grids"]["n_grids_drawn"] == 0       # no raw grids -> no contours
     assert all((tmp_path / "fig" / n).stat().st_size > 10_000 for n in names)
     assert (tmp_path / "fig" / "figures_manifest.json").exists()
 
