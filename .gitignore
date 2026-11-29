@@ -18,3 +18,4 @@ submission*.pdf
 *.fdb_latexmk
 *.synctex.gz
 results/raw/
+*.egg-info/
