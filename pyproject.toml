@@ -1,0 +1,12 @@
+[project]
+name = "supervisor-belief-drift"
+version = "0.1.0"
+description = "Controlled study of reward inference under changing supervisor beliefs"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "matplotlib"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
