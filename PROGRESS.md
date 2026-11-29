@@ -14,17 +14,27 @@ main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main 
   results are committed separately.
 - [ ] **M3 Freeze.** The researcher signs off on the [R] items (below), the config is frozen with its
   hash recorded here, then the main sweeps run.
-- [~] **M4 Theory.** The draft and its corrections are committed. A second independent review and
-  the researcher's own verification are pending.
+- [~] **M4 Theory.** Two adversarial reviews and a verifier pass are done: no errors remain in any
+  stated result, and §9 is corrected. A rank/CRB check on the real simulator is done (pilot). The
+  researcher's own verification and the Rothenberg citation check are pending.
 - [ ] **M5 Results.** Figures, tables, failure analysis and manuscript.
 
 ## Reproduce
 ```
-.venv/bin/python -m pytest -q                                      # 97 passed in ~23 s
+.venv/bin/python -m pytest -q                                      # 150 passed in ~58 s
 .venv/bin/python experiments/gonogo.py                             # ~22 s, results/pilot/gonogo/
 .venv/bin/python experiments/validate_inference.py all --workers 10   # ~6.5 min, results/pilot/validation/
 .venv/bin/python experiments/profiles.py --workers 10              # ~1 min, results/pilot/validation/profiles/
 .venv/bin/python experiments/theory/verify_identifiability.py      # ~4 min, output pasted in IDENTIFIABILITY.md §11
+```
+# Phase 3 pipeline (pilot smoke; main seeds are refused until configs/FROZEN.json exists)
+.venv/bin/python experiments/run_sweep.py configs/sweep_pilot_smoke.json --workers 10
+.venv/bin/python experiments/run_sweep.py configs/sweep_pilot_smoke_mismatch.json --workers 10
+.venv/bin/python experiments/run_sweep.py configs/sweep_pilot_smoke.json --stage profiles --workers 10
+.venv/bin/python experiments/analyze.py --main-sweep configs/sweep_pilot_smoke.json --mismatch-sweep configs/sweep_pilot_smoke_mismatch.json --out results/pilot/smoke/analysis
+.venv/bin/python experiments/figures.py --analysis results/pilot/smoke/analysis --main-sweep configs/sweep_pilot_smoke.json --mismatch-sweep configs/sweep_pilot_smoke_mismatch.json --out results/pilot/smoke/figures
+.venv/bin/python experiments/theory/simulator_rank.py --workers 10   # ~4-5 min, results/pilot/theory/
+```
 ```
 Environment: Python 3.13.11, NumPy 2.5.5, SciPy 1.18.1 on an Apple M3 Pro (macOS 26.5.1). Raw
 arrays are written to `results/raw/`, which is gitignored and regenerable.
@@ -99,6 +109,28 @@ in `results/pilot/validation/recovery/tables.txt`.
 extension (Theorems 3-4, Proposition 10) and a "Relation to the simulator" section. A second
 independent review is pending.
 
+### 2026-11-28 — Phase 3 infrastructure and theory review
+- **Pipeline** (commit `e7bf244`): sweeps, freeze guard, resumable runner, provenance-verified
+  analysis, and figures generated from saved results. An independent review found 1 high, 4 medium
+  and 8 low issues. All were fixed, and a verifier confirmed each fix with a break attempt.
+  `pytest` → `150 passed in 57.9s`. The pilot smoke run (seeds 1000-1002) works end to end: data
+  51 s, fits 54 s, mismatch 33 s, profiles 7.5 min. Estimated main run: about 62 min, 47 of them
+  for profiles.
+- **Residual low-severity gaps (documented, not fixed):**
+  - A deliberately forged `meta.json` hash together with corrupted raw data is accepted.
+  - Pilot analyses do not check the code hash; main seeds do, through FROZEN.json.
+  - A `--skip-optional` run reports an empty sensitivity section without saying it was skipped.
+- **Theory.** The second adversarial review found no errors in any theorem, proposition, lemma or
+  corollary, including the three-feature results. It found stale and overclaimed text in §9, an
+  incomplete Counterexample 2, and some wording issues. All are fixed. The verifier found one
+  remaining overclaim (CRB spread), which I corrected: belief-parameter spread exceeds the CRB by
+  18-31% in 5 of 32 rows.
+- **Simulator rank/CRB (numerical evidence, pilot).**
+  - All 480 realised designs are full rank (4), with no near-ties.
+  - The CRB matches the observed-information SEs within 1.8% (θ), 3.2% (b0) and 5.2% (α).
+  - Probes change the CRB SEs by at most ±7%, and the fresh-state control reproduces this. Probes
+    add essentially no information beyond the state substitution.
+
 ## Open questions for the researcher (needed before M3, not before M1/M2)
 These are the [R] items in DESIGN.md. Each already has a recommended default.
 1. **Held-out construct:** shadow observation-only probe episodes (DESIGN §5.1)?
@@ -112,3 +144,8 @@ These are the [R] items in DESIGN.md. Each already has a recommended default.
 7. **Interval method:** percentile primary, with BCa and t as sensitivity?
 8. **"Recovery decision regret":** normalised regret of the greedy action under θ̂, over all held-out
    states and over recovery states. Is that what you meant?
+9. **Profile grid for the H2 likelihood profiles** (DESIGN §6.6) and the other §6.6 conventions:
+   H2 cells, margin-calibration cells, sensitivity scope and the directional-bias definition.
+
+**After sign-off:** freeze (commit FROZEN.json with sweep and code hashes) → main and mismatch sweeps
+(about 62 min) → analysis and figures → manuscript.

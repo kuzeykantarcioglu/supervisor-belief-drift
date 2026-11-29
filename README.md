@@ -10,9 +10,15 @@ A decline in interventions may reflect improved robot competence, increased supe
 - H3: Is the dynamic model practically equivalent to the stationary model when beliefs are constant?
 
 ## Status
-Implementation in progress. No experimental or theoretical results are claimed yet. The core study uses synthetic supervision, not physical-robot or human-subject data.
+The simulator, the four estimators, the evaluation pipeline and a theory draft are implemented and
+tested on **pilot seeds only**. The prespecified zero-drift go/no-go check passed on pilot seeds. The
+main experiments (H1-H3) have **not** been run, so no hypothesis results are claimed. The theory in
+`docs/IDENTIFIABILITY.md` is an AI-drafted, adversarially reviewed draft that the researcher has not
+yet verified. The core study uses synthetic supervision, not physical-robot or human-subject data.
+See `PROGRESS.md` for the current state and `docs/DESIGN.md` for the design.
 
 ## Development
-See [the experimental specification](docs/SPEC.md) and [agent instructions](AGENTS.md). Use Python 3.11+, NumPy, SciPy, Matplotlib and pytest as initial dependencies. Setup and experiment commands will be documented after they have been implemented and tested.
+See [the experimental specification](docs/SPEC.md) and [agent instructions](AGENTS.md). Use Python 3.11+, NumPy, SciPy, Matplotlib and pytest as initial dependencies. Tests: `.venv/bin/python -m pytest -q`. Pilot go/no-go: `.venv/bin/python experiments/gonogo.py`.
+The full list of tested commands is in `PROGRESS.md` (Reproduce).
 
 Stanford CS329H individual course research project. All reported results must be reproducible; no claims of real-world validation are made.
