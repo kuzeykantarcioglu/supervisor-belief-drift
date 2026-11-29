@@ -1,0 +1,9 @@
+# category: exploratory; final
+section,role,n_checked,n_disagree,in_frozen_table
+H1_primary,decision (confirmatory),3,0,True
+H1_secondary_arm,"estimation (prespecified, no decision)",3,0,True
+H3,decision (confirmatory),5,0,True
+H2,"estimation (prespecified, no threshold)",63,2,True
+H2_profiles,"estimation (prespecified companion, no threshold)",42,3,True
+H2_budget,exploratory,108,3,False
+mismatch,descriptive (core-post-plan),54,13,False

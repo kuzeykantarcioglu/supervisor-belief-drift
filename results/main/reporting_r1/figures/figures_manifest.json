@@ -1,0 +1,73 @@
+{
+ "label": "",
+ "figures": {
+  "paired_differences": [
+   "results/main/reporting_r1/figures/paired_differences.png"
+  ],
+  "mismatch": [
+   "results/main/reporting_r1/figures/mismatch_betabern-s2-m00.5-Binf-P0.png",
+   "results/main/reporting_r1/figures/mismatch_betabern-s2-m00.5-Binf-P1.png",
+   "results/main/reporting_r1/figures/mismatch_recency-a0-b00.2-Binf-P0.png"
+  ],
+  "belief_paths": [
+   "results/main/reporting_r1/figures/belief_paths.png"
+  ],
+  "intervention_by_round": [
+   "results/main/reporting_r1/figures/intervention_by_round.png"
+  ],
+  "recovery_angles": [
+   "results/main/reporting_r1/figures/recovery_angles.png"
+  ],
+  "h2_profiles": [
+   "results/main/reporting_r1/figures/h2_profiles.png"
+  ],
+  "matched_prefix": [
+   "results/main/reporting_r1/figures/matched_prefix.png"
+  ],
+  "assisted_vs_autonomous": [
+   "results/main/reporting_r1/figures/assisted_vs_autonomous.png"
+  ],
+  "likelihood_profiles": [
+   "results/main/reporting_r1/figures/likelihood_profiles.png"
+  ],
+  "failure_modes": [
+   "results/main/reporting_r1/figures/failure_modes.png"
+  ]
+ },
+ "skipped_missing_inputs": [],
+ "inputs": {
+  "results/main/reporting_r1/analysis/analysis.json": "e0e749ed4c814b3184da1bcc75e9e1bdb7bd9550d4bb47bb5cf0c1f1d77a2a77",
+  "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/rows.json": "8960c41897391c8b4310339260a107c99ada90861a02e64c0653eb77eea4b307",
+  "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/main/datasets.json": "934e7b61a26e7ff6344a74356617ff049fb8109241757052fb164f9ced4cd3c6"
+ },
+ "raw_profile_grid_dir": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/results/raw/main/profiles",
+ "likelihood_profiles_grids": {
+  "n_grids_drawn": 120,
+  "n_grids_missing_or_unverified": 0
+ },
+ "reporting_revision": "R1",
+ "manifest": {
+  "created_utc": "2026-11-29T19:14:55+00:00",
+  "command": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/.venv/bin/python experiments/figures.py --analysis results/main/reporting_r1/analysis --main-sweep configs/sweep_main.json --mismatch-sweep configs/sweep_mismatch.json --reporting-revision configs/REPORTING_REVISION_R1.json --out results/main/reporting_r1/figures",
+  "cwd": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift",
+  "git_rev": "bf179730f25aaf1f5e02fe2c34e77fb552d618a3",
+  "git_dirty": false,
+  "git_dirty_paths": [],
+  "source_sha256": "218aefc1112bee4813558bbc6b5402cd147e94a1467df143f33c583a86e2f273",
+  "python": "3.13.11",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu_count": 12,
+  "thread_env": {
+   "OMP_NUM_THREADS": null,
+   "OPENBLAS_NUM_THREADS": null,
+   "MKL_NUM_THREADS": null,
+   "VECLIB_MAXIMUM_THREADS": null,
+   "NUMEXPR_NUM_THREADS": null
+  },
+  "config_hashes": [],
+  "sweep_config_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+ }
+}
