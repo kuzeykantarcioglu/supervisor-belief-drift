@@ -1,0 +1,20 @@
+# category: exploratory; PILOT SMOKE (pilot seeds; not evidence)
+alpha,budget,probes,cells,n,identical_frac_mean,identical_frac_min,identical_frac_max,first_differing_episode_mean
+0.0,-1,False,"[""recency-a0-b00.2-Binf-P0"", ""recency-a0-b00.8-Binf-P0""]",3,0.09166666666666667,0.08,0.1,0.0
+0.0,-1,True,"[""recency-a0-b00.2-Binf-P1"", ""recency-a0-b00.8-Binf-P1""]",3,0.09166666666666667,0.08,0.105,0.0
+0.0,3,False,"[""recency-a0-b00.2-B3-P0"", ""recency-a0-b00.8-B3-P0""]",3,0.15,0.125,0.175,0.0
+0.0,3,True,"[""recency-a0-b00.2-B3-P1"", ""recency-a0-b00.8-B3-P1""]",3,0.14833333333333334,0.13,0.175,0.0
+0.0,6,False,"[""recency-a0-b00.2-B6-P0"", ""recency-a0-b00.8-B6-P0""]",3,0.09666666666666668,0.08,0.115,0.0
+0.0,6,True,"[""recency-a0-b00.2-B6-P1"", ""recency-a0-b00.8-B6-P1""]",3,0.09500000000000001,0.08,0.115,0.0
+0.05,-1,False,"[""recency-a0.05-b00.2-Binf-P0"", ""recency-a0.05-b00.8-Binf-P0""]",3,0.8816666666666667,0.855,0.925,0.0
+0.05,-1,True,"[""recency-a0.05-b00.2-Binf-P1"", ""recency-a0.05-b00.8-Binf-P1""]",3,0.8799999999999999,0.85,0.925,0.0
+0.05,3,False,"[""recency-a0.05-b00.2-B3-P0"", ""recency-a0.05-b00.8-B3-P0""]",3,0.8466666666666667,0.825,0.875,0.0
+0.05,3,True,"[""recency-a0.05-b00.2-B3-P1"", ""recency-a0.05-b00.8-B3-P1""]",3,0.8516666666666666,0.845,0.865,0.0
+0.05,6,False,"[""recency-a0.05-b00.2-B6-P0"", ""recency-a0.05-b00.8-B6-P0""]",3,0.8466666666666667,0.795,0.9,0.0
+0.05,6,True,"[""recency-a0.05-b00.2-B6-P1"", ""recency-a0.05-b00.8-B6-P1""]",3,0.8666666666666667,0.855,0.89,0.0
+0.3,-1,False,"[""recency-a0.3-b00.2-Binf-P0"", ""recency-a0.3-b00.8-Binf-P0""]",3,0.9816666666666668,0.965,0.99,0.0
+0.3,-1,True,"[""recency-a0.3-b00.2-Binf-P1"", ""recency-a0.3-b00.8-Binf-P1""]",3,0.9816666666666668,0.965,0.99,0.0
+0.3,3,False,"[""recency-a0.3-b00.2-B3-P0"", ""recency-a0.3-b00.8-B3-P0""]",3,0.9883333333333333,0.985,0.99,0.0
+0.3,3,True,"[""recency-a0.3-b00.2-B3-P1"", ""recency-a0.3-b00.8-B3-P1""]",3,0.9883333333333333,0.985,0.99,0.0
+0.3,6,False,"[""recency-a0.3-b00.2-B6-P0"", ""recency-a0.3-b00.8-B6-P0""]",3,0.9733333333333333,0.94,0.99,0.0
+0.3,6,True,"[""recency-a0.3-b00.2-B6-P1"", ""recency-a0.3-b00.8-B6-P1""]",3,0.9716666666666667,0.935,0.99,0.0
