@@ -12,8 +12,9 @@ main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main 
 - [x] **M2 Inference.** Estimators A-D, probes, shadow evaluation, leakage, CRN and gradient tests,
   parameter recovery, profiles and optimisation checks on pilot seeds. Commit `1bf77bb`; pilot
   results are committed separately.
-- [ ] **M3 Freeze.** The researcher signs off on the [R] items (below), the config is frozen with its
-  hash recorded here, then the main sweeps run.
+- [x] **M3 Freeze (2026-11-29).** Decisions 1-9 signed off (DESIGN §0). `configs/FROZEN.json` pins
+  main sweep `7e66aeb482f1…10eb`, mismatch sweep `07a458d9ccc5…7313`, code hash
+  `6e36e6764938…a97b` and commit `94b0462`. Main-seed runs follow.
 - [~] **M4 Theory.** Two adversarial reviews and a verifier pass are done: no errors remain in any
   stated result, and §9 is corrected. A rank/CRB check on the real simulator is done (pilot). The
   Rothenberg (1971) citation (Econometrica 39(3):577-591, doi:10.2307/1913267) is checked:

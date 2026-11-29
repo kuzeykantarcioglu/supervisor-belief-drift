@@ -1,0 +1,12 @@
+{
+  "sweep_hashes": {
+    "main": "7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb",
+    "mismatch": "07a458d9ccc57f46e1220d4c3d807d250266ecf62444b3488624339465f07313"
+  },
+  "compute_source_sha256": "6e36e6764938fd4c4dbe1abbeb6181d1fa955678e4ae87bccac57b8cf199a97b",
+  "git_commit": "94b0462fb2f8d0e522a9f2efeb5397a4ddf9c298",
+  "config_files": ["configs/sweep_main.json", "configs/sweep_mismatch.json"],
+  "frozen_by": "Claude (lead research engineer) on the researcher's explicit instruction of 2026-11-29",
+  "date": "2026-11-29",
+  "note": "Decisions 1-9 signed off with conditions 1-12 (DESIGN §0); see PROGRESS.md M3. No main-seed data existed before this freeze."
+}
