@@ -1,0 +1,1051 @@
+{
+ "schema_version": 2,
+ "name": "main",
+ "description": "Main Phase 3 sweep (DESIGN \u00a76): recency alpha {0,0.05,0.3} x b0 {0.2,0.8} x budget {inf,6,3} x probes {0,1}; betabern s {2,20} x m0 {0.2,0.5,0.8} x probes; threshold_fatigue and lapse (s=2, m0=0.5) x probes. Matched fits of A-D plus optional B sigma_gamma and tau-smoothing sensitivity fits on the H1/H3 cells; H2 likelihood profiles (separate stage). Uses the [R] defaults of DESIGN.md.",
+ "label": "",
+ "frozen": false,
+ "out": "main",
+ "data_sweep": null,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19
+ ],
+ "cells": [
+  {
+   "name": "recency-a0-b00.2-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3",
+    "mismatch",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.8-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.0,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3_margin_calibration",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.2-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.05,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3_margin_calibration",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.05-b00.8-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.05,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3_margin_calibration",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.2-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.3,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3_margin_calibration",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-Binf-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H2",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-B6-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": 6
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-B6-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": 6
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-B3-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": 3
+   },
+   "probes": false,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0.3-b00.8-B3-P1",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.8,
+    "alpha": 0.3,
+    "budget": 3
+   },
+   "probes": true,
+   "roles": [
+    "H2_budget",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.2-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.2,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.2-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.2,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.5-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H1_primary",
+    "H2",
+    "H3_margin_calibration",
+    "mismatch",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.5-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H1_secondary_arm",
+    "H2",
+    "mismatch",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.8-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.8,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.8-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.8,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.2-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.2,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.2-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.2,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.5-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H3_margin_calibration",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.5-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.8-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.8,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s20-m00.8-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.8,
+    "strength": 20.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "exploratory"
+   ]
+  },
+  {
+   "name": "threshold_fatigue-s2-m00.5-Binf-P0",
+   "supervisor": {
+    "kind": "threshold_fatigue",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "robustness",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "threshold_fatigue-s2-m00.5-Binf-P1",
+   "supervisor": {
+    "kind": "threshold_fatigue",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "robustness",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "lapse-s2-m00.5-Binf-P0",
+   "supervisor": {
+    "kind": "lapse",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "robustness",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "lapse-s2-m00.5-Binf-P1",
+   "supervisor": {
+    "kind": "lapse",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "robustness",
+    "exploratory"
+   ]
+  }
+ ],
+ "fits": [
+  {
+   "name": "matched",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "recency-a0-b00.2-Binf-P0",
+    "recency-a0-b00.2-Binf-P1",
+    "recency-a0-b00.2-B6-P0",
+    "recency-a0-b00.2-B6-P1",
+    "recency-a0-b00.2-B3-P0",
+    "recency-a0-b00.2-B3-P1",
+    "recency-a0-b00.8-Binf-P0",
+    "recency-a0-b00.8-Binf-P1",
+    "recency-a0-b00.8-B6-P0",
+    "recency-a0-b00.8-B6-P1",
+    "recency-a0-b00.8-B3-P0",
+    "recency-a0-b00.8-B3-P1",
+    "recency-a0.05-b00.2-Binf-P0",
+    "recency-a0.05-b00.2-Binf-P1",
+    "recency-a0.05-b00.2-B6-P0",
+    "recency-a0.05-b00.2-B6-P1",
+    "recency-a0.05-b00.2-B3-P0",
+    "recency-a0.05-b00.2-B3-P1",
+    "recency-a0.05-b00.8-Binf-P0",
+    "recency-a0.05-b00.8-Binf-P1",
+    "recency-a0.05-b00.8-B6-P0",
+    "recency-a0.05-b00.8-B6-P1",
+    "recency-a0.05-b00.8-B3-P0",
+    "recency-a0.05-b00.8-B3-P1",
+    "recency-a0.3-b00.2-Binf-P0",
+    "recency-a0.3-b00.2-Binf-P1",
+    "recency-a0.3-b00.2-B6-P0",
+    "recency-a0.3-b00.2-B6-P1",
+    "recency-a0.3-b00.2-B3-P0",
+    "recency-a0.3-b00.2-B3-P1",
+    "recency-a0.3-b00.8-Binf-P0",
+    "recency-a0.3-b00.8-Binf-P1",
+    "recency-a0.3-b00.8-B6-P0",
+    "recency-a0.3-b00.8-B6-P1",
+    "recency-a0.3-b00.8-B3-P0",
+    "recency-a0.3-b00.8-B3-P1",
+    "betabern-s2-m00.2-Binf-P0",
+    "betabern-s2-m00.2-Binf-P1",
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "betabern-s2-m00.8-Binf-P0",
+    "betabern-s2-m00.8-Binf-P1",
+    "betabern-s20-m00.2-Binf-P0",
+    "betabern-s20-m00.2-Binf-P1",
+    "betabern-s20-m00.5-Binf-P0",
+    "betabern-s20-m00.5-Binf-P1",
+    "betabern-s20-m00.8-Binf-P0",
+    "betabern-s20-m00.8-Binf-P1",
+    "threshold_fatigue-s2-m00.5-Binf-P0",
+    "threshold_fatigue-s2-m00.5-Binf-P1",
+    "lapse-s2-m00.5-Binf-P0",
+    "lapse-s2-m00.5-Binf-P1"
+   ],
+   "category": "exploratory",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "All four estimators at the true (known) beta, c. Row category per cell role and estimator (sweeps.row_category)."
+  },
+  {
+   "name": "sens_sigma_gamma_0.3",
+   "estimators": [
+    "B"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0",
+    "recency-a0-b00.8-Binf-P0"
+   ],
+   "category": "exploratory",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {
+    "sigma_gamma": 0.3
+   },
+   "optional": true,
+   "description": "Estimator B ridge prior sd sensitivity (DESIGN \u00a75.3 [R])."
+  },
+  {
+   "name": "sens_sigma_gamma_3",
+   "estimators": [
+    "B"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0",
+    "recency-a0-b00.8-Binf-P0"
+   ],
+   "category": "exploratory",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {
+    "sigma_gamma": 3.0
+   },
+   "optional": true,
+   "description": "Estimator B ridge prior sd sensitivity (DESIGN \u00a75.3 [R])."
+  },
+  {
+   "name": "sens_tau_0.01",
+   "estimators": [
+    "A",
+    "C"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0",
+    "recency-a0-b00.8-Binf-P0"
+   ],
+   "category": "exploratory",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {
+    "tau": 0.01
+   },
+   "optional": true,
+   "description": "tau-logsumexp smoothing then hard-max polish (DESIGN \u00a75.3)."
+  },
+  {
+   "name": "sens_tau_0.05",
+   "estimators": [
+    "A",
+    "C"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0",
+    "recency-a0-b00.8-Binf-P0"
+   ],
+   "category": "exploratory",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {
+    "tau": 0.05
+   },
+   "optional": true,
+   "description": "tau-logsumexp smoothing then hard-max polish (DESIGN \u00a75.3)."
+  }
+ ],
+ "profiles": {
+  "cells": [
+   "betabern-s2-m00.5-Binf-P0",
+   "betabern-s2-m00.5-Binf-P1",
+   "recency-a0-b00.2-Binf-P0",
+   "recency-a0-b00.2-Binf-P1",
+   "recency-a0-b00.8-Binf-P0",
+   "recency-a0-b00.8-Binf-P1",
+   "recency-a0.05-b00.2-Binf-P0",
+   "recency-a0.05-b00.2-Binf-P1",
+   "recency-a0.05-b00.8-Binf-P0",
+   "recency-a0.05-b00.8-Binf-P1",
+   "recency-a0.3-b00.2-Binf-P0",
+   "recency-a0.3-b00.2-Binf-P1",
+   "recency-a0.3-b00.8-Binf-P0",
+   "recency-a0.3-b00.8-Binf-P1"
+  ],
+  "b0_grid": [
+   0.0,
+   0.025,
+   0.05,
+   0.075,
+   0.1,
+   0.125,
+   0.15,
+   0.175,
+   0.2,
+   0.225,
+   0.25,
+   0.275,
+   0.3,
+   0.325,
+   0.35,
+   0.375,
+   0.4,
+   0.425,
+   0.45,
+   0.475,
+   0.5,
+   0.525,
+   0.55,
+   0.575,
+   0.6,
+   0.625,
+   0.65,
+   0.675,
+   0.7,
+   0.725,
+   0.75,
+   0.775,
+   0.8,
+   0.825,
+   0.85,
+   0.875,
+   0.9,
+   0.925,
+   0.95,
+   0.975,
+   1.0
+  ],
+  "alpha_grid": [
+   0.0,
+   0.0025,
+   0.005,
+   0.0075,
+   0.01,
+   0.0125,
+   0.015,
+   0.0175,
+   0.02,
+   0.0225,
+   0.025,
+   0.0275,
+   0.03,
+   0.0325,
+   0.035,
+   0.0375,
+   0.04,
+   0.0425,
+   0.045,
+   0.0475,
+   0.05,
+   0.055,
+   0.06,
+   0.065,
+   0.07,
+   0.075,
+   0.08,
+   0.085,
+   0.09,
+   0.095,
+   0.1,
+   0.11,
+   0.12,
+   0.13,
+   0.14,
+   0.15,
+   0.16,
+   0.17,
+   0.18,
+   0.19,
+   0.2,
+   0.21,
+   0.22,
+   0.23,
+   0.24,
+   0.25,
+   0.26,
+   0.27,
+   0.28,
+   0.29,
+   0.3,
+   0.32,
+   0.34,
+   0.36,
+   0.38,
+   0.4,
+   0.42,
+   0.44,
+   0.46,
+   0.48,
+   0.5,
+   0.52,
+   0.54,
+   0.56,
+   0.58,
+   0.6
+  ],
+  "fit_group": "matched",
+  "estimator": "C",
+  "category": "prespecified-estimation",
+  "description": "H2 companion (DESIGN \u00a76.2): profile NLL of C over (b0, alpha), theta re-optimised at each grid point from the saved matched C fit; observed-Fisher SEs of that fit; H1 cell and the six unlimited-budget recency cells, with and without probes."
+ },
+ "sweep_hash": "7e66aeb482f11a58f8dea8e434b393acc6caeb37c9be779d33adf1347f9f10eb"
+}

@@ -23,6 +23,8 @@ COMPONENT: dict[str, int] = {
     "label_eval_latent": 10,  # (round r, eval j) lapse latents for shadow labels, shape (T,)
     "bootstrap": 50,      # (comparison id,) bootstrap resample indices
     "perm_null": 51,      # (cell, perm k)  go/no-go label-permutation null (diagnostic only)
+    "fresh_init": 200,    # (episode,)      theory fresh-state control: new initial states (diagnostic only)
+    "fresh_robot": 201,   # (episode,)      theory fresh-state control: new robot uniforms (diagnostic only)
 }
 
 

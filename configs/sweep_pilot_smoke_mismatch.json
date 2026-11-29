@@ -1,0 +1,249 @@
+{
+ "schema_version": 2,
+ "name": "pilot_smoke_mismatch",
+ "description": "beta/c mismatch grid (DESIGN \u00a76.3, TA addition, descriptive): assumed/true ratios {0.5,1,2}^2 for all four estimators on the H1 cell (both arms) and the H3 b0=0.2 cell, fitted on the SAME datasets as the main sweep (data_sweep).",
+ "label": "PILOT SMOKE (pilot seeds; not evidence)",
+ "frozen": false,
+ "out": "pilot/smoke/mismatch",
+ "data_sweep": "pilot/smoke/main",
+ "seeds": [
+  1000,
+  1001,
+  1002
+ ],
+ "cells": [
+  {
+   "name": "betabern-s2-m00.5-Binf-P0",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H1_primary",
+    "H2",
+    "H3_margin_calibration",
+    "mismatch",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "betabern-s2-m00.5-Binf-P1",
+   "supervisor": {
+    "kind": "betabern",
+    "b0": 0.5,
+    "strength": 2.0,
+    "budget": null
+   },
+   "probes": true,
+   "roles": [
+    "H1_secondary_arm",
+    "H2",
+    "mismatch",
+    "exploratory"
+   ]
+  },
+  {
+   "name": "recency-a0-b00.2-Binf-P0",
+   "supervisor": {
+    "kind": "recency",
+    "b0": 0.2,
+    "alpha": 0.0,
+    "budget": null
+   },
+   "probes": false,
+   "roles": [
+    "H2",
+    "H3",
+    "mismatch",
+    "exploratory"
+   ]
+  }
+ ],
+ "fits": [
+  {
+   "name": "mismatch_b0.5_c0.5",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 0.5,
+   "c_ratio": 0.5,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b0.5_c1",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 0.5,
+   "c_ratio": 1.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b0.5_c2",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 0.5,
+   "c_ratio": 2.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b1_c0.5",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 1.0,
+   "c_ratio": 0.5,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b1_c1",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 1.0,
+   "c_ratio": 1.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b1_c2",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 1.0,
+   "c_ratio": 2.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b2_c0.5",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 2.0,
+   "c_ratio": 0.5,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b2_c1",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 2.0,
+   "c_ratio": 1.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  },
+  {
+   "name": "mismatch_b2_c2",
+   "estimators": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "cells": [
+    "betabern-s2-m00.5-Binf-P0",
+    "betabern-s2-m00.5-Binf-P1",
+    "recency-a0-b00.2-Binf-P0"
+   ],
+   "category": "core-post-plan",
+   "beta_ratio": 2.0,
+   "c_ratio": 2.0,
+   "est_overrides": {},
+   "optional": false,
+   "description": "Assumed/true (beta, c) ratio; data generated at beta*=10, c*=0.5."
+  }
+ ],
+ "profiles": null,
+ "sweep_hash": "3eae4a6da16ebe89776fe95254b7e17fc6ca0e4888b6c5b809d239e9dfe838cd"
+}

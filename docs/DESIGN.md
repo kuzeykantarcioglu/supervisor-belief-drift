@@ -324,6 +324,48 @@ The exploratory set comprises:
   feature gap;
 - a belief manipulation check: the range of true beliefs per cell.
 
+### 6.6 Sweep definitions and analysis conventions (Phase 3 infrastructure, set before any main-seed data)
+
+`configs/sweep_main.json` has 52 cells × 20 seeds. `configs/sweep_mismatch.json` refits the
+mismatch cells on the same saved datasets. Both are marked unfrozen until M3.
+- **Main cells.**
+  - Recency: α {0, 0.05, 0.3} × b0 {0.2, 0.8} × budget {∞, 6, 3} × probes {0, 1}.
+  - Beta-Bernoulli: s {2, 20} × m0 {0.2, 0.5, 0.8} × budget ∞ × probes {0, 1}.
+  - Threshold-fatigue and lapse (s = 2, m0 = 0.5) × probes {0, 1}.
+- **Roles.**
+  - H1 primary: `betabern-s2-m00.5-Binf-P0`. The secondary arm is P1.
+  - H3: the two recency α = 0 cells, unlimited budget, no probes.
+  - H2: the H1 cell plus the six unlimited-budget recency cells, each pairing P0 with P1. The
+    budget-limited probe pairs are exploratory (`H2_budget`).
+  - H3 margin calibration (exploratory): recency α ∈ {0.05, 0.3} for both b0, plus Beta-Bernoulli
+    m0 = 0.5 at s ∈ {2, 20}. No probes, unlimited budget.
+- **Mismatch.** Ratios {0.5, 1, 2}² for all four estimators, in three cells: the H1 cell in both
+  arms and the H3 b0 = 0.2 cell. The β/c = (1,1) refits are checked to be bit-identical to the main
+  fits. The "C collapsed to A" flag is α̂ ≤ 1e-8. The logit offset is β\*(c_assumed − c\*).
+- **Sensitivity fits (exploratory)** run on the four H1/H3 cells only: B with σ_γ ∈ {0.3, 3}, and A and
+  C with τ ∈ {0.01, 0.05}.
+- **H2 profiles (prespecified estimation).** The (b0, α) grid is b0 ∈ [0,1] in steps of 0.025 (41
+  points) by α at 66 points: steps of 0.0025 up to 0.05, then 0.005, 0.01 and 0.02 up to 0.6. θ is
+  re-optimised at each point. The grid is fixed in `sweeps.PROFILE_*_GRID` and covered by the sweep
+  hash **[R: grid choice]**. Profile widths (2ΔNLL ≤ 3.84), joint 95% area and observed-Fisher SEs
+  are reported as no-probe minus probe.
+- **Matched-prefix intervention rates by probe round (exploratory).** These count only steps whose
+  states are identical in all three probe rounds. On the pilot data this measure is nearly
+  uninformative: about 21 common decisions per round, and the probe states and supervisor uniforms
+  are shared across rounds.
+- **Directional bias (exploratory).** The gap is g = ψ(a\*) − μ_b at the true belief, compared between
+  rounds {0,1,2} and {7,8,9}. θ̂_A − θ\* is projected on the tangent component of the mean-gap shift.
+- **Bootstrap.** Each comparison family shares one fixed resample stream, keyed by the family name.
+  Every paired difference asserts that seeds are aligned with the planned seed list.
+- **Row categories.** Only A and C rows in the H1-primary and H3 cells are confirmatory. B and D rows
+  there are exploratory.
+- **Freeze (M3).** `configs/FROZEN.json` lists the sweep hashes, the code hash and the git commit. It
+  must be committed and identical to HEAD. Main seeds run only with `--main`, a matching config and
+  code hash, and a clean tree. The analysis refuses any result whose manifest, row set, raw-data
+  hashes or seed coverage does not match the plan.
+- **Estimated runtime** (10 workers): data about 5.5 min, fits about 6 min, mismatch about 3.5 min,
+  profiles about 47 min. Raw data is about 1 GB and gitignored.
+
 ## 7. Theory (TA addition)
 
 The theory appears in `docs/IDENTIFIABILITY.md`, the two-feature recency model with known β, c and
@@ -375,3 +417,5 @@ The live checklist is in `PROGRESS.md`.
 | 2026-11-28 | Belief prior applies per belief parameter (not "identical across estimators") | Documentation correction | Does not affect selection |
 | 2026-11-28 | Optimiser: renormalising restarts plus nuisance polish | Implementation detail | Never raises the objective |
 | 2026-11-28 | Conventions: shadow rows `is_probe = True`; `matched_prefix` includes the first intervention step; unlimited budget written as −1 in result rows | Implementation detail | |
+| 2026-11-28 | Sweep roles, sensitivity scope, profile grid and directional-bias definition (§6.6) | New choices (plan silent); profile grid **[R]** | Set before any main-seed data |
+| 2026-11-28 | Freeze pins config hash, code hash and commit; analysis verifies provenance | Reproducibility safeguard | After pipeline review |

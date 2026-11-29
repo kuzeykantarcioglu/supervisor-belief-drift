@@ -1,13 +1,14 @@
 # Identifiability: two-feature special case and a three-feature extension
 
-Status: theory draft by an AI agent, written to answer the plan in `docs/THEORY.md`. It was revised after an adversarial math review (Phase 1); the corrections are listed in §12. The researcher has **not yet independently reviewed** it. Every claim carries one of four labels:
+Status: theory draft by an AI agent, written to answer the plan in `docs/THEORY.md`. It was revised after two adversarial math reviews (Phase 1 and a second round); the corrections are listed in §12. The researcher has **not yet independently reviewed** it. Every claim carries one of five labels:
 
 - **Theorem / Proposition / Lemma / Corollary (proved)**: the proof is given here in full and the numerical script also checks it.
 - **Counterexample**: an explicit pair (or family) of distinct parameters that give identical population probabilities. The proof is given and the script checks it.
 - **Numerical evidence**: output of `experiments/theory/verify_identifiability.py` (pasted verbatim in §11). It covers only the stated designs and seeds and proves nothing in general.
+- **Numerical evidence (pilot)**: computations on realised designs of the SPEC pushing simulator for pilot seeds 1000–1009 only, from `experiments/theory/simulator_rank.py` (outputs in `results/pilot/theory/`) or from the second reviewer's independent scratch scripts (named where used; not in the repository). It is local, at the true parameters, conditional on the realised design, and is not H1–H3 evidence.
 - **Remark**: an interpretation or caveat. It is not a theorem.
 
-Scope: the stated results cover only **population** identification. They concern the map from parameters to intervention probabilities on a fixed design. They say nothing about finite-sample recovery, estimator consistency or optimizer behaviour. The local results are **sufficient** conditions; they are not necessary. The global results hold only for the specific designs and regions stated. §§1–7 treat two features (the case SPEC asks for); §8 extends the local result, an explicit construction and the global result to the three features of the simulator; §9 states exactly what all of this does and does not cover for the simulator.
+Scope: the stated results cover only **population** identification. They concern the map from parameters to intervention probabilities on a fixed design. They say nothing about finite-sample recovery, estimator consistency or optimizer behaviour. The local results are **sufficient** conditions; they are not necessary. The global results hold only for the specific designs and regions stated. §§1–7 treat two features (the case SPEC asks for); §8 extends the local result, an explicit construction and the global result to the three features of the simulator; §9 states exactly what all of this does and does not cover for the simulator, and §9.1 summarises the rank and Cramér–Rao checks on realised pilot designs.
 
 ## 1. Setup and assumptions
 
@@ -19,12 +20,12 @@ Scope: the stated results cover only **population** identification. They concern
 
 The unknown parameter is η = (φ, b0, α). Its parameter space is Θ = S¹ × [0,1] × [0,1].
 
-A **design** D is a finite set of decision cells i = (s_i, k_i): a state and the episode in which it was seen. It comes with a fixed, observed outcome history o_0, …, o_{K−1} ∈ {0,1}. The **population map** is P_D(η) = (p_i(η))_{i∈D}. η* is **locally identifiable** if some neighbourhood U of η* satisfies P_D(η) ≠ P_D(η*) for every η ∈ U ∩ Θ with η ≠ η*. It is **globally identifiable on a set S** if no η ∈ S with η ≠ η* has P_D(η) = P_D(η*). Local identifiability of η* is weaker than **local injectivity** of P_D near η* (no two distinct points of U ∩ Θ share a value); Counterexample 3 separates the two.
+A **design** D is a finite set of decision cells i = (s_i, k_i): a state and the episode in which it was seen. It comes with a fixed, observed outcome history o_0, …, o_{K−1} ∈ {0,1}. The belief b_{k_i}, and hence p_i, uses only the outcomes o_0, …, o_{k_i−1} that precede the cell's own episode. The **population map** is P_D(η) = (p_i(η))_{i∈D}. η* is **locally identifiable** if some neighbourhood U of η* satisfies P_D(η) ≠ P_D(η*) for every η ∈ U ∩ Θ with η ≠ η*. It is **globally identifiable on a set S** if no η ∈ S with η ≠ η* has P_D(η) = P_D(η*). Local identifiability of η* is weaker than **local injectivity** of P_D near η* (no two distinct points of U ∩ Θ share a value); Counterexample 3 separates the two.
 
 Assumptions (used only where cited):
 
 - **A0 (linear Q).** Q_θ(s,a) = θ·ψ(s,a), with known features ψ(s,a) ∈ ℝ² over a finite action set, and ψ does **not** depend on θ. For a short-horizon Q this holds when Q is evaluated under a fixed, θ-independent rollout (continuation) policy, as in the simulator (`docs/DESIGN.md` §3). If the continuation instead maximised over future actions under θ, Q would only be piecewise linear in θ, and A3 would also be needed for every inner argmax.
-- **A1 (known quantities).** β > 0 and c ∈ ℝ are known (the matched setting of SPEC). ψ, π_C, π_N, the design cells and the outcome history are known and fixed. Identification is conditional on the realized outcome history and visited states. Interventions may influence later outcomes and states, but this extra information is ignored, which is conservative.
+- **A1 (known quantities; sequential conditioning).** β > 0 and c ∈ ℝ are known (the matched setting of SPEC). ψ, π_C, π_N, the design cells and the outcome history are known. p_i(η) is the conditional probability of I_i given that decision's own past (the visited states, earlier interventions and the outcomes of earlier episodes). This is sequential conditioning, as in a partial likelihood. Identification is a property of the map η ↦ (p_i(η)) on the realised cells. It is **not** a model for I_i given future outcomes or states: interventions change the later states and the episode's own outcome o_k, so p_i is not the law of I_i given the full outcome history (§9 gives simulator evidence). What the transitions and outcomes reveal about η is ignored.
 - **A2 (true recency update).** Beliefs follow the recency rule exactly, with the same α for every episode, including probe episodes.
 - **A3 (unique, locally fixed argmax).** At every cell used in a rank argument, argmax_a Q_{θ*}(s_i,a) is unique. Q is continuous in φ, so the same action a*_i remains the strict maximiser on an open interval of φ around φ*. On that interval, max_a Q_θ = θ·ψ(s_i,a*_i) is analytic in φ.
 - **A4 (interior where stated).** b0* ∈ (0,1). α* ∈ [0,1] is allowed, with the boundary handled by Lemma 4.
@@ -54,7 +55,11 @@ The α-sensitivity is therefore a discounted sum of **surprises** o_j − b_j. S
 - **α = 0:** b_k ≡ b0, a_k = 1 and d_k = S_k − k b0, where S_k is the number of successes before episode k. The α-derivative is still present and is zero only when the empirical success rate of the first k outcomes equals b0.
 - **α = 1:** b_k = o_{k−1} for k ≥ 1, a_k = 0 for k ≥ 1, and d_k = o_{k−1} − b_{k−1}. The b0 column is supported only on episode 0.
 - **Interior b0:** if b0 ∈ (0,1) and α < 1, then b_k ∈ (0,1) for all k, because b_k is a convex combination with weight (1−α)^k > 0 on b0. Hence o_k − b_k ≠ 0 for every binary o_k.
-- **When can o_k = b_k?** Only if b_k ∈ {0,1}. For α ∈ (0,1) all weights in the convex combination are positive, so b_k ∈ {0,1} iff b0 = o_0 = … = o_{k−1} ∈ {0,1}. For α = 0, iff b0 ∈ {0,1}. For α = 1 and k ≥ 1, b_k = o_{k−1} always, so o_k = b_k iff o_k = o_{k−1}.
+- **When can o_k = b_k? (exact).** Only if b_k ∈ {0,1}, and then o_k must equal b_k. For α ∈ (0,1) all weights in the convex combination are positive, so b_k ∈ {0,1} iff b0 = o_0 = … = o_{k−1} ∈ {0,1}. The exact conditions for o_k = b_k are therefore:
+  - α ∈ (0,1): b0 = o_0 = … = o_k ∈ {0,1};
+  - α = 0: b_k = b0, so b0 = o_k ∈ {0,1};
+  - α = 1 and k ≥ 1: b_k = o_{k−1}, so o_k = o_{k−1};
+  - α = 1 and k = 0: b_0 = b0, so b0 = o_0 ∈ {0,1}.
 
 **Lemma 2 (Jacobian; proved).** Under A0 and A3, for each cell i in episode k:
 
@@ -190,7 +195,15 @@ The proof uses only Rᵀ = R, so it also covers R = −I. In any dimension it ho
 
 This shows that local identifiability does not imply global identifiability. In this design at α = 0 (H3), the reward sign can be identified only with prior sign knowledge, such as Φ = (0, π/2), or with additional states: Theorem 2(d) shows that one more calibration state suffices. **Numerical evidence:** max|p − p'| = 0. A full-circle multistart (108 starts) finds exactly these two solutions at α = 0 and only the truth at α = 0.2. With the second calibration state added, it finds only the truth at α = 0. At α* = 1 with k = 0 (144 starts), it finds only the truth.
 
-**Counterexample 2 (non-consecutive probes; interior parameters).** Use cells A@0, P@0 and P@2 with o = (1, 0). Then b_2 = b0 + α(1−2b0) − α²(1−b0), which is quadratic in α. With b0 = 0.2, the values α = 0.25 and α = 0.5 both give b = (0.2, ·, 0.3). The two parameters (π/3, 0.2, 0.25) and (π/3, 0.2, 0.5) are therefore equivalent, and the Jacobian is full rank at both (|det| = 0.1299). Adding the cell P@1 separates them (max|p − p'| = 0.17). Consecutive episodes are what Theorem 2 uses.
+**Counterexample 2 (non-consecutive probes; interior parameters; the equivalence class has exactly three points).** Use the Corollary 1 states with cells A@0, P@0 and P@2 and o = (1, 0). Then b_1 = b0 + α(1−b0) and b_2 = (1−α)b_1 = b0 + α(1−2b0) − α²(1−b0), which is quadratic in α. Take η* = (π/3, 0.2, 0.25), so b* = (0.2, ·, 0.3). The set of η ∈ Θ with P_D(η) = P_D(η*) is exactly
+
+{(π/3, 0.2, 0.25), (π/3, 0.2, 0.5), (−π/3, 0.8, 0.158312)}.
+
+*Derivation (proved).* As in the proof of Theorem 2, Δ_A excludes the closed second and third quadrants, φ' = ±π/2 and φ' = 0.
+- *First quadrant:* φ' = π/3, P@0 gives b0' = 0.2, and P@2 needs b'_2 = 0.3, i.e. 0.8α'² − 0.6α' + 0.1 = 0, whose roots are α' = 0.25 and 0.5.
+- *Fourth quadrant:* φ' = −π/3, and (Theorem 2, step 2) the P cells need b'_j = 1 − b_j*, i.e. b0' = 0.8 and b'_2 = 0.7. That is 0.8 − 0.6α' − 0.2α'² = 0.7, i.e. 0.2α'² + 0.6α' − 0.1 = 0, with roots α' = (−3 ± √11)/2. Only α' = (√11 − 3)/2 = 0.158312 lies in [0,1].
+
+So with non-consecutive probe cells the reward-sign flip occurs at an **interior** α* as well, not only at α* = 0 (contrast Theorem 2(b)). The Jacobian is full rank at all three points (|det| = 0.1299 at the first two and 0.4308 at the third), so each point is locally identified while the class is not a singleton. Adding the cell P@1 separates the first two (max|p − p'| = 0.17). Consecutive episodes are what Theorem 2 uses. **Numerical evidence (block 3):** max|p − p'| = 0 at the third point, and a 108-start full-circle multistart finds exactly these three solutions. The second reviewer's independent multistart found the same three.
 
 **Counterexample 3 (feature-swap symmetric design: global non-identification; at the tie point, η* is identified but P_D is not locally injective).** Use two states and the cells T@0, P@0, P@1, P@2 with o = (1, 0, 1):
 
@@ -222,7 +235,7 @@ So η* is the unique preimage of P_D(η*) in Θ: it is locally, and in fact glob
 | (a) Indistinguishable references (π_C = π_N at every belief-sensitive state, or more generally h_i = 0 for all i) | belief does not enter Δ, so the b0 and α columns vanish | 1 | no: b0 and α do not enter P_D |
 | (b) θ*·h_i = 0 for all i (policies differ only along θ⊥) | y_i = 0, so the belief columns vanish | 1 | not shown |
 | (c) Calibration gap parallel to θ* (θ⊥·g_A = 0) and no other φ information | C1 fails | 2 | **yes** in the block-4 example (below) |
-| (d) o_k = b_k*: needs b_k* ∈ {0,1}, i.e. b0 = o_0 = … = o_{k−1} ∈ {0,1} (α ∈ (0,1)), or b0 ∈ {0,1} (α = 0), or α = 1, k ≥ 1 and o_k = o_{k−1} (Lemma 1) | minor contains (o_k − b_k) = 0 | 2 | no in the all-successes case b0 = 1 (Counterexample 4) |
+| (d) o_k = b_k*. Exactly when (Lemma 1): b0 = o_0 = … = o_k ∈ {0,1} (α ∈ (0,1)); b0 = o_k ∈ {0,1} (α = 0); o_k = o_{k−1} (α = 1, k ≥ 1); b0 = o_0 ∈ {0,1} (α = 1, k = 0) | minor contains (o_k − b_k) = 0 | 2 in the block-4 examples (b0 = o_0 = 1 at α = 0.2, and at α = 1 with k = 0) | no in the all-successes case b0 = 1 (Counterexample 4) |
 | (e) α = 1 with no belief-sensitive cell in episode 0 | (1−α)^k = 0, so the b0 column vanishes | 2 | no: b0 does not enter P_D |
 | (f) Belief-sensitive cells only in a single episode k | rows share one (a_k, d_k), so the belief block has rank ≤ 1; at k = 0, d_0 = 0 | 2 | no: (b0, α) enter only through the scalar b_k |
 | (g) A state repeated within the same episode | identical rows add no rank | no gain | — |
@@ -367,13 +380,15 @@ Exact version of the vanishing mechanism: when belief-sensitive cells appear onl
 - Under correct specification, probes are neither necessary (Proposition 7) nor always helpful (Counterexample 6; uninformative-probe numerics).
 - In the toy designs, every Fisher-information and profile difference between the probe and no-probe arms is reproduced by a control that puts fresh, non-repeated states from the same distribution into the same episodes (blocks 5–6). The benefit therefore depends on **which states are swapped in** (belief-sensitive or not, their feature scale, which rounds they land in), not on repetition.
 - Repetition has identifying value only under the per-state nuisance model of Proposition 9. There, designs without repeats (including the fresh control) carry zero information about η. Probes then identify α, identify φ and b0 only when α* > 0, and identify b0 only if it has not been forgotten.
-- One full-rank example is not proof that probes generally help, and these designs are not the SPEC pushing simulator.
+- One full-rank example is not proof that probes generally help, and these designs are not the SPEC pushing simulator. The same pattern (small probe effects, reproduced by a fresh-state control) appears on realised pilot designs of the simulator (§9.1, Numerical evidence (pilot)).
 
 ## 8. Extension to three features (the simulator's dimension)
 
 This section is a clearly separated extension. It keeps assumptions A0–A4, now with ψ(s,a) ∈ ℝ³ and θ ∈ S². All results here are labelled; the numerical checks are block 8.
 
-**Setup.** Use the spherical chart θ(t, f) = (sin t cos f, sin t sin f, cos t), with polar angle t ∈ (0, π) and azimuth f. Write θ_t = ∂θ/∂t = (cos t cos f, cos t sin f, −sin t) and θ_f = ∂θ/∂f = (−sin t sin f, sin t cos f, 0). The chart is a diffeomorphism from (0, π) × (ℝ mod 2π) onto S² minus the poles, and θ_t × θ_f = sin t · θ. The unknown parameter is η = (t, f, b0, α), so the Jacobian has 4 columns. The simulator's θ* = (2,2,1)/3 has t* = arccos(1/3) ≈ 1.2310 and f* = π/4, far from the poles. Local identifiability in chart coordinates is therefore equivalent to local identifiability of (θ, b0, α) ∈ S² × [0,1]². The global statements below are phrased directly on S² and need no chart.
+**Setup.** Use the spherical chart θ(t, f) = (sin t cos f, sin t sin f, cos t), with polar angle t ∈ (0, π) and azimuth f. Write θ_t = ∂θ/∂t = (cos t cos f, cos t sin f, −sin t) and θ_f = ∂θ/∂f = (−sin t sin f, sin t cos f, 0). The chart is a diffeomorphism from (0, π) × (ℝ mod 2π) onto S² minus the poles, and θ_t × θ_f = sin t · θ. The unknown parameter is η = (t, f, b0, α), so the Jacobian has 4 columns. The simulator's θ* = (2,2,1)/3 has t* = arccos(1/3) ≈ 1.2310 and f* = π/4, far from the poles (sin t* = 0.943). Local identifiability in chart coordinates is therefore equivalent to local identifiability of (θ, b0, α) ∈ S² × [0,1]². The global statements below are phrased directly on S² and need no chart.
+
+**Chart-free form.** The chart is a convenience, not part of the model. Let (e_1, e_2) be any orthonormal basis of the tangent plane at θ* with e_1 × e_2 = θ*, and use the projection chart θ(v) = (θ* + v_1 e_1 + v_2 e_2)/‖θ* + v_1 e_1 + v_2 e_2‖, whose derivative at v = 0 is (e_1, e_2). This chart is valid at every θ*, including ±e_3. `simulator_rank.py` uses it, with E = `diagnostics.tangent_basis(θ*)`. At θ*, the unit vectors along θ_t and θ_f are e_t = θ_t and e_f = θ_f / sin t, so the (t, f) Jacobian equals the orthonormal-frame Jacobian with its f-column multiplied by sin t*.
 
 With w_i = g_i − b_k h_i and y_i = θ·h_i as before, Lemma 2 becomes (same proof):
 
@@ -386,30 +401,32 @@ Lemma 4 holds verbatim with 4 rows and a nonzero 4×4 minor. The extension Δ̃ 
 - (s_1, k), (s_2, k) and (s_3, k), in the same episode k
 - (s_Q, k+1), in the next episode
 
-Let M be the 3×3 matrix with rows (θ_t·w_i, θ_f·w_i, y_i), i = 1, 2, 3, evaluated at η*. If
+Let M be the 3×3 matrix with rows (θ_t·w_i, θ_f·w_i, y_i), i = 1, 2, 3, evaluated at η*, and let M_on be the same matrix in an orthonormal frame, with rows (e_1·w_i, e_2·w_i, y_i). If
 
-- (C1′) det M ≠ 0,
+- (C1′) det M_on ≠ 0, equivalently det M ≠ 0 when θ* ≠ ±e_3,
 - (C2) y_Q ≠ 0,
 - (C3) α* < 1 or k = 0, and
 - (C4) o_k ≠ b_k* (automatic under the conditions in Theorem 1),
 
-then the 4×4 minor of these rows (in the order 1, 2, 3, Q) is
+then the 4×4 minor of these rows (in the order 1, 2, 3, Q) in the projection chart is
 
-**det J₄ = (1−α*)^k · (o_k − b_k*) · y_Q · det M ≠ 0,**
+**det J₄^on = (1−α*)^k · (o_k − b_k*) · y_Q · det M_on ≠ 0,**
 
-and η* is locally identifiable, with P_D locally injective near η*. Moreover,
+and η* is locally identifiable, with P_D locally injective near η*. Away from the poles, the same minor in the (t, f) chart is det J₄ = (1−α*)^k (o_k − b_k*) y_Q det M = sin t* · det J₄^on. Moreover,
 
-**det M = sin t* · Σ_cyc (θ*·h_i) (θ*·(w_j × w_l)),**
+**det M_on = Σ_cyc (θ*·h_i) (θ*·(w_j × w_l)), and det M = sin t* · det M_on,**
 
-where the sum runs over the cyclic permutations (i, j, l) of (1, 2, 3). A cell with h_i = 0 has row (θ_t·g_i, θ_f·g_i, 0, 0) in every episode, so it may sit in any episode.
+where the sum runs over the cyclic permutations (i, j, l) of (1, 2, 3). The condition C1′ in the form det M_on ≠ 0 does not depend on a chart (any other positively oriented orthonormal frame is a rotation of (e_1, e_2) in the tangent plane, which leaves det M_on unchanged). A cell with h_i = 0 has row (θ_t·g_i, θ_f·g_i, 0, 0) in every episode, so it may sit in any episode.
 
 *Proof.* This is the special case λ = (b0, α) of Proposition 10 below, for which det ∂(b_k, b_{k+1})/∂λ = a_k d_{k+1} − d_k (1−α) a_k = (1−α)^k (o_k − b_k) by Lemma 1.
 
-For the formula for det M, expand along the third column: det M = Σ_i (−1)^{i+3} y_i m_i, where m_i is the 2×2 minor of the other two rows. For rows j < l, the Binet–Cauchy identity (a·c)(b·d) − (a·d)(b·c) = (a×b)·(c×d) gives m = (θ_t·w_j)(θ_f·w_l) − (θ_f·w_j)(θ_t·w_l) = (θ_t × θ_f)·(w_j × w_l) = sin t · θ·(w_j × w_l). The signs (−1)^{i+3} turn the three terms into the cyclic sum. Lemma 4 (4-row version) finishes the proof. ∎
+For the formula for det M, expand along the third column: det M = Σ_i (−1)^{i+3} y_i m_i, where m_i is the 2×2 minor of the other two rows. For rows j < l, the Binet–Cauchy identity (a·c)(b·d) − (a·d)(b·c) = (a×b)·(c×d) gives m = (θ_t·w_j)(θ_f·w_l) − (θ_f·w_j)(θ_t·w_l) = (θ_t × θ_f)·(w_j × w_l) = sin t · θ·(w_j × w_l). The signs (−1)^{i+3} turn the three terms into the cyclic sum. The same computation with (e_1, e_2) in place of (θ_t, θ_f) uses e_1 × e_2 = θ* and gives det M_on without the factor sin t. Lemma 4 (4-row version, in either chart) finishes the proof. ∎
 
-**Remark (meaning and genericity of C1′; proved).** C1′ says that at the belief level of episode k, the three cells' sensitivity vectors in (tangent direction of θ, b) space are linearly independent. Two tangent directions and the belief level must be separated within one episode, which needs three cells instead of two.
+**Remark (the sin t factor is a chart artefact; numerical evidence, block 8).** The factor sin t* in det M and det J₄ comes from the (t, f) chart, whose f-direction degenerates at the poles. It says nothing about identifiability. Theorem 3 in (t, f) form can never certify identification at θ* = ±e_3, but the chart-free form can. In the Corollary 2 design with f = π/4, b0 = 0.3, α = 0.2, k = 0 and o_0 = 1, at t = 0.01 the chart determinant is 7.0e−3 and the orthonormal-frame determinant is 0.70 (= 0.7 cos³ t); at t = 0.001 they are 7.0e−4 and 0.70. The smallest singular values are 1.0e−2 against 0.51, and 1.0e−3 against 0.51. (In that design the calibration gaps also shrink as t → 0, because θ*_1, θ*_2 → 0.) Block 8 also checks the chart-free formula for det J₄ by finite differences in the projection chart on 200 random designs, 50 of them with θ* = e_3 exactly. **Recommendation:** do rank and conditioning checks in an orthonormal tangent frame (as `simulator_rank.py` does), not in raw (t, f) coordinates.
 
-On a region of S² on which every argmax is fixed, and for fixed (b0*, α*), det M / sin t* = θ*ᵀ S θ* with S = Σ_cyc h_i (w_j × w_l)ᵀ. This is a quadratic form in θ*. It either vanishes identically (exactly when the symmetric part of S is zero) or vanishes only on a conic curve of S², a set of measure zero; it cannot vanish on an open subset without vanishing identically. Likewise, y_Q = θ*·h_Q vanishes on a great circle unless h_Q = 0. So in three features, the failure set of C1′ and C2 is a measure-zero curve, not a finite set, unless the expression is identically zero. Identically-zero cases include h_1 = h_2 = h_3 = 0 and the case of block 8 below.
+**Remark (meaning and genericity of C1′; proved).** C1′ says that at the belief level of episode k, the three cells' sensitivity vectors in (tangent direction of θ, b) space are linearly independent. Two tangent directions and the belief level must be separated within one episode, so this particular sufficient condition uses three same-episode cells instead of two. Three same-episode cells are **sufficient, not necessary** for rank 4: designs with one cell per episode can have full rank, because the belief rows (a_k, d_k) differ across episodes. **Numerical evidence (block 8):** with K = 4 episodes and one random 3-action cell in each, all 200 random designs have rank 4 in the orthonormal frame (median smallest singular value 0.06); the second reviewer's independent script found 198/198 with median 0.062.
+
+On a region of S² on which every argmax is fixed, and for fixed (b0*, α*), det M_on = θ*ᵀ S θ* with S = Σ_cyc h_i (w_j × w_l)ᵀ. This is a quadratic form in θ*. It either vanishes identically (exactly when the symmetric part of S is zero) or vanishes on a **measure-zero** subset of S², which may be empty, two antipodal points, a great circle, a pair of great circles or a conic curve, depending on the signature of the symmetric part of S. It cannot vanish on an open subset without vanishing identically. Likewise, y_Q = θ*·h_Q vanishes on a great circle unless h_Q = 0. So in three features, the failure set of C1′ and C2 is measure-zero but need not be finite, unless the expression is identically zero. Identically-zero cases include h_1 = h_2 = h_3 = 0 and the case of block 8 below.
 
 **Corollary 2 (explicit construction, three features; proved).** Use three concrete states, with e_1, e_2, e_3 the standard basis:
 
@@ -441,13 +458,20 @@ Observe A1 and A2 in any episodes, and P in consecutive episodes k and k+1. Then
 
 This proves (a), (b) and (c). For (d), Δ_{A3} = max(θ'_3, 0) = θ*_3 > 0 excludes θ'_3 = −θ*_3. ∎
 
-The general calibrate-then-difference result, Theorem 2′, extends the same way. On a region of S² with fixed argmaxes, three calibration cells with h = 0 and linearly independent g determine θ through a 3×3 linear system. Belief-sensitive cells in consecutive episodes then give α and b0.
+**Theorem 2′₃ (calibrate-then-difference, three features; proved; global only relative to a fixed-argmax region).** Let R ⊂ S² be a set on which, for every θ ∈ R and every design state, the argmax is unique and does not change with θ. Suppose the design contains:
+
+- three calibration cells with h = 0 whose vectors g_1, g_2, g_3 (fixed on R) are linearly independent;
+- belief-sensitive cells in consecutive episodes k and k+1 with θ*·h ≠ 0. These need not be the same state.
+
+Then every η* ∈ R × (0,1) × [0,1), and also η* ∈ R × (0,1) × [0,1] when k = 0, is globally identifiable **on R × [0,1]²**. Nothing is claimed about candidates θ' ∉ R, where the argmaxes differ; Theorem 4 shows that such candidates can be the problem (the flip in Theorem 4(c) lies outside S²₊).
+
+*Proof.* For θ' ∈ R the calibration cells give Δ_{A_i} = θ'·g_i, because h = 0 and the argmax is fixed. The 3×3 system (g_1, g_2, g_3)ᵀ θ' = (Δ_{A_1}, Δ_{A_2}, Δ_{A_3}) has a unique solution, so θ' = θ*. Each belief-sensitive cell then gives b'_j = (θ*·g − Δ)/(θ*·h) for j = k, k+1, so b'_k = b_k* and b'_{k+1} = b_{k+1}*. By Lemma 1 and the hypotheses, b_k* ∈ (0,1), so o_k ≠ b_k*, and steps 3–4 of Theorem 2 give α' = α* and b0' = b0*. ∎
 
 **Proposition 10 (general two-parameter belief families, including Beta-Bernoulli; proved).** Replace the recency rule by any belief family b_k = b_k(λ), smooth in λ ∈ Λ ⊂ ℝ² open. Write B_k = ∂(b_k, b_{k+1})/∂λ, a 2×2 matrix. Under A0, A1 and A3, for the four cells of Theorem 3,
 
-**det J₄ = y_Q · det M · det B_k.**
+**det J₄ = y_Q · det M · det B_k,** and likewise det J₄^on = y_Q · det M_on · det B_k in the projection chart.
 
-*Proof.* Rows 1–3 are (θ_t·w_i, θ_f·w_i, −y_i β_k), and row Q is (…, −y_Q β_{k+1}), where β_j = ∇_λ b_j is a row vector. Suppose β_{k,1} ≠ 0. Subtract (β_{k,2}/β_{k,1}) × column 3 from column 4; this does not change the determinant. Column 4 becomes 0 in rows 1–3 and −y_Q det B_k / β_{k,1} in row Q. Expanding along column 4 gives (−y_Q det B_k/β_{k,1}) · det[θ_t·w_i, θ_f·w_i, −y_i β_{k,1}] = (−y_Q det B_k/β_{k,1}) · (−β_{k,1} det M). The identity is polynomial in the free entries, so it extends to β_{k,1} = 0. ∎
+*Proof.* Rows 1–3 are (θ_t·w_i, θ_f·w_i, −y_i β_k), and row Q is (…, −y_Q β_{k+1}), where β_j = ∇_λ b_j is a row vector. Suppose β_{k,1} ≠ 0. Subtract (β_{k,2}/β_{k,1}) × column 3 from column 4; this does not change the determinant. Column 4 becomes 0 in rows 1–3 and −y_Q det B_k / β_{k,1} in row Q. Expanding along column 4 gives (−y_Q det B_k/β_{k,1}) · det[θ_t·w_i, θ_f·w_i, −y_i β_{k,1}] = (−y_Q det B_k/β_{k,1}) · (−β_{k,1} det M). The identity is polynomial in the free entries, so it extends to β_{k,1} = 0. The argument never uses what the first two columns are, so it holds verbatim with (e_1·w_i, e_2·w_i) in place of (θ_t·w_i, θ_f·w_i). ∎
 
 - *Recency:* det B_k = (1−α)^k (o_k − b_k), which gives Theorem 3.
 - *Beta-Bernoulli:* λ = (m0, s) with s > 0, and b_k = (s m0 + S_k)/(s + k). Then ∂b_k/∂m0 = s/(s+k) and ∂b_k/∂s = (k m0 − S_k)/(s+k)². A direct computation, using S_{k+1} = S_k + o_k and s m0 + S_k = (s+k) b_k, gives
@@ -473,10 +497,12 @@ The general calibrate-then-difference result, Theorem 2′, extends the same way
 - *Simulator-shaped random design.* This is **not** the simulator: 40 episodes × 10 steps, 6 actions, the simulator's fixed novice policy, a competent policy with 0.75 on a random mode, and 70 of 400 steps made ineligible as if by a budget, leaving 330 eligible cells.
   - At θ* = (2,2,1)/3 the 4-column Jacobian has full rank 4/4, under the recency model (smallest singular value 1.88) and under the Beta-Bernoulli model (0.068).
   - β p(1−p) J matches finite differences of `model.intervention_prob` to 2.1e−10.
+- *Chart artefact and chart-free Theorem 3 (second review).* In the Corollary 2 design, the (t, f) determinant shrinks like sin t as t → 0 while the orthonormal-frame determinant stays at 0.7 cos³ t (remark after Theorem 3). The chart-free formula for det J₄ in the projection chart matches central finite differences (maximum relative error 2.5e−10) on 200 random designs, 50 of them with θ* = e_3 exactly.
+- *One cell per episode.* With K = 4 episodes and one random cell in each, all 200 random designs have rank 4 in the orthonormal frame (median smallest singular value 0.0595, minimum 9.8e−4), so C1′'s three same-episode cells are sufficient, not necessary.
 
 ## 9. Relation to the simulator
 
-This section states exactly what the results above do and do not cover for the SPEC pushing simulator (`docs/DESIGN.md` §3). In short, the theorems are conditional statements about population intervention probabilities on a given set of eligible decision cells. They cover the matched recency cells locally, and only as a rank condition to be checked on realized designs. They do not cover the H1 cell, the mismatch grid or the robustness supervisors.
+This section states exactly what the results above do and do not cover for the SPEC pushing simulator (`docs/DESIGN.md` §3). In short, the theorems are conditional statements about population intervention probabilities on a given set of eligible decision cells. They cover the matched recency cells locally, and only as a rank condition to be checked on realised designs; §9.1 reports that check on pilot designs. They do not cover the H1 cell, the mismatch grid or the robustness supervisors.
 
 **What maps exactly.**
 - *Same Δ.* The simulator's Δ is the shared `model.delta`, Δ = max_a θ·ψ_a − θ·μ_nov − b θ·(μ_comp − μ_nov). This is the Δ used here, with g(s) = ψ(s,a*) − μ_nov and h(s) = μ_comp − μ_nov (block 8 checks this to 4.4e−16).
@@ -486,43 +512,90 @@ This section states exactly what the results above do and do not cover for the S
 - *A2 (true recency update).* It holds for the `recency` supervisor, with beliefs updated after every episode including probes, which is what the theory assumes.
 
 **What is covered, and how.**
-- *Theorem 3, Lemma 4 and Lemma 3.* These apply to `recency`-generated data with matched β and c. They give local identifiability of (θ, b0, α) whenever the **realized** eligible design contains three cells in one episode with det M ≠ 0 and a belief-sensitive cell in the next episode (and C3, C4).
-- *Corollary 2 and Theorem 4 do not apply to the simulator.* They use calibration states with h = m_C − m_N = 0, i.e. states where the supervisor's expected action value does not depend on the belief. The simulator is not designed to contain such states. π_comp (0.75 on the heuristic mode) and π_nov (fixed [0.40, 0.10, 0.10, 0.10, 0.05, 0.25]) differ at every state, so h = 0 would need an exact coincidence of feature averages; we have not checked whether near-zero h occurs. The explicit construction shows that the sufficient condition is **feasible** in three features. It does not show that the simulator satisfies it.
-- *The simulator's own designs.* For those, only Theorem 3's rank condition is available, and it must be checked numerically on realized pilot-seed designs: rank and smallest singular value of the eligible-row 4-column Jacobian, using `jac3` in the script or the estimators' analytic gradients.
-- *Not yet checked.* The simulator modules are not in the repository at the time of writing, so this has not been done.
-- *No global result.* No global result is available for the simulator: its argmax switches across S², and Theorem 2′'s calibration cells do not exist there.
+- *Theorem 3, Lemma 4 and Lemma 3.* These apply to `recency`-generated data with matched β and c. They give local identifiability of (θ, b0, α) whenever the **realized** eligible design contains three cells in one episode with det M_on ≠ 0 and a belief-sensitive cell in the next episode (and C3, C4). More generally, Lemma 4 needs only rank 4 of the eligible-row Jacobian, which need not come from three same-episode cells.
+- *Corollary 2 and Theorem 4 do not apply to the simulator.* They use calibration states with h = m_C − m_N = 0, i.e. states where the supervisor's expected action value does not depend on the belief. The simulator has no such states: π_comp (0.75 on the heuristic mode) and π_nov (fixed [0.40, 0.10, 0.10, 0.10, 0.05, 0.25]) differ at every state. **Numerical evidence (pilot; second reviewer's script `rev_sim.py`):** on the realised designs it checked, min ‖h‖ = 0.024–0.031, so no cell has h = 0. About 1% of cells have |θ*·h| < 1e−3. The explicit construction shows that the sufficient condition is **feasible** in three features; it is not how the simulator satisfies it.
+- *The simulator's own designs: checked (§9.1).* On all 480 realised pilot designs of `simulator_rank.py`, the eligible-row 4-column Jacobian has full rank 4 at the truth. The second reviewer's independent check (`rev_sim.py`) also found Theorem 3's sufficient condition in 199 of 199 consecutive-episode pairs per seed (198 of 199 in two budget-3 seeds): some triple of cells in episode k has |det M| > 1e−6 (among up to 300 sampled triples), and episode k+1 has a cell with |θ*·h| > 1e−3. This is **Numerical evidence (pilot)**, local and at the truth only. It is not a proof for other seeds or conditions.
+- *A3 on the simulator, and how big the neighbourhood is.* No eligible cell is tied at θ*. The smallest top-2 Q gap over all 480 units is 7.6e−6 (per-seed minima 2.5e−5 to 5e−4 in the reviewer's cells), and at most 0.09% of decisions in any unit have a gap below 1e−4. Small gaps matter for the **size** of the neighbourhood U in Lemma 4, not for whether it exists. By Cauchy–Schwarz, the argmax at cell i stays fixed for ‖θ − θ*‖ < γ_i / L_i, where γ_i is the gap and L_i = max_{a ≠ a*} ‖ψ(s_i,a*) − ψ(s_i,a)‖. So the region on which the frozen-argmax formulas, and hence the local injectivity of Lemma 4, are guaranteed can be very small. We have not computed L_i. Proposition 4 suggests a remedy that we have **not** checked: if the sub-design of cells with gap above some γ still has rank 4, the guaranteed region is governed by γ instead.
+- *No global result.* No global result is available for the simulator: its argmax switches across S², and the calibration cells of Theorems 2′ and 2′₃ do not exist there.
 
-**Executed interventions changing states.** An intervention executes argmax Q_θ*, which changes the later states, the outcome and therefore later beliefs.
-- *The model still holds per decision.* Each decision's probability given the full observed past (states, earlier I, outcomes) is still p(s_t, b_k; η*), because the supervisor's choice at step t depends only on the current state, the episode belief and fresh randomness. The estimators' likelihood is the product of these conditionals, a partial likelihood. It deliberately ignores what the transitions reveal (post-intervention states reveal argmax Q_θ*; `docs/DESIGN.md` §4.2).
-- *So the theorems apply conditionally.* They apply to the map η ↦ (p_i(η)) over the realized cells, treating the visited states and observed outcomes as fixed covariates (A1). The realized design itself is random and depends on η*.
-- *What they do not say.* They do not say how often a realized design satisfies the conditions. They give no consistency or asymptotic theory for this adaptively generated design. They do not address the matched-prefix structure of probes (probe states repeat only until the first intervention).
+**Executed interventions changing states.** An intervention executes argmax Q_θ*, which changes the later states, the episode's outcome and therefore later beliefs.
+- *The model still holds per decision, sequentially.* Each decision's probability given its own past (states, earlier I in the run, outcomes of earlier episodes) is p(s_t, b_k; η*), because the supervisor's choice at step t depends only on the current state, the episode belief and fresh randomness. The estimators' likelihood is the product of these conditionals, a partial likelihood. It deliberately ignores what the transitions reveal (post-intervention states reveal argmax Q_θ*; `docs/DESIGN.md` §4.2).
+- *p_i is not the law of I_i given future outcomes.* Interventions change o_k, so conditioning on the episode's own outcome (or later ones) changes the distribution of I_i. **Numerical evidence (pilot; second reviewer's script `rev_cond.py`, rerun by the theory agent and by the verifier with identical output):** pooled over pilot seeds 1000–1009 (recency, b0 = 0.2, α = 0.05, unlimited budget, no probes; 51857 eligible cells), mean(I − p) is −0.01043 (z = −4.1, n = 15610) in cells whose own episode failed and +0.00304 (z = +2.1, n = 36247) in cells whose episode succeeded, against −0.00101 (se 0.00127) overall.
+- *So the theorems apply in the sequential sense.* They are statements about the map η ↦ (p_i(η)) on the realised cells, where each p_i uses only that decision's past (A1). The realised design itself is random and depends on η*.
+- *What they do not say.* They do not say how often a realised design satisfies the conditions. They give no consistency or asymptotic theory for this adaptively generated design. They do not address the matched-prefix structure of probes (probe states repeat only until the first intervention).
 
-**Budget eligibility.** Forced non-interventions are not choices and are not cells: they carry no information about η and are excluded, consistent with `data.py`. Eligibility is a function of earlier observed I in the episode, so the eligible cells keep the model's conditional probability. A budget can only remove cells, and removing rows cannot increase rank, so all conditions must be checked on eligible cells only. Block 8's simulator-shaped toy keeps full rank with 330 of 400 cells eligible; that is a toy, not a statement about the simulator's budget levels 6 and 3.
+**Budget eligibility.** Forced non-interventions are not choices and are not cells: they carry no information about η and are excluded, consistent with `data.py`. Eligibility is a function of earlier observed I in the episode, so the eligible cells keep the model's sequential conditional probability. **Within one run**, eligibility only removes cells, and removing rows cannot increase rank, so all conditions must be checked on eligible cells only. **Across conditions**, a budgeted design is **not** a row-subset of the unlimited one: the budget changes which interventions are executed, and therefore the trajectories, outcomes and beliefs. For example (second reviewer, seed 1000, recency b0 = 0.2, α = 0.05), budget 3 gives 5235 decision rows with success rate 0.64, against 5208 rows and 0.74 unlimited. Rank must therefore be checked on each budgeted design itself. `simulator_rank.py` does this for budget 3 (rank 4 in every unit, §9.1); budget 6 has not been checked.
 
 **What is not covered.**
-- *Beta-Bernoulli generator (the primary H1 cell).* Estimator C assumes a constant-α recency rule, whereas Beta-Bernoulli is a recency rule with decaying rate 1/(s+k+1) (Proposition 10). C is therefore misspecified. Nothing here describes its pseudo-true reward direction, or whether that direction is closer to θ* than estimator A's. Proposition 10 shows only that a correctly specified Beta-Bernoulli model would satisfy the same local sufficient condition.
+- *Beta-Bernoulli generator (the primary H1 cell).* Estimator C assumes a constant-α recency rule, whereas Beta-Bernoulli is a recency rule with decaying rate 1/(s+k+1) (Proposition 10). C is therefore misspecified. Nothing here describes its pseudo-true reward direction, or whether that direction is closer to θ* than estimator A's. Proposition 10 shows only that a correctly specified Beta-Bernoulli model would satisfy the same local sufficient condition. **Numerical evidence (pilot; second reviewer's `rev_sim.py`):** a correctly specified (θ, m0, s) model with m0 = 0.5, s = 2 has rank 4 on the realised designs, but the smallest Δ-Jacobian singular value is only 0.057–0.160 and the smallest Fisher eigenvalue 0.035–0.40, so the prior strength s is only weakly identified.
 - *Mismatched β/c (the TA's core grid).* Not covered. The toy numerics of §6 show that over-assumed c can make the reversed reward the pseudo-true optimum in about half the seeds. Propositions 5–6 show exact b0–c and β–b0–c confounding at α* = 0 when β or c are free.
 - *Robustness supervisors.* Threshold-fatigue (deterministic choice, time-varying cost) and lapses (unobserved forced zeros, a mixture likelihood) violate the choice model and are not covered.
-- *Ties.* The simulator uses a hard max with first-argmax tie-breaking. A3 must hold at the cells used in the rank check: `docs/DESIGN.md` §5.3 logs the near-tie fraction. At exact ties, Lemma 2 fails (Proposition 4, Counterexample 3).
-- *Probes and H2.* Under correct specification, repetition per se adds no information (§7). Any H2 effect in the simulator would come from which states the probe policy visits and when. Only an unmodeled per-state effect (Proposition 9) would give repetition identifying value.
-- *H3 cells (α* = 0).* These are boundary points. Local identification via Lemma 4 still holds where the rank condition holds, but the standard MLE asymptotics do not. The sign-and-belief flip of Counterexample 1 and Theorem 4(c) is design-specific; whether the simulator admits any exact flip has not been analysed.
+- *Ties.* The simulator uses a hard max with first-argmax tie-breaking. A3 must hold at the cells used in the rank check: `docs/DESIGN.md` §5.3 logs the near-tie fraction. At exact ties, Lemma 2 fails (Proposition 4, Counterexample 3). On the pilot designs there are no exact ties, but the gaps can be small (above).
+- *Probes and H2.* Under correct specification, repetition per se adds no information (§7). §7 holds the outcomes fixed; in the simulator, probe episodes also change the outcome history, and so the belief path and the excitation o_k − b_k that enters every belief column. Any H2 effect in the simulator would therefore come from which states the probe policy visits and when, **and through the outcomes they produce**. Only an unmodeled per-state effect (Proposition 9) would give repetition identifying value. On the pilot designs, probes change the Cramér–Rao SEs by at most a few percent, and a fresh-state control reproduces these changes to within a few percent (§9.1).
+- *H3 cells (α* = 0).* These are boundary points. Local identification via Lemma 4 still holds where the rank condition holds (rank 4 in every pilot unit at α* = 0, §9.1), but the standard MLE asymptotics do not. The sign-and-belief flip of Counterexample 1 and Theorem 4(c) is design-specific; whether the simulator admits any exact flip has not been analysed.
 - *Finite samples.* No finite-sample, optimisation or held-out-prediction statements are made, and the shadow evaluation episodes play no role in the theory.
+
+### 9.1 Numerical evidence on the simulator (pilot)
+
+**Numerical evidence (pilot).** Source: `.venv/bin/python experiments/theory/simulator_rank.py --workers 10`, with outputs in `results/pilot/theory/` (`tables.txt`, `simulator_rank_*.csv/json`, `crb_vs_empirical*.csv`, `manifest.json`). It covers the recency supervisor with matched β = 10, c = 0.5, at α* ∈ {0, 0.05, 0.3} × b0* ∈ {0.2, 0.8} × budget {unlimited, 3} × pilot seeds 1000–1009 × 4 arms, i.e. 480 realised designs. All quantities are population quantities at the true parameters, with the true argmax frozen, conditional on the realised eligible design (sequential conditioning, A1). θ uses the orthonormal projection chart of §8 with E = `diagnostics.tangent_basis(θ*)`. G = ∂p/∂(v_1, v_2, b0, α) over eligible cells, and F = Σ p(1−p) J Jᵀ with J the logit Jacobian. These are not H1–H3 results.
+
+*Arms.* `none` and `probe` are the simulator's own arms. `fresh_probe` replaces each probe slot with the probe policy (w = 0.5) started from a new initial state with new robot uniforms, so nothing repeats across probe rounds. `fresh_ord` resamples the same 15 episodes with the ordinary round policy. The new streams are the registered diagnostic-only components `rng.stream(…, 'fresh_init', e)` and `rng.stream(…, 'fresh_robot', e)`.
+
+*Script checks (`checks` in `simulator_rank_summary.json`).* All 480 units have rank 4. Analytic G matches central finite differences of the unmodified `model.intervention_prob` and `model.recency_path` (hard max) to relative error 3.7e−8. For the `none` and `probe` arms, the probabilities and beliefs match the generator's to 0.0. The replica loop reproduces `simulate()` bit for bit for the `none` and `probe` arms. Config hashes match the validation runs.
+
+| Quantity | Result |
+|---|---|
+| Rank of G at the truth | 4/4 in all 480 units, including α* = 0 and budget 3 |
+| Smallest singular value of G | per-cell medians 2.06–14.3; overall minimum 1.22 (α* = 0.3, b0* = 0.2, budget 3) |
+| Condition number of G with unit-norm columns | per-cell medians 1.3–5.4; maximum 6.1 |
+| Consecutive-episode pairs at full rank (Theorem 3 shape) | 100% for α* ≤ 0.05; about 31% at α* = 0.3, because the b0 column decays as 0.7^k below the 1e−10 relative tolerance. The analytic minor ∝ (1−α)^k stays nonzero, so this is numerical forgetting of b0, not a loss of rank |
+| Ties (A3) | no gap below 1e−6; smallest gap 7.6e−6; at most 0.09% of decisions with gap < 1e−4 |
+| Cramér–Rao SE of θ (median, `none`; sqrt of the trace of the tangent block of F⁻¹) | 1.31–1.54° unlimited, 1.75–1.81° at budget 3 |
+| Cramér–Rao SE of b0 (median, `none`) | unlimited budget: 0.028/0.042 at α* = 0; about 0.07 at α* = 0.05; 0.14 at α* = 0.3. Budget 3: 0.033/0.051, 0.092–0.096, 0.18–0.21 |
+| Cramér–Rao SE of α (median, `none`) | unlimited budget: 5.0e−4/1.3e−3 at α* = 0; about 0.010 at α* = 0.05; 0.031 at α* = 0.3. Budget 3 at α* = 0.3: 0.040 |
+
+The second reviewer's independent script (`rev_sim.py`, Δ-Jacobian, 10 pilot seeds per cell) agrees: rank 4/4 in every cell, with smallest orthonormal-frame singular values 3.50–4.59 (b0 = 0.2, α = 0.05, with and without probes), 1.80–2.38 (b0 = 0.8, α = 0.3), 9.4–10.7 (α = 0), 2.52–2.96 (budget 3) and 0.057–0.160 (correctly specified Beta-Bernoulli, see above).
+
+*CRB against observed SEs and empirical spread (`crb_vs_empirical.csv`; 32 rows of estimators A, C, D from `results/pilot/validation/`, 10 seeds per row).*
+- The validation fits' observed-information SEs agree with the CRB to within 1.8% for θ, 3.2% for b0 and 5.2% for α.
+- The empirical θ RMSE divided by the RMS CRB has median 0.86 (range 0.48–1.05). The spread is at or below the bound, never clearly above it.
+- θ spread is at or below the bound. Belief-parameter spread exceeds its bound by 18–31% in 5 of the 32 rows:
+  - α at α* = 0.3 with probes: RMSE 0.0405 and 0.0375 against CRB 0.0310 and 0.0309 (estimator C, b0* = 0.2 and 0.8).
+  - α at α* = 0.05, b0* = 0.8, no probes: 0.0133 against 0.0105 (C).
+  - b0 for estimator A at α* = 0: 0.0200 against 0.0170, and 0.0208 against 0.0171.
+- b0 spread can be far below the bound, for example 0.024 against 0.067 at α* = 0.05, b0* = 0.2, no probes.
+- The mean standardised squared error lies inside the χ² 95% band in most rows. It falls below the band in the α* = 0.3 rows for D (0.34–0.47) and for C without probes at b0* = 0.2 (0.54).
+- With 10 seeds per row, and rows that share most episodes through common random numbers, we cannot tell chance from a systematic effect (for example, the adaptive design). In short, the CRB describes θ precision well, sometimes conservatively. For the belief parameters it is neither uniformly conservative nor uniformly optimistic.
+
+*Probes against the fresh-state control (`simulator_rank_paired.csv`; per-seed CRB SE ratios, median over 10 seeds; ranges of those medians across the 12 cells).*
+
+| Comparison | θ | b0 | α |
+|---|---|---|---|
+| probe/none | 0.994–1.014 | 1.000–1.036 | 0.976–1.062 |
+| fresh_probe/none | 0.996–1.008 | 0.995–1.037 | 0.974–1.071 |
+| probe/fresh_probe | 1.000–1.009 | 0.998–1.010 | 0.988–1.031 |
+
+The largest probe effect is a 6% **increase** in the α SE at α* = 0, b0* = 0.8 (no seed improves), and `fresh_probe` shows +7%. At α* = 0, b0* = 0.2, budget 3, probes raise the b0 SE by 3.6% and `fresh_probe` by 3.7%. Only a median 40% of eligible probe decisions lie in the matched prefix (range 21–61% over the 120 probe-arm units), so true repetition is limited. Consistent with Proposition 8 and the toy results of §7, the probe effects on these designs come from which states (and outcomes) are swapped in, not from repetition. This is a statement about local Fisher information under correct specification. It is not a test of H2, which concerns fitted estimators under the misspecified H1 generator.
+
+*α* = 0 (boundary).* Rank stays 4 in every unit, because d_k = S_k − k b0 ≠ 0. The α direction is partly collinear with b0: the CRB correlation corr(b0, α) is −0.79 at b0* = 0.2 and +0.92 at b0* = 0.8, and the efficient-information ratio for α is 0.37 and 0.16. The boundary approximation α̂ ≈ max(0, N(0, se²)) predicts RMSE se/√2 (3.5e−4 and 9.0e−4, estimator C, no probes) against empirical 4.2e−4 and 7.0e−4. It also predicts α̂ = 0 in half the fits; the observed counts are 3, 4, 7 and 6 of 10 across the four α* = 0 rows of C. These are local boundary approximations only.
+
+*Limitations.* Local, at the truth, conditional on the realised design; recency with matched β, c only; budget 6, the Beta-Bernoulli H1 generator (pseudo-true values), the mismatch grid and the robustness supervisors are not covered; no global statement.
 
 ## 10. Open gaps
 
-1. **No check on the actual simulator.** Theorem 3 gives a three-feature local sufficient condition and Corollary 2 shows that it is feasible. Whether realized simulator designs satisfy it, and how well conditioned they are, has not been checked (§9).
-2. **Global identifiability** is proved only for the Corollary 1 and 2 designs (Theorems 2 and 4) and under the fixed-argmax assumption (Theorem 2′ and its three-feature version). No global result exists for general designs where the argmax switches across the parameter space.
+1. **Simulator coverage is local, pilot-only and matched.** The rank condition has been checked on realised pilot designs (§9.1: rank 4 in all 480 units, recency, matched β and c, budgets unlimited and 3). Not checked: budget 6, main-seed designs (deliberately not generated), the size of the neighbourhood on which local injectivity holds given the small top-2 gaps, and anything about the Beta-Bernoulli pseudo-true parameters or the mismatch grid.
+2. **Global identifiability** is proved only for the Corollary 1 and 2 designs (Theorems 2 and 4) and relative to a fixed-argmax region (Theorems 2′ and 2′₃). No global result exists for general designs where the argmax switches across the parameter space.
 3. **Finite samples.** Only population identification and Cramér–Rao bounds are covered. There are no results on consistency or rates for the multi-start MLE, and the MLE at the boundary α* = 0 has non-standard asymptotics.
-4. **Outcome endogeneity.** The analysis conditions on outcomes, states and eligibility (§9). It gives no theory for the adaptively generated design.
+4. **Outcome endogeneity.** The analysis uses sequential conditioning: each p_i is conditional on that decision's own past (A1, §9). It is not a model given future outcomes, which interventions change (§9 evidence). It gives no theory for the adaptively generated design.
 5. **Misspecified supervisor (Beta-Bernoulli, primary H1).** The pseudo-true reward direction of the recency estimator under a Beta-Bernoulli generator is an open question. The misspecified-(β, c) reward reversal recurs across toy seeds (§6) and should be checked on the real simulator before the mismatch results are interpreted.
 6. **Unknown β and c with α > 0.** Only examples are covered, with no general rank condition.
-7. **Independent review.** The researcher has not yet checked any proof here.
+7. **Independent review.** Two adversarial AI reviews have checked the proofs (§12). The researcher has not yet checked any proof here.
 
 Background, not used in the proofs: the link between nonsingular information and local identification is classical. The reference recalled for it is Rothenberg, T. J. (1971), "Identification in parametric models," *Econometrica* 39(3):577–591. It is given from memory and has not been checked against the source. The researcher should verify it before citing it in the paper.
 
 ## 11. Reproduction and verbatim output
 
-Commit: `ed248a0` plus these uncommitted files. Python 3.13.11, numpy 2.5.5, scipy 1.18.1, Apple Silicon CPU. Run time is about 4 minutes; blocks 7 (multi-seed misspecification check) and 6 dominate. The toy designs use numpy `default_rng` seeds; these are unrelated to the simulator's `SeedSequence` streams, and no simulator data are generated. Block 8 imports the shared `supervisor_belief_drift.model` primitives (installed package; no new dependencies).
+Revision: `docs/IDENTIFIABILITY.md` and `experiments/theory/verify_identifiability.py` were first committed in `5681302`. This second-review revision of both files and of `experiments/theory/README.md` is uncommitted on branch `phase1-foundation` (HEAD `4182f1b`); `experiments/theory/simulator_rank.py` and `results/pilot/theory/` are untracked. Python 3.13.11, numpy 2.5.5, scipy 1.18.1, Apple Silicon CPU. Run time is about 4 minutes (237 s wall for the run pasted below); blocks 7 (multi-seed misspecification check) and 6 dominate. The toy designs use numpy `default_rng` seeds; these are unrelated to the simulator's `SeedSequence` streams, and this script generates no simulator data (the simulator numerics of §9.1 come from `experiments/theory/simulator_rank.py`, pilot seeds only). Block 8 imports the shared `supervisor_belief_drift.model` primitives (installed package; no new dependencies).
 
 ```
 .venv/bin/python experiments/theory/verify_identifiability.py
@@ -578,6 +651,11 @@ Counterexample 2 (probes only in non-consecutive episodes 0 and 2):
   b_2 path: alpha=0.25 -> [0.2 0.4 0.3], alpha=0.5 -> [0.2 0.6 0.3]
   max|p-p'| = 0.000e+00; |det J| = 0.1299, 0.1299
   adding the episode-1 probe cell: max|p-p'| = 1.685e-01
+  third point (-pi/3, 0.8, a'), a' = positive root of 0.2a^2 + 0.6a - 0.1 = 0.158312: b path [0.8      0.831662 0.7     ]; max|p-p'| = 0.000e+00; |det J| = 0.4308
+  full-circle multistart (108 starts), design A@0 + P@0 + P@2: exact solutions found:
+     [1.047198 0.2      0.5     ]
+     [-1.047198  0.8       0.158312]
+     [1.047198 0.2      0.25    ]
 
 Counterexample 3 (feature-swap symmetric design; tie at phi = pi/4):
   global: eta=(0.5,0.3,0.2) vs (pi/2-0.5,0.3,0.2): max|p-p'| = 5.551e-17; rank J = 3, 3
@@ -615,6 +693,7 @@ Counterexample 5 (single repeated state, competent optimal, all successes):
   calibration gap parallel to theta (theta_perp.g_A = 0)         rank 2  sv=[1.2640e+00 4.4798e-01 1.1858e-17]
     ...rank 2, yet exact solutions over full Theta (108 starts): [[1.047198, 0.3, 0.2]] (rank deficiency != non-identification)
   b0 = 1 with o_0 = 1 (o_k = b_k)                                rank 2  sv=[1.1091 0.866  0.    ]
+  alpha = 1, k = 0, b0 = o_0 = 1 (o_0 = b_0; Prop. 2(d) case alpha=1, k=0) rank 2  sv=[0.866 0.866 0.   ]
   probe repeated 3x within the same episode (no repeat across k) rank 2  sv=[1.6598 0.7826 0.    ]
   belief-sensitive cells only in episode 0                       rank 2  sv=[1.3375 0.909  0.    ]
 
@@ -799,9 +878,20 @@ Corollary 2 grid (1440 points, t,f in (0,pi/2)): max |det - (1-a)^k (o_k-b_k) si
   simulator-shaped random design: K=40 episodes x T=10, A=6, 330/400 eligible cells used; min top-2 gap 1.05e-03
     recency (b0,alpha)=(0.3,0.05): rank 4/4, sv(J)=[7.0179 5.0566 4.9754 1.8767], max|beta p(1-p) J - FD of model.intervention_prob| = 2.10e-10, Fisher eig min = 1.281e+01
     Beta-Bernoulli (m0,s)=(0.5,2): rank 4/4, sv(J)=[5.0574 4.9992 0.8794 0.0675], max|beta p(1-p) J - FD of model.intervention_prob| = 1.53e-10, Fisher eig min = 1.506e-02
+Chart (t,f) vs orthonormal tangent frame, Corollary 2 design (k=0, o_0=1), f=pi/4, b0=0.3, alpha=0.2:
+  t=1.230959: det chart = 2.4443e-02, det orthonormal = 2.5926e-02 (closed form 0.7 cos^3 t = 2.5926e-02); sv_min chart = 1.344e-01, orthonormal = 1.344e-01; min top-2 gap = 3.3e-01
+  t=0.100000: det chart = 6.8841e-02, det orthonormal = 6.8956e-01 (closed form 0.7 cos^3 t = 6.8956e-01); sv_min chart = 9.983e-02, orthonormal = 5.096e-01; min top-2 gap = 7.1e-02
+  t=0.010000: det chart = 6.9988e-03, det orthonormal = 6.9990e-01 (closed form 0.7 cos^3 t = 6.9990e-01); sv_min chart = 1.000e-02, orthonormal = 5.122e-01; min top-2 gap = 7.1e-03
+  t=0.001000: det chart = 7.0000e-04, det orthonormal = 7.0000e-01 (closed form 0.7 cos^3 t = 7.0000e-01); sv_min chart = 1.000e-03, orthonormal = 5.122e-01; min top-2 gap = 7.1e-04
+Chart-free Theorem 3 (projection chart, 200 random designs, 50 with theta* = e3 exactly):
+  det J4 = (1-a)^k (o_k-b_k) y_Q sum_cyc (theta.h_i)(theta.(w_j x w_l)): max rel err = 2.539e-10 (central FD, h=1e-6)
+One cell per episode (K=4 episodes, 4 cells, no two cells share an episode), 200 random designs:
+  rank 4/4 (sv_min > 1e-8, orthonormal frame) in 200/200; median sv_min = 0.0595, min = 0.000979
 ```
 
-## 12. Revision log (Phase 1, after adversarial review)
+## 12. Revision log
+
+### 12.1 Phase 1 (first adversarial review)
 
 1. Counterexample 3: η* at the tie point is identified; what fails is local injectivity of P_D. CE3, Proposition 4 and the summary are corrected, and the script adds a full-Θ multistart and sphere scans.
 2. "C1/C2 fail only for finitely many φ*" now carries the qualification "unless identically zero", with a proof and two examples that are checked numerically (block 2).
@@ -814,3 +904,32 @@ Corollary 2 grid (1440 points, t,f in (0,pi/2)): max |det - (1-a)^k (o_k-b_k) si
 9. Counterexample 5 wording was fixed.
 10. Hidden assumptions stated: A0 (Q linear in θ under a fixed rollout policy), and rank deficiency is not non-identification (remark after Lemma 4, with the identified rank-2 example of Proposition 2(c)).
 11. Added: §8 (three-feature extension: Theorem 3, Corollary 2, Theorem 4, Proposition 10) and §9 (relation to the simulator).
+
+### 12.2 Second adversarial review
+
+The second reviewer re-derived every stated theorem, proposition, lemma and corollary and found no mathematical error in a stated result. The corrections below concern stale or overclaimed text, imprecise wording and one incomplete counterexample.
+
+1. **§9/§10 simulator status.** The stale statements "Not yet checked; the simulator modules are not in the repository" (§9) and "No check on the actual simulator" (§10 gap 1) are replaced.
+   - The realised-design results now appear in the new §9.1, labelled **Numerical evidence (pilot)**: `experiments/theory/simulator_rank.py`, with outputs in `results/pilot/theory/`, and the reviewer's independent table (`rev_sim.py`).
+   - §9 notes that the small top-2 gaps (minimum 7.6e−6) can make the neighbourhood of Lemma 4's local injectivity small, with an explicit radius γ_i / L_i.
+   - The §11 commit statement is fixed (first committed in `5681302`; this revision is uncommitted).
+2. **Conditioning wording (A1, §9, §10 gap 4).** "Conditional on the realized outcome history" and "outcomes as fixed covariates" are replaced by sequential conditioning, as in a partial likelihood. The reviewer's pilot evidence that p_i is not the law of I_i given the episode's own outcome is added: mean(I − p) = −0.0104 (z = −4.1) when o = 0 and +0.0030 (z = +2.1) when o = 1. I reran that check and got identical output. The theorems are unaffected. The `simulator_rank.py` docstring is aligned.
+3. **Probes and H2 (§9).** Added: probe effects in the simulator also act "through the outcomes they produce", via the belief path and the excitation o_k − b_k.
+4. **Budget (§9).** A budgeted design is not a row-subset of the unlimited one across conditions, because trajectories and outcomes change (seed 1000: 5235 rows and success 0.64 at budget 3, against 5208 rows and 0.74 unlimited). Rank was checked on budget-3 designs directly; budget 6 was not checked.
+5. **Chart (§8).**
+   - C1′ is now stated chart-free as det M_on = Σ_cyc (θ*·h_i)(θ*·(w_j × w_l)), and Theorem 3 is given in a projection chart valid at ±e_3.
+   - A remark explains that the sin t factor is a chart artefact (t = 0.01: chart determinant 7.0e−3 against 0.70 in an orthonormal frame) and recommends orthonormal-frame rank checks.
+   - New block-8 checks: the chart/orthonormal comparison, and the chart-free det J₄ on 200 random designs including θ* = e_3.
+6. **Wording.**
+   - Proposition 2(d) and Lemma 1 now give the exact condition for o_k = b_k, including the omitted case α = 1, k = 0 (b0 = o_0 ∈ {0,1}; block-4 check added).
+   - The genericity remark now says "measure-zero set (possibly empty, two points, a great circle, a pair of great circles or a conic curve)".
+   - "Needs three cells" becomes "sufficient, not necessary", with a block-8 check: one cell per episode gives rank 4 in 200/200 random designs.
+   - The three-feature calibrate-then-difference result is now stated formally as Theorem 2′₃, global only relative to the fixed-argmax region R, with proof.
+7. **Counterexample 2.** The equivalence class is exactly three points. The third point, (−π/3, 0.8, 0.158312), and its derivation (0.2α'² + 0.6α' − 0.1 = 0) are added. It shows that the reward-sign flip occurs at interior α* when the probe cells are non-consecutive. Block 3 now prints it and a multistart that finds exactly the three points.
+8. **New §9.1 "Numerical evidence on the simulator (pilot)".** It covers:
+   - rank 4 in all 480 units;
+   - conditioning;
+   - Cramér–Rao SEs against the observed-information SEs (within 1.8% for θ, 3.2% for b0, 5.2% for α) and the empirical spread;
+   - probes against the fresh-state control;
+   - α* = 0 boundary behaviour.
+9. **`simulator_rank.py` streams.** The fresh-state controls now use `rng.stream(…, 'fresh_init', e)` and `rng.stream(…, 'fresh_robot', e)`, registered in `rng.COMPONENT` as 200 and 201, with the same spawn keys as before. I reran it: every CSV, `tables.txt`, both PNGs, `simulator_rank_seeds.json` and `simulator_rank_summary.json` are identical apart from `wall_s`. The manifest records the components as a name-to-id map.

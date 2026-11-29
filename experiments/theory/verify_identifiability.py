@@ -594,6 +594,17 @@ def section_global():
                          (probe_state((0, 1)), 1, 1), (probe_state((0, 1)), 2, 1)], o2)
     print(f"  adding the episode-1 probe cell: max|p-p'| = "
           f"{np.max(np.abs(prob(e1, D012, BETA, C) - prob(e2, D012, BETA, C))):.3e}")
+    # third equivalent point: reward-sign flip with interior alpha' (0.2 a^2 + 0.6 a - 0.1 = 0)
+    a3 = (-0.6 + np.sqrt(0.6**2 + 4 * 0.2 * 0.1)) / (2 * 0.2)
+    e3 = (-np.pi / 3, 0.8, a3)
+    print(f"  third point (-pi/3, 0.8, a'), a' = positive root of 0.2a^2 + 0.6a - 0.1 = {a3:.6f}: "
+          f"b path {np.round(belief_path(0.8, a3, o2)[0], 6)}; max|p-p'| = "
+          f"{np.max(np.abs(prob(e1, D02, BETA, C) - prob(e3, D02, BETA, C))):.3e}; "
+          f"|det J| = {abs(np.linalg.det(jac_delta(e3, D02))):.4f}")
+    sols = ls_solutions(D02, e1)
+    print(f"  full-circle multistart (108 starts), design A@0 + P@0 + P@2: exact solutions found:")
+    for x in sols:
+        print("    ", np.round(x, 6))
 
     print("\nCounterexample 3 (feature-swap symmetric design; tie at phi = pi/4):")
     T = make_state([[1, 0], [0, 1]], [0.5, 0.5], [0.5, 0.5])
@@ -692,6 +703,8 @@ def section_degeneracy():
     print(f"    ...rank 2, yet exact solutions over full Theta (108 starts): "
           f"{[np.round(x, 6).tolist() for x in sols]} (rank deficiency != non-identification)")
     show("b0 = 1 with o_0 = 1 (o_k = b_k)", minimal_design(0, o), (np.pi / 3, 1.0, 0.2))
+    show("alpha = 1, k = 0, b0 = o_0 = 1 (o_0 = b_0; Prop. 2(d) case alpha=1, k=0)", minimal_design(0, o),
+         (np.pi / 3, 1.0, 1.0))
     D = build_design([(cal_state((1, 0)), 0, 0), (probe_state((0, 1)), 0, 1),
                       (probe_state((0, 1)), 0, 1), (probe_state((0, 1)), 0, 1)], o)
     show("probe repeated 3x within the same episode (no repeat across k)", D)
@@ -1210,6 +1223,95 @@ def section_three_features():
         print(f"    {nm}: rank {num_rank(J)}/4, sv(J)={np.array2string(svals(J), precision=4)}, "
               f"max|beta p(1-p) J - FD of model.intervention_prob| = {err:.2e}, "
               f"Fisher eig min = {np.linalg.eigvalsh(I4)[0]:.3e}")
+
+    section_three_features_frame()
+
+
+def delta_th(th, lam, D: Design, belief=recency_belief):
+    """Delta for an arbitrary unit reward vector th (no chart)."""
+    Q = D.psi @ th
+    b = belief(lam[0], lam[1], D.outcomes)[0][D.ep]
+    pib = b[:, None] * D.pi_c + (1 - b[:, None]) * D.pi_n
+    return np.where(D.valid, Q, -np.inf).max(1) - np.sum(pib * np.where(D.valid, Q, 0.0), 1)
+
+
+def frame(th):
+    """Orthonormal tangent frame (e1, e2) at th with e1 x e2 = th."""
+    a = np.eye(3)[int(np.argmin(np.abs(th)))]
+    e1 = np.cross(th, a)
+    e1 /= np.linalg.norm(e1)
+    return e1, np.cross(th, e1)
+
+
+def jac_frame(th, lam, D: Design, belief=recency_belief):
+    """FD Jacobian of Delta in the projection chart theta(v) = (th + E v)/|th + E v| (chart-free)."""
+    e1, e2 = frame(th)
+
+    def f(x):
+        u = th + x[0] * e1 + x[1] * e2
+        return delta_th(u / np.linalg.norm(u), x[2:], D, belief)
+    return fd_jac(f, np.array([0.0, 0.0, lam[0], lam[1]]))
+
+
+def section_three_features_frame():
+    """Chart artefact of (t, f), chart-free C1', and one cell per episode (second review)."""
+    rng = np.random.default_rng(1002)
+    print("Chart (t,f) vs orthonormal tangent frame, Corollary 2 design (k=0, o_0=1), f=pi/4, b0=0.3, alpha=0.2:")
+    o1 = np.array([1.0, 0.0, 1.0, 1.0, 0.0, 1.0])
+    D = corollary2_design(0, o1)
+    for t in [np.arccos(1 / 3), 0.1, 0.01, 0.001]:
+        eta = (t, np.pi / 4, 0.3, 0.2)
+        J = jac3(eta, D)
+        Jo = J.copy()
+        Jo[:, 1] /= np.sin(t)          # theta_f / sin t is the unit azimuthal direction
+        print(f"  t={t:.6f}: det chart = {np.linalg.det(J):.4e}, det orthonormal = {np.linalg.det(Jo):.4e} "
+              f"(closed form 0.7 cos^3 t = {0.7*np.cos(t)**3:.4e}); sv_min chart = {svals(J)[-1]:.3e}, "
+              f"orthonormal = {svals(Jo)[-1]:.3e}; min top-2 gap = {top2_gap_vec(theta3(t, np.pi/4), D).min():.1e}")
+    # Chart-free Theorem 3: det J4 (projection chart) = (1-a)^k (o_k-b_k) y_Q sum_cyc(...), incl. theta* = e3
+    err, n_ok, n_pole = 0.0, 0, 0
+    while n_ok < 200:
+        k = int(rng.integers(0, 5))
+        st = [make_state(rng.normal(size=(3, 3)), rng.dirichlet(np.ones(3)), rng.dirichlet(np.ones(3)))
+              for _ in range(4)]
+        oo = (rng.random(7) < 0.5).astype(float)
+        Dd = build_design([(st[0], k, 0), (st[1], k, 1), (st[2], k, 2), (st[3], k + 1, 3)], oo)
+        th = E3.copy() if n_ok % 4 == 0 else rng.normal(size=3)
+        th /= np.linalg.norm(th)
+        if top2_gap_vec(th, Dd).min() < 1e-3:
+            continue
+        lam = (rng.uniform(0.05, 0.95), rng.uniform(0, 0.95))
+        J = jac_frame(th, lam, Dd)
+        mC = np.einsum("na,nad->nd", Dd.pi_c, Dd.psi)
+        mN = np.einsum("na,nad->nd", Dd.pi_n, Dd.psi)
+        astar = np.argmax(np.where(Dd.valid, Dd.psi @ th, -np.inf), 1)
+        b = belief_path(lam[0], lam[1], oo)[0]
+        h = mC - mN
+        w = Dd.psi[np.arange(Dd.n), astar] - mN - b[Dd.ep][:, None] * h
+        pred = (1 - lam[1]) ** k * (oo[k] - b[k]) * (th @ h[3]) * cyclic_detM(th, w[:3], h[:3])
+        err = max(err, abs(np.linalg.det(J) - pred) / max(1.0, abs(pred)))
+        n_ok += 1
+        n_pole += bool(np.all(th == E3))
+    print(f"Chart-free Theorem 3 (projection chart, 200 random designs, {n_pole} with theta* = e3 exactly):")
+    print(f"  det J4 = (1-a)^k (o_k-b_k) y_Q sum_cyc (theta.h_i)(theta.(w_j x w_l)): max rel err = {err:.3e}"
+          f" (central FD, h=1e-6)")
+    # One cell per episode: C1' (three same-episode cells) is sufficient, not necessary
+    svs = []
+    while len(svs) < 200:
+        K = 4
+        oo = (rng.random(K) < 0.5).astype(float)
+        Dd = build_design([(make_state(rng.normal(size=(3, 3)), rng.dirichlet(np.ones(3)),
+                                       rng.dirichlet(np.ones(3))), j, j) for j in range(K)], oo)
+        t, f = rng.uniform(0.3, np.pi - 0.3), rng.uniform(-np.pi, np.pi)
+        if top2_gap_vec(theta3(t, f), Dd).min() < 1e-3:
+            continue
+        J = jac3((t, f, rng.uniform(0.1, 0.9), rng.uniform(0.05, 0.9)), Dd)
+        Jo = J.copy()
+        Jo[:, 1] /= np.sin(t)
+        svs.append(svals(Jo)[-1])
+    svs = np.array(svs)
+    print(f"One cell per episode (K=4 episodes, 4 cells, no two cells share an episode), 200 random designs:")
+    print(f"  rank 4/4 (sv_min > 1e-8, orthonormal frame) in {int(np.sum(svs > 1e-8))}/200; "
+          f"median sv_min = {np.median(svs):.3g}, min = {svs.min():.3g}")
 
 
 def top2_gap_vec(th, D: Design):

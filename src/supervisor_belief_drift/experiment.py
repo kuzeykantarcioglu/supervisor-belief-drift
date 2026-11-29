@@ -27,6 +27,7 @@ import math
 import multiprocessing as mp
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -194,12 +195,27 @@ def run_unit(unit: C.UnitConfig, est_cfg: C.EstimatorConfig, estimators: Sequenc
       are bit-reproducible).
     """
     _guard_seed(unit, allow_main_seeds)
-    estimators = tuple(estimators)
-    beta, c, matched = resolve_assumed(unit, assumed)
-    uid = unit_id(unit, est_cfg, estimators, assumed)
     t0 = time.perf_counter()
     sim = simulate(unit)
     t_sim = time.perf_counter() - t0
+    out = fit_and_evaluate(unit, sim, est_cfg, estimators, assumed, allow_main_seeds=allow_main_seeds)
+    out["timing"] = {"simulate_s": t_sim, "fit_s": out["timing"]["fit_s"]}
+    if return_sim:
+        out["sim"] = sim
+    return out
+
+
+def fit_and_evaluate(unit: C.UnitConfig, sim: D.SimResult, est_cfg: C.EstimatorConfig,
+                     estimators: Sequence[str] = ESTIMATORS, assumed: tuple[float, float] | None = None, *,
+                     allow_main_seeds: bool = False) -> dict:
+    """The post-simulation half of ``run_unit``: fit ``estimators`` on an existing ``sim`` (which must
+    be ``simulate(unit)``, e.g. reloaded from raw npz) and evaluate. Same output as ``run_unit``
+    except ``timing`` has no ``simulate_s`` and there is no "sim" key. Used by sweeps to fit several
+    (beta, c, estimator-config) variants on one shared dataset without re-simulating."""
+    _guard_seed(unit, allow_main_seeds)
+    estimators = tuple(estimators)
+    beta, c, matched = resolve_assumed(unit, assumed)
+    uid = unit_id(unit, est_cfg, estimators, assumed)
     fits, t_fit = fit_estimators(sim, est_cfg, estimators, beta, c)
     dsum = data_summary(sim)
     s = unit.supervisor
@@ -224,18 +240,21 @@ def run_unit(unit: C.UnitConfig, est_cfg: C.EstimatorConfig, estimators: Sequenc
         "config_hash": ident["config_hash"], "cell_hash": ident["cell_hash"],
         "est_config_hash": ident["est_config_hash"], "data": json_safe(dsum), "rows": rows,
         "fits": {k: json_safe(v.to_dict()) for k, v in fits.items()},
-        "timing": {"simulate_s": t_sim, "fit_s": t_fit},
+        "timing": {"fit_s": t_fit},
     }
-    if return_sim:
-        out["sim"] = sim
     return out
 
 
 # ----------------------------------------------------------------------------- saving
 def write_json(obj: Any, path: Path) -> None:
+    """Strict JSON, written atomically (temp file in the same directory, then os.replace), so a
+    crash never leaves a truncated file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(json_safe(obj), indent=1, sort_keys=False, allow_nan=False) + "\n")
+    text = json.dumps(json_safe(obj), indent=1, sort_keys=False, allow_nan=False) + "\n"
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 
 def write_rows_csv(rows: Sequence[dict], path: Path) -> None:
@@ -266,13 +285,22 @@ def raw_dir(sweep: str, uid: str, root: Path | None = None) -> Path:
 
 
 def save_unit(result: dict, sweep: str, root: Path | None = None, sim: D.SimResult | None = None) -> Path:
-    """Write the unit JSON (and raw npz if a SimResult is given or held in result["sim"]). Returns the JSON path."""
+    """Write the unit JSON (and raw npz if a SimResult is given or held in result["sim"]), each
+    atomically. Returns the JSON path."""
     sim = sim if sim is not None else result.get("sim")
     uid = result["unit_id"]
-    if sim is not None:
+    if sim is not None:   # all parts into a temp dir, then one rename (no partial raw dirs)
         rd = raw_dir(sweep, uid, root)
+        rd.parent.mkdir(parents=True, exist_ok=True)
+        tmp = rd.with_name(f".{rd.name}.tmp-{os.getpid()}")
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        tmp.mkdir()
         for part in RAW_PARTS:
-            D.save_npz(getattr(sim, part), rd / f"{part}.npz")
+            D.save_npz(getattr(sim, part), tmp / f"{part}.npz")
+        if rd.exists():
+            shutil.rmtree(rd)
+        os.replace(tmp, rd)
     p = sweep_dir(sweep, root) / "units" / f"{uid}.json"
     write_json({k: v for k, v in result.items() if k != "sim"}, p)
     return p
@@ -407,7 +435,7 @@ def finalize_sweep(results: Sequence[dict], sweep: str, root: Path | None = None
     return man
 
 
-__all__ = ["ESTIMATORS", "THREAD_ENV", "Job", "run_unit", "run_job", "run_units", "fit_estimators",
+__all__ = ["ESTIMATORS", "THREAD_ENV", "Job", "run_unit", "fit_and_evaluate", "run_job", "run_units", "fit_estimators",
            "fit_summary", "data_summary", "save_unit", "load_raw", "finalize_sweep", "manifest",
            "parallel_map", "thread_env", "resolve_assumed", "unit_id", "cell_hash", "dict_hash",
            "json_safe", "write_json", "write_rows_csv", "source_hash", "default_workers"]
