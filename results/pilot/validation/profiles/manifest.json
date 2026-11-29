@@ -1,0 +1,58 @@
+{
+ "created_utc": "2026-11-29T05:37:21+00:00",
+ "command": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/.venv/bin/python experiments/profiles.py --workers 10",
+ "cwd": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift",
+ "git_rev": "5681302470a48b0f8dc607667360aa8093166422",
+ "git_dirty": true,
+ "git_dirty_paths": [
+  "PROGRESS.md"
+ ],
+ "source_sha256": "9f8a2de06fbb5a11b9858668607b6baf33a8ed0298e8509d5e9d49c184203017",
+ "python": "3.13.11",
+ "numpy": "2.5.5",
+ "scipy": "1.18.1",
+ "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+ "machine": "arm64",
+ "cpu_count": 12,
+ "thread_env": {
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "VECLIB_MAXIMUM_THREADS": "1",
+  "NUMEXPR_NUM_THREADS": "1"
+ },
+ "config_hashes": [
+  "068c30df30fcbc0cb6569203ff9e49156f0c82f54446d6a92d3a331339f4e81f",
+  "298bcf6ff1b9ebae030463f9d39cbfabe79caafe8ac9ada8a142229ae07e291d",
+  "2e92f3081cee63ce3a990245b8852b5fe100ba9f43fd45f473913d002fb238e2",
+  "34273a304239b6fa26d6afa11724203c9d637eac124e0c95753ea497eb2bb6bb",
+  "3c6da70ccc7844728a7726974613abfc22462b91b68155b1e685f07048ef2ef4",
+  "3e9093f65414134fecc04086523211308d1392d6f2f06cf8c0f6d602ffbcd157",
+  "546c8f27d53c266baa9870b243989ecd8ea5916c19b067080ab48e51315cc970",
+  "56d206583d99c9f205c6f8b4e79281c93fc424954bb001f1207a9c16dcd58f13",
+  "5fe5a3560df7fcf7e674c5ac17e4e271157da7760014e29c8cecd8d2c38ac8e1",
+  "6667d293e0141fc0e6015e3bce8497a4b9bec15caf8626d40c773c72809edde3",
+  "668b148f453a64e4f8161afce9f47c876aef8c06138531179e731e6e504e36b2",
+  "70793db7aa1ecb088452cdb7d74e1ef8f99e6b205dab7550b7e162512c145a03",
+  "7699c7a82519adba02229587f632439f24f02677bd5b2b9bbbabe176c879a45e",
+  "91f980c5503bdf9d17172a44dc1aafb1ab53acc9a08ea296a1dfd9b37561f795",
+  "996395c3e5726bb160be48629d69458c4cf33ff28bf5e666b8f5a242c912c464",
+  "a8d56fbc738686888a9657b40a511a17ead56bbd92b9d520226d4fc7c178005e",
+  "d1a66e19ba4542c67f6c976e1ba73ff2b10d7a8114dc8da2fec78c3b499ffa0a",
+  "e0e1106b956e0bc39e0f4bd0549e9d71e7bc1c642a3e3fe669ed08e3e23fa327",
+  "e382193108547ea8ec94e3bc93f6bdf0ea50d08e14bb04bfb61f598b46bdcdaa",
+  "f71828d46510f8e23947b7029a96cc261c8c6d5e23bc27bb0a60b9e161cf59fd"
+ ],
+ "sweep_config_hash": "65d67b327b370e46e6bcce6900e6a5a394eb3c6d4ab9760df0b73eabfedd61ef",
+ "part": "profiles",
+ "wall_seconds": 50.97268625005381,
+ "est_config": {
+  "n_starts": 16,
+  "belief_prior_mean": 0.5,
+  "belief_prior_sd": 1.0,
+  "sigma_gamma": 1.0,
+  "anchor_rho": 1.0,
+  "maxiter": 500,
+  "tau": 0.0
+ }
+}

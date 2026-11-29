@@ -1,0 +1,103 @@
+{
+ "criterion": "mean cosine > 0.9 in every cell",
+ "cells": {
+  "b0=0.2": {
+   "n_seeds": 10,
+   "mean_cosine": 0.9998081518279085,
+   "min_cosine": 0.9995576215529255,
+   "mean_angle_deg": 0.9442486021138539,
+   "max_angle_deg": 1.7043179640439516,
+   "mean_hat_b": 0.20810527250606287,
+   "n_converged": 10,
+   "min_starts_within_tol": 5,
+   "pass": true,
+   "perm_null": {
+    "n": 9,
+    "mean_cosine": 0.24456735818133357,
+    "min_cosine": 0.22369924795993168,
+    "max_cosine": 0.28497802383906906
+   }
+  },
+  "b0=0.5": {
+   "n_seeds": 10,
+   "mean_cosine": 0.9996699724872598,
+   "min_cosine": 0.9989425087154196,
+   "mean_angle_deg": 1.316288157449692,
+   "max_angle_deg": 2.6352044058960433,
+   "mean_hat_b": 0.5002460085057424,
+   "n_converged": 10,
+   "min_starts_within_tol": 9,
+   "pass": true,
+   "perm_null": {
+    "n": 9,
+    "mean_cosine": 0.3622453461125306,
+    "min_cosine": 0.2382325780909354,
+    "max_cosine": 0.8375578519968551
+   }
+  },
+  "b0=0.8": {
+   "n_seeds": 10,
+   "mean_cosine": 0.9998097117083165,
+   "min_cosine": 0.999531067391088,
+   "mean_angle_deg": 0.9857802198483716,
+   "max_angle_deg": 1.7547280558282925,
+   "mean_hat_b": 0.8066159719060245,
+   "n_converged": 10,
+   "min_starts_within_tol": 6,
+   "pass": true,
+   "perm_null": {
+    "n": 9,
+    "mean_cosine": 0.6038548890478886,
+    "min_cosine": 0.3783602982944059,
+    "max_cosine": 0.8723614488883056
+   }
+  }
+ },
+ "gonogo_pass": true,
+ "references": {
+  "trivial_111": 0.9622504486493763,
+  "axis_0": 0.6666666666666666,
+  "axis_1": 0.6666666666666666,
+  "axis_2": 0.3333333333333333,
+  "theta_star": [
+   0.6666666666666666,
+   0.6666666666666666,
+   0.3333333333333333
+  ]
+ },
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "perm_seeds": [
+  1000,
+  1001,
+  1002
+ ],
+ "n_perm_per_seed": 3,
+ "beta_known": 10.0,
+ "c_known": 0.5,
+ "estimator": "A",
+ "est_config": {
+  "n_starts": 16,
+  "belief_prior_mean": 0.5,
+  "belief_prior_sd": 1.0,
+  "sigma_gamma": 1.0,
+  "anchor_rho": 1.0,
+  "maxiter": 500,
+  "tau": 0.0
+ },
+ "wall_seconds": {
+  "main": 13.699856625054963,
+  "total": 21.546222334029153
+ },
+ "note": "Prespecified sanity check on pilot seeds (DESIGN \u00a76.4); not a study result."
+}
