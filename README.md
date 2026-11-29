@@ -60,7 +60,7 @@ Analysis, figures, verification and manuscript numbers, from the saved results a
 .venv/bin/python experiments/paper_numbers.py --analysis results/main/reporting_r2/analysis \
     --mechanism results/main/reporting_r2/mechanism.json --out paper/generated
 .venv/bin/python experiments/visualize_simulator.py                                         # appendix illustration
-cd paper && tectonic main.tex     # any LaTeX engine; put the official neurips_2025.sty in paper/ first
+cd paper && tectonic main.tex && tectonic supplement.tex   # any LaTeX engine; put the official neurips_2025.sty in paper/ first
 ```
 - Analysis and figures take seconds. They re-verify every input's sha256, and they refuse to
   overwrite the historical `results/main/analysis` and `results/main/figures`.

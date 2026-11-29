@@ -45,6 +45,10 @@
     }
   },
   "label": "PILOT ILLUSTRATION (not evidence)",
+  "overview": {
+    "competent_episode": 180,
+    "novice_episode": 1
+  },
   "probes": {
     "probe_rounds": [
       1,

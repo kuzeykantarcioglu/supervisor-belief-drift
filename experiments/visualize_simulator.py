@@ -200,6 +200,44 @@ def fig_shadow(sim, cfg, out: Path, seed: int) -> dict:
     return {"n_shadow": J, "n_heldout_decisions": int(f.n)}
 
 
+def fig_overview(sim, cfg, sl, out: Path, seed: int) -> dict:
+    """Compact three-panel overview for the manuscript's Methods section (pilot illustration): one novice
+    and one competent episode (object path, executed takeovers), and the per-round belief, executed and
+    autonomous success and intervention rate of the same dataset. No title: the caption describes it."""
+    tr, trc, f, truth = sim.train, sim.trace, sim.train.features, sim.truth
+    ordinary = np.flatnonzero(~tr.ep_is_probe)
+    nov = [e for e in ordinary if tr.ep_round[e] == 0][:3]
+    e_nov = int(nov[int(np.argmax([tr.I[sl[e]].sum() for e in nov]))])
+    e_comp = int([e for e in ordinary if tr.ep_round[e] == 9][0])
+    fig, axes = plt.subplots(1, 3, figsize=(7.6, 2.15), gridspec_kw={"width_ratios": [1, 1, 1.25], "wspace": 0.12})
+    for ax, e, lab in ((axes[0], e_nov, "novice"), (axes[1], e_comp, "competent")):
+        s = sl[e]
+        draw_scene(ax, cfg, trc.state[s][0, 4:6])
+        draw_path(ax, trc.state[s], tr.I[s])
+        n_i = int(tr.I[s].sum())
+        ax.set_title(f"({'ab'[ax is axes[1]]}) {lab}: {n_i} takeover{'' if n_i == 1 else 's'}", fontsize=8, loc="left")
+    ax = axes[2]
+    R = tr.n_rounds
+    el = f.eligible
+    ax.plot(range(R), [truth.belief_train[tr.ep_round == r].mean() for r in range(R)], "-o", ms=3, label="belief")
+    ax.plot(range(R), [tr.outcome[tr.ep_round == r].mean() for r in range(R)], "-s", ms=3, label="executed success")
+    ax.plot(range(R), [trc.ep_autonomous_success[tr.ep_round == r].mean() for r in range(R)], "--s", ms=3,
+            label="autonomous success")
+    ax.plot(range(R), [tr.I[el & (f.round == r)].mean() for r in range(R)], "-^", ms=3, label="intervention rate")
+    ax.set_ylim(0, 1)
+    ax.set_xticks(range(0, R, 3))
+    ax.set_xlabel("checkpoint round", fontsize=8)
+    ax.tick_params(labelsize=7)
+    ax.yaxis.tick_right()
+    h, lab = ax.get_legend_handles_labels()
+    fig.legend(h, lab, fontsize=7, frameon=False, loc="lower center", bbox_to_anchor=(0.31, -0.04), ncol=2,
+               title="(c):", title_fontsize=7)
+    ax.set_title("(c) per-round summary", fontsize=8, loc="left")
+    fig.savefig(out / "overview.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    return {"novice_episode": e_nov, "competent_episode": e_comp}
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--seed", type=int, default=1000)
@@ -216,7 +254,8 @@ def main(argv=None) -> None:
                "episodes": fig_episodes(sim, cfg, sl, out, a.seed),
                "probes": fig_probes(sim, cfg, sl, out, a.seed),
                "timeline": fig_timeline(sim, cfg, sl, out, a.seed),
-               "shadow": fig_shadow(sim, cfg, out, a.seed)}
+               "shadow": fig_shadow(sim, cfg, out, a.seed),
+               "overview": fig_overview(sim, cfg, sl, out, a.seed)}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     print(f"wrote {sorted(p.name for p in out.iterdir())} to {out}")
 

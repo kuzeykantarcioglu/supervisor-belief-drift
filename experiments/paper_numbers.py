@@ -304,11 +304,11 @@ def build(an: dict, rows: list[dict] | None = None, mm_rows: list[dict] | None =
     T["tab_hyp"] = "\n".join([
         "\\begin{tabular}{@{}l l l l l@{}}", "\\toprule",
         "Test & Cell & $\\Delta$NLL ($10^{-3}$) & $\\Delta\\cos$ ($10^{-4}$) & Result \\\\", "\\midrule",
-        f"H1 (confirmatory) & BB, no probes & ${sc(e1['nll'], 1e3)}$ & ${sc(e1['cos'], 1e4)}$ & {M['HonePass']} \\\\",
-        f"H1 rule, probe arm & BB, probes & ${sc(e1p['nll'], 1e3)}$ & ${sc(e1p['cos'], 1e4)}$ & (would pass) \\\\",
-        f"H3 (confirm., 90\\%) & $\\alpha^*{{=}}0$, $b_0{{=}}0.2$ & ${sc(hI[H3A + '/nll'], 1e3)}$ & ${sc(hI[H3A + '/cos'], 1e4)}$ & {M['HthreePass']} \\\\",
+        f"H1 (confirmatory) & BB, no probes & ${sc(e1['nll'], 1e3)}$ & ${sc(e1['cos'], 1e4)}$ & {'criterion met' if h1['pass'] else 'not met'} \\\\",
+        f"H1 rule, probe arm & BB, probes & ${sc(e1p['nll'], 1e3)}$ & ${sc(e1p['cos'], 1e4)}$ & {'(met)' if h1p['pass'] else '(not met)'} \\\\",
+        f"H3 (confirm., 90\\%) & $\\alpha^*{{=}}0$, $b_0{{=}}0.2$ & ${sc(hI[H3A + '/nll'], 1e3)}$ & ${sc(hI[H3A + '/cos'], 1e4)}$ & {'criterion met' if h3['pass'] else 'not met'} \\\\",
         f" & $\\alpha^*{{=}}0$, $b_0{{=}}0.8$ & ${sc(hI[H3B + '/nll'], 1e3)}$ & ${sc(hI[H3B + '/cos'], 1e4)}$ & \\\\",
-        f"H2 (estimation) & BB, probe vs none & ${sc(hp['intervals']['nll'], 1e3)}$ & ${sc(hp['intervals']['cos'], 1e4)}$ & null$^\\dagger$ \\\\",
+        f"H2 (estimation) & BB, probe vs none & ${sc(hp['intervals']['nll'], 1e3)}$ & ${sc(hp['intervals']['cos'], 1e4)}$ & no threshold$^\\dagger$ \\\\",
         f"\\quad excess NLL & BB, probe vs none & ${sc(hp['intervals']['excess_nll'], 1e3)}$ & & \\\\",
         "\\bottomrule", "\\end{tabular}", ""])
     return M, T
