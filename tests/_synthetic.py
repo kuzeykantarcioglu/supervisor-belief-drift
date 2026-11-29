@@ -96,7 +96,9 @@ def make_sim(seed: int = 1000, *, n_rounds: int = 10, episodes_per_round: int = 
                        post_intervention=np.zeros(N, bool), matched_prefix=np.zeros(N, bool),
                        ep_reached=outcome.astype(bool), ep_contact=np.zeros(K, bool),
                        ep_n_interventions=np.bincount(ep, weights=I, minlength=K).astype(np.int64),
-                       ep_budget_hit=np.zeros(K, bool), eval_state=np.zeros((M, 6)))
+                       ep_budget_hit=np.zeros(K, bool), ep_autonomous_reached=outcome.astype(bool),
+                       ep_autonomous_contact=np.zeros(K, bool), ep_autonomous_success=outcome.astype(bool),
+                       eval_state=np.zeros((M, 6)))
     return data.SimResult(train=train, eval_features=eval_features, eval_labels=data.EvalLabels(I=I_eval),
                           trace=trace, truth=truth)
 

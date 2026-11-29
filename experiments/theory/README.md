@@ -50,7 +50,7 @@ It compares these with the validation fits in `results/pilot/validation/`.
 ```
 
 - **Design.** Recency supervisor with matched β and c, α* ∈ {0, 0.05, 0.3} × b0* ∈ {0.2, 0.8} × budget {unlimited, 3} × pilot seeds 1000–1009. The script refuses main seeds.
-- **Arms.** It compares four arms: `none`, `probe`, and two fresh-state controls, `fresh_probe` and `fresh_ord`. The controls draw from the registered diagnostic-only streams `fresh_init` (200) and `fresh_robot` (201) in `rng.COMPONENT`.
+- **Arms.** It compares four arms: `none`, `probe`, and two fresh-state controls, `fresh_probe` and `fresh_ord`. The controls draw from the registered diagnostic-only streams `fresh_init` (200) and `fresh_robot` (201) in `rng.COMPONENT`. The fresh-state controls and every comparison against them are an **additional exploratory analysis motivated by pilot results** (`docs/DESIGN.md` §0, condition 7), not part of the prespecified protocol; the output tables, the `category` column of the CSVs and the `fresh_state_control` entry of `simulator_rank_summary.json` carry this label.
 - **Outputs.** It writes to `results/pilot/theory/`, and takes about 4 minutes with 10 workers.
 
 The results are local, conditional on the realised design, and are not H1–H3 evidence.

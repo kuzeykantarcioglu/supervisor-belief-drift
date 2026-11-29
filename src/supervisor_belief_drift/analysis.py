@@ -27,6 +27,17 @@ d_cos = cos_C - cos_A. H2: d_nll = NLL_noprobe - NLL_probe, d_cos = cos_probe - 
 
 Bootstrap comparison ids are stable hashes of the analysis family name (``comparison_id``), so one
 family (e.g. all H2 cells) shares one resample-index matrix, as stats.py specifies.
+
+Researcher conditions (DESIGN §0), reporting only; no decision rule, level or margin is touched:
+  * effect sizes (condition 6): every H1/H2/H3/mismatch section carries ``effect_sizes``: the paired
+    angle difference in degrees, Cohen's dz (mean / SD of the paired differences) for NLL, cosine
+    and angle, the relative NLL improvement (%) and the excess-NLL difference, with percentile, BCa
+    and t intervals on the SAME resample indices as the hypothesis (same family, level and seeds).
+    They are "reported alongside; not part of the prespecified decision" (``EFFECT_NOTE``).
+  * interval-method agreement (condition 9): ``interval_agreement`` lists, for every
+    decision-relevant endpoint, whether the percentile (primary), BCa and t intervals agree (H1: lower
+    bound > 0; H3: inside the margins; H2: excludes 0). The primary decision is never changed.
+  * executed vs autonomous success (condition 3): ``assisted_vs_autonomous``, descriptive.
 """
 from __future__ import annotations
 
@@ -153,6 +164,56 @@ def per_seed_table(seeds: np.ndarray, cols: Mapping[str, SeedSeries]) -> list[di
     return [{"seed": int(sd), **{k: float(s.values[i]) for k, s in cols.items()}} for i, sd in enumerate(seeds)]
 
 
+EFFECT_NOTE = "reported alongside; not part of the prespecified decision"
+
+
+def cohen_dz(d: np.ndarray) -> float:
+    """Cohen's dz of paired differences: mean / SD (ddof = 1); nan if undefined (SD 0, non-finite)."""
+    d = np.asarray(d, dtype=np.float64)
+    if d.size < 2 or not np.all(np.isfinite(d)):
+        return float("nan")
+    sd = float(d.std(ddof=1))
+    return float(d.mean() / sd) if sd > 0 else float("nan")
+
+
+def effect_sizes(diffs: Mapping[str, SeedSeries], *, master: int, family: str, level: float,
+                 n_boot: int = stats.N_BOOT, dz_only: Sequence[str] = ()) -> dict:
+    """Practical effect sizes of already-oriented per-seed paired differences ``diffs`` (positive =
+    C / the probe arm better). Each gets its mean with percentile, BCa and t intervals from
+    ``bootstrap_one`` with the hypothesis's own ``family`` and ``level`` -- i.e. the same
+    (master, comparison_id(family), n_seeds, n_boot) resample-index matrix as the hypothesis -- and
+    Cohen's dz. Keys in ``dz_only`` are the hypothesis endpoints themselves: only dz is added (their
+    intervals are the hypothesis's). Reporting only (``EFFECT_NOTE``)."""
+    out = {}
+    for k, d in diffs.items():
+        rec = {"cohen_dz": cohen_dz(d.values), "n_seeds_positive": int(np.sum(d.values > 0)), "n": int(d.values.size)}
+        if k not in dz_only:
+            rec.update(bootstrap_one(d, master=master, family=family, level=level, n_boot=n_boot))
+        else:
+            rec["mean"] = float(np.mean(d.values))
+        out[k] = rec
+    return {"note": EFFECT_NOTE, "family": family, "level": level, "endpoints": out}
+
+
+def _rel(num: SeedSeries, den: SeedSeries, label: str) -> SeedSeries:
+    """100 * num / den per seed (seed-aligned), e.g. relative NLL improvement in %."""
+    seeds = stats.assert_seed_alignment(num.seeds, den.seeds)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return SeedSeries(seeds, 100.0 * num.values / den.values, label)
+
+
+def _ac_effects(s: Mapping[str, SeedSeries], *, master: int, family: str, level: float, n_boot: int) -> dict:
+    """A vs C effect sizes (H1, H3, mismatch); positive = C better."""
+    d_nll = paired_diff(s["nll_a"], s["nll_c"], "NLL_A - NLL_C")
+    diffs = {"nll": d_nll, "cos": paired_diff(s["cos_c"], s["cos_a"], "cos_C - cos_A"),
+             "angle_A_minus_C_deg": paired_diff(s["ang_a"], s["ang_c"], "angle_A - angle_C"),
+             "rel_nll_improvement_pct": _rel(d_nll, s["nll_a"], "100 (NLL_A - NLL_C) / NLL_A"),
+             "excess_nll_A_minus_C": paired_diff(s["ex_a"], s["ex_c"], "excess_A - excess_C")}
+    res = effect_sizes(diffs, master=master, family=family, level=level, n_boot=n_boot, dz_only=("nll", "cos"))
+    res["arm_means"] = {k: float(np.mean(s[k].values)) for k in ("ang_a", "ang_c", "nll_a", "nll_c", "ex_a", "ex_c")}
+    return res
+
+
 # ----------------------------------------------------------------------------- confirmatory / prespecified
 def _ac(rows: Sequence[dict], cell: str, fit_group: str = "matched", seeds: Sequence[int] | None = None
         ) -> dict[str, SeedSeries]:
@@ -161,6 +222,8 @@ def _ac(rows: Sequence[dict], cell: str, fit_group: str = "matched", seeds: Sequ
             "cos_a": seed_series(rows, "cosine", estimator="A", **g), "cos_c": seed_series(rows, "cosine", estimator="C", **g),
             "ang_a": seed_series(rows, "angle_deg", estimator="A", **g),
             "ang_c": seed_series(rows, "angle_deg", estimator="C", **g),
+            "ex_a": seed_series(rows, "excess_nll", estimator="A", **g),
+            "ex_c": seed_series(rows, "excess_nll", estimator="C", **g),
             "conv_a": seed_series(rows, lambda r: float(bool(r.get("fit_converged"))), estimator="A", **g),
             "conv_c": seed_series(rows, lambda r: float(bool(r.get("fit_converged"))), estimator="C", **g)}
 
@@ -182,9 +245,10 @@ def h1_analysis(rows: Sequence[dict], cell: str, *, family: str, category: str, 
         ends[k] = {**ci_flat(ci), "positive_percentile": pos["percentile"], "positive_bca": pos["bca"],
                    "positive_t": pos["t"], "fragile": len(set(pos.values())) > 1,
                    "n_seeds_positive": int(np.sum((d_nll if k == "nll" else d_cos).values > 0))}
+    eff = _ac_effects(s, master=master_entropy(rows), family=family, level=0.95, n_boot=n_boot)
     return {"cell": cell, "category": category, "family": family, "rule": "both 95% percentile lower bounds > 0",
             "pass": res["pass"], "pass_bca": res["pass_bca"], "pass_t": res["pass_t"], "fragile": res["fragile"],
-            "endpoints": ends, "seeds": res["seeds"], "n_not_converged": {
+            "endpoints": ends, "effect_sizes": eff, "seeds": res["seeds"], "n_not_converged": {
                 "A": int(np.sum(s["conv_a"].values == 0)), "C": int(np.sum(s["conv_c"].values == 0))},
             "per_seed": per_seed_table(d_nll.seeds, {"nll_A": s["nll_a"], "nll_C": s["nll_c"], "d_nll": d_nll,
                                                        "cos_A": s["cos_a"], "cos_C": s["cos_c"], "d_cos": d_cos,
@@ -229,8 +293,16 @@ def h2_analysis(rows: Sequence[dict], datasets: Sequence[dict], cell_p0: str, ce
                           comparison_id=comparison_id(family), extra={k: v.values for k, v in finite.items()},
                           n_boot=n_boot, seeds=seeds)
     d_nll, d_cos = paired_diff(nll0, nll1), paired_diff(cos1, cos0)
+    ang0, ang1 = seed_series(rows, "angle_deg", cell=cell_p0, **g), seed_series(rows, "angle_deg", cell=cell_p1, **g)
+    eff = effect_sizes({"nll": d_nll, "cos": d_cos,
+                        "angle_noprobe_minus_probe_deg": paired_diff(ang0, ang1, "angle_noprobe - angle_probe"),
+                        "rel_nll_improvement_pct": _rel(d_nll, nll0, "100 (NLL_noprobe - NLL_probe) / NLL_noprobe"),
+                        "excess_nll_noprobe_minus_probe": paired_diff(ex0, ex1)},
+                       master=master_entropy(rows), family=family, level=0.95, n_boot=n_boot, dz_only=("nll", "cos"))
+    eff["arm_means"] = {"angle_noprobe": float(ang0.values.mean()), "angle_probe": float(ang1.values.mean()),
+                        "nll_noprobe": float(nll0.values.mean()), "nll_probe": float(nll1.values.mean())}
     return {"cells": [cell_p0, cell_p1], "category": category, "family": family, "threshold": None,
-            "intervals": {k: ci_flat(v) for k, v in res["intervals"].items()},
+            "intervals": {k: ci_flat(v) for k, v in res["intervals"].items()}, "effect_sizes": eff,
             "not_bootstrapped_nonfinite": sorted(set(extra) - set(finite)),
             "eligible_mean": {"noprobe": float(el0.values.mean()), "probe": float(el1.values.mean())},
             "seeds": res["seeds"],
@@ -240,9 +312,10 @@ def h2_analysis(rows: Sequence[dict], datasets: Sequence[dict], cell_p0: str, ce
 def h3_analysis(rows: Sequence[dict], cells: Sequence[str], *, family: str, category: str,
                 n_boot: int = stats.N_BOOT, seeds: Sequence[int] | None = None) -> dict:
     """H3 equivalence (IUT over ``cells``): every 90% interval inside (-0.02, 0.02) NLL and (-0.05, 0.05) cos."""
-    ins, per = {}, {}
+    ins, per, eff = {}, {}, {}
     for c in cells:
         s = _ac(rows, c, seeds=seeds)
+        eff[c] = _ac_effects(s, master=master_entropy(rows), family=family, level=0.90, n_boot=n_boot)
         ins[c] = {k: s[k].values for k in ("nll_a", "nll_c", "cos_a", "cos_c")}
         ins[c]["seeds"] = {k: s[k].seeds for k in ("nll_a", "nll_c", "cos_a", "cos_c")}
         dn, dc = paired_diff(s["nll_a"], s["nll_c"]), paired_diff(s["cos_c"], s["cos_a"])
@@ -252,7 +325,7 @@ def h3_analysis(rows: Sequence[dict], cells: Sequence[str], *, family: str, cate
             "rule": "every 90% percentile interval strictly inside the margins, in every cell (IUT)",
             "pass": res["pass"], "pass_bca": res["pass_bca"], "pass_t": res["pass_t"], "fragile": res["fragile"],
             "within": res["within"], "intervals": {k: ci_flat(v) for k, v in res["intervals"].items()},
-            "seeds": res["seeds"], "per_seed": per}
+            "effect_sizes": eff, "seeds": res["seeds"], "per_seed": per}
 
 
 # ----------------------------------------------------------------------------- mismatch (core post-plan)
@@ -318,13 +391,14 @@ def mismatch_tables(rows: Sequence[dict], *, n_boot: int = stats.N_BOOT, main_ro
             continue
         sub = [r for r in rows if r["cell"] == cell and r["fit_group"] == fg]
         g = dict(cell=cell, fit_group=fg, expect=seeds)
-        d_nll = paired_diff(seed_series(sub, "nll", estimator="A", **g), seed_series(sub, "nll", estimator="C", **g))
-        d_cos = paired_diff(seed_series(sub, "cosine", estimator="C", **g), seed_series(sub, "cosine", estimator="A", **g))
+        sac = _ac(sub, cell, fit_group=fg, seeds=seeds)
+        d_nll, d_cos = paired_diff(sac["nll_a"], sac["nll_c"]), paired_diff(sac["cos_c"], sac["cos_a"])
         m = master_entropy(sub)
         paired.append({"cell": cell, "fit_group": fg, "beta_ratio": _f(sub[0]["beta_ratio"]),
                        "c_ratio": _f(sub[0]["c_ratio"]),
                        "nll_A_minus_C": bootstrap_one(d_nll, master=m, family="mismatch", n_boot=n_boot),
                        "cos_C_minus_A": bootstrap_one(d_cos, master=m, family="mismatch", n_boot=n_boot),
+                       "effect_sizes": _ac_effects(sac, master=m, family="mismatch", level=0.95, n_boot=n_boot),
                        "per_seed": per_seed_table(d_nll.seeds, {"d_nll": d_nll, "d_cos": d_cos})})
     det = None
     if main_rows is not None:
@@ -568,6 +642,86 @@ def intervention_by_round(datasets: Sequence[dict]) -> list[dict]:
     return out
 
 
+AVA_ROUND_KEYS = ("checkpoint_weight", "mean_true_belief", "success_rate", "autonomous_success_rate", "rescued_frac",
+                  "harmed_frac", "success_rate_ordinary", "autonomous_success_rate_ordinary",
+                  "rescued_frac_ordinary", "harmed_frac_ordinary")
+
+
+def _pearson(x: np.ndarray, y: np.ndarray) -> float:
+    """Pearson r; nan when either series is constant (e.g. alpha = 0: the belief never moves)."""
+    x, y = np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    sx, sy = x.std(), y.std()
+    if x.size < 2 or sx == 0 or sy == 0:
+        return float("nan")
+    return float(np.mean((x - x.mean()) * (y - y.mean())) / (sx * sy))
+
+
+def _nanstats(v: Sequence[float], prefix: str) -> dict:
+    a = np.asarray(v, dtype=np.float64)
+    fin = a[np.isfinite(a)]
+    return {f"{prefix}_mean": float(fin.mean()) if fin.size else float("nan"),
+            f"{prefix}_min": float(fin.min()) if fin.size else float("nan"),
+            f"{prefix}_max": float(fin.max()) if fin.size else float("nan"),
+            f"{prefix}_n_nonfinite": int(a.size - fin.size)}
+
+
+def assisted_vs_autonomous(datasets: Sequence[dict], key_cells: Sequence[str] = ()) -> dict:
+    """Executed (human-assisted) vs autonomous success (DESIGN §0 condition 3; exploratory, descriptive).
+
+    Executed success o_e is what the supervisor observed (interventions included); autonomous success
+    is the counterfactual robot-only rollout of the same episode (same initial state, robot
+    uniforms and policy weight, no supervisor; dataset record ``ep_autonomous_success``). Neither
+    the counterfactual nor these summaries feed any estimator or supervisor.
+
+    ``by_round``: per cell and round, means over seeds of the dataset records' round statistics.
+    ``by_cell``: per cell, session rates and the per-seed episode-level Pearson correlation of the
+    TRUE belief b_e (before episode e) with executed vs autonomous success of episode e (mean / min /
+    max over seeds; nan where the belief is constant) and their per-seed difference."""
+    by: dict[str, list[dict]] = defaultdict(list)
+    missing = sorted({d["cell"] for d in datasets if d.get("ep_autonomous_success") is None})
+    for d in datasets:
+        if d.get("ep_autonomous_success") is not None:
+            by[d["cell"]].append(d)
+    rounds, cells = [], []
+    for cell, ds in sorted(by.items()):
+        ds = sorted(ds, key=lambda d: int(d["seed"]))
+        R = len(ds[0]["round_stats"])
+        for r in range(R):
+            vals = [d["round_stats"][r] for d in ds]
+            rec = {"cell": cell, "round": r, "n": len(ds)}
+            for k in AVA_ROUND_KEYS:
+                a = np.array([_f(v.get(k)) for v in vals])
+                rec[k] = float(np.nanmean(a)) if np.isfinite(a).any() else float("nan")
+            rounds.append(rec)
+        r_ex, r_au, r_d, ex, au, resc, harm = [], [], [], [], [], [], []
+        for d in ds:
+            b = np.asarray(d["belief_true"], dtype=np.float64)
+            o = np.asarray(d["outcome"], dtype=np.float64)
+            a = np.asarray(d["ep_autonomous_success"], dtype=np.float64)
+            r_ex.append(_pearson(b, o))
+            r_au.append(_pearson(b, a))
+            r_d.append(r_ex[-1] - r_au[-1])
+            ex.append(o.mean())
+            au.append(a.mean())
+            resc.append(np.mean((o == 1) & (a == 0)))
+            harm.append(np.mean((o == 0) & (a == 1)))
+        cells.append({"cell": cell, "n": len(ds), "executed_success_mean": float(np.mean(ex)),
+                      "autonomous_success_mean": float(np.mean(au)), "rescued_frac_mean": float(np.mean(resc)),
+                      "harmed_frac_mean": float(np.mean(harm)),
+                      **_nanstats(r_ex, "r_belief_executed"), **_nanstats(r_au, "r_belief_autonomous"),
+                      **_nanstats(r_d, "r_exec_minus_auto")})
+    return {"by_cell": cells, "by_round": rounds, "key_cells": [c for c in key_cells if c in by],
+            "cells_without_counterfactual": missing,
+            "note": ("Exploratory, descriptive (DESIGN §0 condition 3). Executed success = the outcome the supervisor "
+                     "observed, human interventions included; autonomous success = counterfactual robot-only rollout "
+                     "of the same episode (same initial state, robot uniforms and policy weight; no supervisor). "
+                     "rescued = executed 1 & autonomous 0; harmed = executed 0 & autonomous 1. The supervisor's belief "
+                     "is updated from EXECUTED outcomes, so rescues by the supervisor raise its own belief in robot "
+                     "competence (assisted-outcome confound); r = per-seed Pearson correlation over episodes of the "
+                     "true belief before episode e with that episode's executed / autonomous success. Not an input to "
+                     "any estimator or supervisor.")}
+
+
 def data_hash_check(*dataset_lists: Sequence[dict]) -> dict:
     """Same data_id in several sweeps must carry the same data_hash (shared data, no re-simulation drift)."""
     seen: dict[str, set] = defaultdict(set)
@@ -593,18 +747,157 @@ def profile_interval(grid: Sequence[float], prof: Sequence[float], crit: float =
     return {"lo": lo, "hi": hi, "width": hi - lo, "touches_edge": bool(v[0] <= crit or v[-1] <= crit)}
 
 
+CHI2_2 = 5.991464547107979          # 95% chi-square quantile, 2 dof (same as sweeps.CHI2_2)
+# Box of the recency belief parameters (likelihood.param_bounds: b0, alpha in [0, 1]). A grid edge at a
+# box bound is a natural parameter-space boundary; any other grid edge (alpha = 0.6) truncates the grid.
+PARAM_SPACE = {"alpha": (0.0, 1.0), "b0": (0.0, 1.0)}
+EDGE_BOUNDARY, EDGE_TRUNCATED, EDGE_INTERIOR = "at parameter boundary", "TRUNCATED by grid", "interior"
+NUISANCE_TOL = 1e-3                 # nats (same as diagnostics.NUISANCE_TOL)
+PENALISED_GAP_TOL = -1e-6
+PROFILE_LIMITATIONS = (
+    "The chi-square thresholds (3.84 for the 1-D intervals, 5.99 for the joint (b0, alpha) region) are "
+    "large-sample approximations, applied to a grid; they are not exact.",
+    "They are invalid at boundary truths: at alpha* = 0 (the H3 cells) the limiting distribution of the "
+    "likelihood-ratio statistic is a chi-square mixture (e.g. 0.5 chi2_0 + 0.5 chi2_1 for one boundary "
+    "parameter), and b0* near 0 or 1 is likewise a boundary case; the nominal 95% does not apply there.",
+    "They are invalid under misspecification: in the Beta-Bernoulli cells (the H1 cells) estimator C's "
+    "recency model is misspecified, so the profile concerns the pseudo-true (b0, alpha) of the recency model, "
+    "not a true parameter, and nominal coverage is not guaranteed. No sandwich (robust) correction is applied.",
+    "Hence profile widths, the joint-region area and their noprobe - probe differences are reported "
+    "descriptively, as relative comparisons between the two arms on identical grids, NOT as calibrated "
+    "confidence sets.",
+    "A profile whose interval or region reaches a grid edge is flagged: at alpha = 0, b0 = 0 or b0 = 1 the "
+    "set ends at the parameter boundary (the width is then the width inside the parameter space); at the "
+    "alpha = 0.6 upper grid edge it is TRUNCATED by the grid and its width is only a lower bound.",
+    "Theta is re-optimised at each grid point from several starts (the fitted theta; 6 Fibonacci starts at "
+    "the contour, interval-end, lattice and minimum points; then the theta of each grid neighbour until no "
+    "untried start is left). An independent final check re-optimises theta from 11 other deterministic "
+    "starts at a subset of points of the final surface and reports (does not replace) any remaining "
+    "improvement. This is a multi-start local search: it cannot certify the global theta optimum.",
+)
+
+
+def profile_edge_flags(rec: Mapping) -> dict:
+    """Does a profile's 95% set reach the edge of the GRID, and is that edge a natural parameter
+    boundary or an artificial grid truncation?
+
+    For each parameter (alpha, b0) and side (lower, upper), from the 1-D profile deviances
+    ``profile_<p>_dev`` (min over the other parameter, relative to the grid minimum):
+      * ``ci95_1d``: the 1-D 95% interval (2dNLL <= 3.84) includes the edge grid value;
+      * ``joint95``: the joint 95% region (2dNLL <= 5.99) has a point on that edge (the 1-D profile at
+        the edge is the minimum of the 2-D deviance along that edge);
+      * ``argmin``: the profile minimum lies on the edge.
+    ``kind`` is EDGE_BOUNDARY when the edge value equals the parameter-space bound (alpha = 0,
+    b0 = 0, b0 = 1) and EDGE_TRUNCATED otherwise (alpha = 0.6, the upper grid edge). ``status`` is
+    EDGE_TRUNCATED if any truncation edge is reached, else EDGE_BOUNDARY if a boundary is reached,
+    else EDGE_INTERIOR."""
+    edges = []
+    for name in ("alpha", "b0"):
+        g = np.asarray(rec[f"{name}_grid"], dtype=np.float64)
+        v = np.asarray(rec[f"profile_{name}_dev"], dtype=np.float64)
+        kmin = int(np.argmin(v))
+        for side, idx, bound in (("lower", 0, PARAM_SPACE[name][0]), ("upper", g.size - 1, PARAM_SPACE[name][1])):
+            hit = {"ci95_1d": bool(v[idx] <= CHI2_1), "joint95": bool(v[idx] <= CHI2_2), "argmin": kmin == idx}
+            edges.append({"param": name, "side": side, "edge_value": float(g[idx]),
+                          "kind": EDGE_BOUNDARY if abs(float(g[idx]) - bound) <= 1e-12 else EDGE_TRUNCATED,
+                          **hit, "reached": any(hit.values())})
+    trunc = [e for e in edges if e["reached"] and e["kind"] == EDGE_TRUNCATED]
+    bnd = [e for e in edges if e["reached"] and e["kind"] == EDGE_BOUNDARY]
+
+    def lab(e: dict) -> str:
+        what = [w for w, k in (("1-D 95%", "ci95_1d"), ("joint 95%", "joint95"), ("minimum", "argmin")) if e[k]]
+        return f"{e['param']} {e['side']} edge {e['edge_value']:g}: {e['kind']} ({', '.join(what)})"
+
+    return {"status": EDGE_TRUNCATED if trunc else (EDGE_BOUNDARY if bnd else EDGE_INTERIOR),
+            "truncated": bool(trunc), "at_parameter_boundary": bool(bnd), "edges": edges,
+            "labels": [lab(e) for e in trunc + bnd]}
+
+
 def _profile_values(rec: dict) -> dict:
     ia = profile_interval(rec["alpha_grid"], rec["profile_alpha_dev"])
     ib = profile_interval(rec["b0_grid"], rec["profile_b0_dev"])
     fi = rec["fisher"]
+    ef = profile_edge_flags(rec)
+    oc = rec.get("optimisation_checks") or {}
+    nu = oc.get("nuisance") or {}
+    rf = oc.get("refinement") or {}
     return {"width95_alpha": ia["width"], "width95_b0": ib["width"], "ci95_alpha": ia, "ci95_b0": ib,
             "region95_area": _f(rec["region95_area"]), "se_alpha": _f(fi.get("se_alpha")),
             "se_b0": _f(fi.get("se_b0")), "theta_se_deg": _f(fi.get("theta_se_deg")),
             "belief_eff_det": _f(fi.get("belief_eff_det")),
-            "edge": bool(ia["touches_edge"] or ib["touches_edge"]),
+            "edge": bool(ia["touches_edge"] or ib["touches_edge"]), "edge_flags": ef, "edge_status": ef["status"],
             "grid_min_minus_fit_nll": _f(rec["grid_min_minus_fit_nll"]), "frac_success": _f(rec["frac_success"]),
             "argmin_alpha": _f(rec["argmin_alpha"]), "argmin_b0": _f(rec["argmin_b0"]),
-            "fit_alpha": _f(rec["fit"]["alpha"]), "fit_b0": _f(rec["fit"]["b0"])}
+            "fit_alpha": _f(rec["fit"]["alpha"]), "fit_b0": _f(rec["fit"]["b0"]),
+            "has_checks": bool(oc), "prior_offset": _f(oc.get("prior_offset")),
+            "penalised_gap_at_grid_min": _f(oc.get("penalised_gap_at_grid_min")),
+            "penalised_gap_min": _f(oc.get("penalised_gap_min")), "grid_below_fit": bool(oc.get("grid_below_fit", False)),
+            "nuisance_max_improvement": _f(nu.get("max_improvement")),
+            "nuisance_max_improvement_near_region": _f(nu.get("max_improvement_near_region")),
+            "nuisance_flag": bool(nu.get("flag", False)), "nuisance_flag_near_region": bool(nu.get("flag_near_region", False)),
+            "nuisance_membership_changes": int(sum(int(nu.get(k, 0)) for k in (
+                "n_joint95_membership_changes", "n_ci95_alpha_changes", "n_ci95_b0_changes"))),
+            "nuisance_grid_min_improved": bool(nu.get("grid_min_improved", False)),
+            "nuisance_restart_success_frac": _f(nu.get("restart_success_frac")),
+            "has_refinement": bool(rf), "refine_converged": bool(rf.get("converged", False)),
+            "refine_max_change": _f(rf.get("max_change_vs_warm_start")),
+            "refine_max_change_near_region": _f(rf.get("max_change_vs_warm_start_near_region")),
+            "refine_membership_changes": int(rf.get("n_joint95_membership_changes_vs_warm_start", 0)),
+            "refine_points_changed": int(rf.get("n_points_changed", 0))}
+
+
+def _nanmax(v: Sequence[float]) -> float:
+    a = np.asarray(v, dtype=np.float64)
+    return float(np.nanmax(a)) if np.isfinite(a).any() else float("nan")
+
+
+def _nanmin(v: Sequence[float]) -> float:
+    a = np.asarray(v, dtype=np.float64)
+    return float(np.nanmin(a)) if np.isfinite(a).any() else float("nan")
+
+
+def profile_check_counts(vals: Sequence[dict]) -> dict:
+    """Per cell/arm counts of the edge flags and the optimisation checks over its profiles (seeds)."""
+    v = list(vals)
+    by_edge: dict[str, dict] = {}
+    for x in v:
+        for e in x["edge_flags"]["edges"]:
+            k = f"{e['param']}_{e['side']} ({e['edge_value']:g})"
+            d = by_edge.setdefault(k, {"kind": e["kind"], "ci95_1d": 0, "joint95": 0, "argmin": 0})
+            for w in ("ci95_1d", "joint95", "argmin"):
+                d[w] += int(e[w])
+    st = [x["edge_status"] for x in v]
+    trunc = [e for x in v for e in x["edge_flags"]["edges"] if e["kind"] == EDGE_TRUNCATED]
+    bnd = [x for x in v if x["edge_flags"]["at_parameter_boundary"]]
+    return {"n": len(v), "n_truncated_by_grid": st.count(EDGE_TRUNCATED),
+            "n_at_parameter_boundary": len(bnd), "n_interior": st.count(EDGE_INTERIOR),
+            "n_truncated_ci95_1d": int(sum(any(e["ci95_1d"] and e["kind"] == EDGE_TRUNCATED
+                                               for e in x["edge_flags"]["edges"]) for x in v)),
+            "n_truncated_joint95": int(sum(any(e["joint95"] and e["kind"] == EDGE_TRUNCATED
+                                               for e in x["edge_flags"]["edges"]) for x in v)),
+            "n_argmin_on_grid_edge": int(sum(any(e["argmin"] for e in x["edge_flags"]["edges"]) for x in v)),
+            "n_argmin_truncated": int(sum(any(e["argmin"] and e["kind"] == EDGE_TRUNCATED
+                                              for e in x["edge_flags"]["edges"]) for x in v)),
+            "n_truncation_edge_checks": len(trunc), "by_edge": by_edge,
+            "n_missing_optimisation_checks": int(sum(not x["has_checks"] for x in v)),
+            "nuisance_max_improvement": _nanmax([x["nuisance_max_improvement"] for x in v]),
+            "nuisance_max_improvement_near_region": _nanmax([x["nuisance_max_improvement_near_region"] for x in v]),
+            "n_nuisance_flagged": int(sum(x["nuisance_flag"] for x in v)),
+            "n_nuisance_flagged_near_region": int(sum(x["nuisance_flag_near_region"] for x in v)),
+            "n_nuisance_membership_changes": int(sum(x["nuisance_membership_changes"] for x in v)),
+            "n_nuisance_grid_min_improved": int(sum(x["nuisance_grid_min_improved"] for x in v)),
+            "grid_min_minus_fit_nll_min": _nanmin([x["grid_min_minus_fit_nll"] for x in v]),
+            "prior_offset_min": _nanmin([x["prior_offset"] for x in v]),
+            "penalised_gap_min": _nanmin([x["penalised_gap_min"] for x in v]),
+            "n_grid_below_fit": int(sum(x["grid_below_fit"] for x in v)),
+            "frac_success_min": _nanmin([x["frac_success"] for x in v]),
+            "frac_success_mean": float(np.nanmean([x["frac_success"] for x in v])) if v else float("nan"),
+            "n_missing_refinement": int(sum(not x["has_refinement"] for x in v)),
+            "n_refine_not_converged": int(sum(x["has_refinement"] and not x["refine_converged"] for x in v)),
+            "refine_max_change": _nanmax([x["refine_max_change"] for x in v]),
+            "refine_max_change_near_region": _nanmax([x["refine_max_change_near_region"] for x in v]),
+            "n_refine_membership_changes": int(sum(x["refine_membership_changes"] for x in v)),
+            "refine_points_changed_mean": float(np.mean([x["refine_points_changed"] for x in v])) if v else float("nan")}
 
 
 def h2_profiles(records: Sequence[dict], pairs: Sequence[tuple[str, str]], *, master: int,
@@ -616,7 +909,13 @@ def h2_profiles(records: Sequence[dict], pairs: Sequence[tuple[str, str]], *, ma
     and the observed-Fisher SEs of the matched C fit (alpha, b0, theta in degrees). Paired
     differences are noprobe - probe, so positive = the probe arm is TIGHTER; 95% percentile
     intervals over seeds (one resample matrix for the family). Grid edge contacts and
-    grid-minimum-below-fit gaps are counted (they bound how literally the widths can be read)."""
+    grid-minimum-below-fit gaps are counted (they bound how literally the widths can be read).
+
+    ``profile_checks[arm]`` (``profile_check_counts``): edge flags per profile (``profile_edge_flags``:
+    TRUNCATED by grid vs at parameter boundary, for the 1-D 95% interval, the joint 95% region and the
+    minimum), the nuisance-optimisation check (max theta-restart improvement; flagged > 1e-3 nats),
+    the prior-corrected grid-vs-fit gap and the per-grid optimiser success fraction. The thresholds
+    are approximate and the widths descriptive (``PROFILE_LIMITATIONS``)."""
     by: dict[tuple[str, int], dict] = {}
     for r in records:
         k = (r["cell"], int(r["seed"]))
@@ -641,6 +940,9 @@ def h2_profiles(records: Sequence[dict], pairs: Sequence[tuple[str, str]], *, ma
             for k in PROFILE_KEYS:
                 row[f"{k}_noprobe"], row[f"{k}_probe"] = vals[p0][s_][k], vals[p1][s_][k]
                 row[f"d_{k}"] = vals[p0][s_][k] - vals[p1][s_][k]
+            for arm, c in (("noprobe", p0), ("probe", p1)):
+                row[f"edge_status_{arm}"] = vals[c][s_]["edge_status"]
+                row[f"nuisance_max_impr_{arm}"] = vals[c][s_]["nuisance_max_improvement"]
             per.append(row)
         for k in PROFILE_KEYS:
             d = series_from_map({r["seed"]: r[f"d_{k}"] for r in per}, f"{k} noprobe - probe")
@@ -652,6 +954,9 @@ def h2_profiles(records: Sequence[dict], pairs: Sequence[tuple[str, str]], *, ma
             rec[f"n_edge_{arm}"] = int(sum(x["edge"] for x in v))
             rec[f"grid_min_minus_fit_nll_min_{arm}"] = float(min(x["grid_min_minus_fit_nll"] for x in v))
             rec[f"frac_success_min_{arm}"] = float(min(x["frac_success"] for x in v))
+        rec["profile_checks"] = {arm: profile_check_counts(vals[c].values()) for arm, c in (("noprobe", p0), ("probe", p1))}
+        rec["edge_labels"] = {arm: {str(s_): vals[c][s_]["edge_flags"]["labels"] for s_ in sd
+                                    if vals[c][s_]["edge_flags"]["labels"]} for arm, c in (("noprobe", p0), ("probe", p1))}
         rec["per_seed"] = per
         out.append(rec)
     return out
@@ -722,6 +1027,62 @@ def check_seed_coverage(rows: Sequence[dict], datasets: Sequence[dict], seeds: S
         raise ValueError(f"seed coverage: {len(bad)} groups do not have exactly the planned seeds {want} ({ex})")
 
 
+# ----------------------------------------------------------------------------- interval-method agreement
+def _excl0(lo: float, hi: float) -> bool:
+    return bool(lo > 0.0 or hi < 0.0)
+
+
+def _agree_row(section: str, cell: Any, endpoint: str, criterion: str, ci: Mapping, ok: Mapping[str, bool]) -> dict:
+    vals = [ok["pct"], ok["bca"], ok["t"]]
+    return {"section": section, "cell": cell, "endpoint": endpoint, "criterion": criterion,
+            "pct": ok["pct"], "bca": ok["bca"], "t": ok["t"], "agree": len(set(vals)) == 1,
+            "mean": ci.get("mean"), "pct_lo": ci.get("pct_lo"), "pct_hi": ci.get("pct_hi"),
+            "bca_lo": ci.get("bca_lo"), "bca_hi": ci.get("bca_hi"), "t_lo": ci.get("t_lo"), "t_hi": ci.get("t_hi")}
+
+
+def interval_agreement(sec: Mapping[str, dict]) -> dict:
+    """DESIGN §0 condition 9: for every decision-relevant endpoint, does the criterion hold under the
+    percentile (primary), BCa and t intervals? H1 (primary cell and probe arm): lower bound > 0;
+    H3: the 90% interval strictly inside the margins (and the IUT decision); H2 and the H2 profile
+    companion: the 95% interval excludes 0. Reads the computed sections only; never alters a decision."""
+    rows: list[dict] = []
+    for key in ("H1_primary", "H1_secondary_arm"):
+        if key not in sec:
+            continue
+        r = sec[key]["result"]
+        for ep, ci in r["endpoints"].items():
+            ok = {m: bool(ci[f"{m}_lo"] > 0) for m in ("pct", "bca", "t")}
+            rows.append(_agree_row(key, r["cell"], ep, "95% lower bound > 0", ci, ok))
+        rows.append(_agree_row(key, r["cell"], "DECISION (both endpoints)", "H1 rule", {},
+                               {"pct": r["pass"], "bca": r["pass_bca"], "t": r["pass_t"]}))
+    if "H3" in sec:
+        r = sec["H3"]["result"]
+        mg = r["margins"]
+        for ep, ci in r["intervals"].items():
+            m = mg["nll"] if ep.endswith("/nll") else mg["cos"]
+            ok = {k: bool(-m < ci[f"{k}_lo"] and ci[f"{k}_hi"] < m) for k in ("pct", "bca", "t")}
+            rows.append(_agree_row("H3", ep.rsplit("/", 1)[0], ep.rsplit("/", 1)[1], f"90% CI inside ±{m:g}", ci, ok))
+        rows.append(_agree_row("H3", "all (IUT)", "DECISION (IUT)", "H3 rule", {},
+                               {"pct": r["pass"], "bca": r["pass_bca"], "t": r["pass_t"]}))
+    for x in sec.get("H2", {}).get("result", []):
+        for ep, ci in x["intervals"].items():
+            ok = {k: _excl0(ci[f"{k}_lo"], ci[f"{k}_hi"]) for k in ("pct", "bca", "t")}
+            rows.append(_agree_row("H2", x["cells"][0], ep, "95% CI excludes 0", ci, ok))
+    hp = sec.get("H2_profiles", {}).get("result")
+    if isinstance(hp, list):
+        for x in hp:
+            for ep, ci in x["intervals"].items():
+                if not ci.get("bootstrapped"):
+                    continue
+                ok = {k: _excl0(ci[f"{k}_lo"], ci[f"{k}_hi"]) for k in ("pct", "bca", "t")}
+                rows.append(_agree_row("H2_profiles", x["cells"][0], ep, "95% CI excludes 0", ci, ok))
+    dis = [r for r in rows if not r["agree"]]
+    return {"n_checked": len(rows), "n_disagree": len(dis), "disagreements": dis, "all": rows,
+            "note": ("Percentile intervals are PRIMARY (prespecified) and alone decide; BCa and t are sensitivity "
+                     "checks (DESIGN §1, condition 9). A row with agree = no is reported as method-fragile; the "
+                     "decision is never changed. Effect-size intervals are not decision-relevant and are not listed.")}
+
+
 # ----------------------------------------------------------------------------- orchestration
 def _cells_with(datasets: Sequence[dict], role: str) -> list[str]:
     return sorted({d["cell"] for d in datasets if role in d.get("roles", [])})
@@ -790,11 +1151,12 @@ def analyze(main_rows: Sequence[dict], main_datasets: Sequence[dict], mm_rows: S
         sec["H2_profiles"] = {"category": "prespecified-estimation",
                               "title": "H2 companion: likelihood profiles over (b0, alpha) and observed-Fisher SEs "
                                        "(C; noprobe - probe, positive = probes tighter)",
-                              "result": h2_profiles(profiles, pp, master=m, **kw)}
+                              "result": h2_profiles(profiles, pp, master=m, **kw),
+                              "limitations": list(PROFILE_LIMITATIONS)}
     else:
         sec["H2_profiles"] = {"category": "prespecified-estimation",
                               "title": "H2 companion: likelihood profiles over (b0, alpha) and observed-Fisher SEs",
-                              "result": {"status": profiles_status}}
+                              "result": {"status": profiles_status}, "limitations": list(PROFILE_LIMITATIONS)}
     sec["H2_matched_prefix"] = {"category": "exploratory",
                                 "title": "H2 companion: model-free matched-prefix intervention rates by probe round",
                                 "result": matched_prefix_rates(main_datasets, master=m, **kw)}
@@ -836,6 +1198,15 @@ def analyze(main_rows: Sequence[dict], main_datasets: Sequence[dict], mm_rows: S
                                     "result": intervention_by_round(main_datasets)}
     sec["data_integrity"] = {"category": "exploratory", "title": "Shared-data hash check (main vs mismatch)",
                              "result": data_hash_check(main_datasets, mm_datasets or [])}
+    ava_cells = [S.H1_PRIMARY, S.recency_cell_name(0.05, 0.2, None, False), S.recency_cell_name(0.05, 0.8, None, False)]
+    sec["assisted_vs_autonomous"] = {
+        "category": "exploratory",
+        "title": "Executed (assisted) vs autonomous success and the assisted-outcome confound (descriptive)",
+        "result": assisted_vs_autonomous(main_datasets, ava_cells)}
+    sec["interval_agreement"] = {
+        "category": "prespecified-estimation",
+        "title": "Interval-method agreement: percentile (primary) vs BCa vs t on decision-relevant endpoints",
+        "result": interval_agreement(sec)}
     return {"label": label, "seeds": seeds, "n_seeds": len(seeds), "n_boot": n_boot,
             "n_boot_prespecified": n_boot == stats.N_BOOT,
             "n_rows": {"main": len(main_rows), "mismatch": len(mm_rows or [])},
@@ -876,6 +1247,17 @@ def _ci_row(name: str, ci: Mapping, extra: Mapping | None = None) -> dict:
             **(extra or {})}
 
 
+def _effect_rows(eff: Mapping, ident: Mapping) -> list[dict]:
+    """Flat rows of one ``effect_sizes`` block (each row labelled with EFFECT_NOTE)."""
+    out = []
+    for k, v in eff["endpoints"].items():
+        out.append({**ident, "quantity": k, "mean": v.get("mean"), "cohen_dz": v.get("cohen_dz"),
+                    "pct_lo": v.get("pct_lo"), "pct_hi": v.get("pct_hi"), "bca_lo": v.get("bca_lo"),
+                    "bca_hi": v.get("bca_hi"), "t_lo": v.get("t_lo"), "t_hi": v.get("t_hi"),
+                    "level": eff["level"], "n_seeds_positive": v.get("n_seeds_positive"), "note": eff["note"]})
+    return out
+
+
 def section_tables(name: str, sec: dict) -> dict[str, list[dict]]:
     """Flat tables of one section (also written as CSV)."""
     r = sec["result"]
@@ -883,25 +1265,39 @@ def section_tables(name: str, sec: dict) -> dict[str, list[dict]]:
         ends = [_ci_row(k, v, {"positive_pct": v["positive_percentile"], "positive_bca": v["positive_bca"],
                                "positive_t": v["positive_t"], "fragile": v["fragile"],
                                "n_seeds_positive": v["n_seeds_positive"]}) for k, v in r["endpoints"].items()]
-        return {"endpoints": ends, "per_seed": r["per_seed"]}
+        return {"endpoints": ends, "effect_sizes": _effect_rows(r["effect_sizes"], {"cell": r["cell"]}),
+                "per_seed": r["per_seed"]}
     if name in ("H2", "H2_budget"):
-        out = []
+        out, eff = [], []
         for x in r:
             for k, v in x["intervals"].items():
                 out.append({"cell_noprobe": x["cells"][0], **_ci_row(k, v)})
-        return {"intervals": out}
+            eff += _effect_rows(x["effect_sizes"], {"cell_noprobe": x["cells"][0]})
+        return {"intervals": out, "effect_sizes": eff}
     if name == "H3":
-        return {"intervals": [_ci_row(k, v, {"within_margin": r["within"][k]}) for k, v in r["intervals"].items()]}
+        return {"intervals": [_ci_row(k, v, {"within_margin": r["within"][k]}) for k, v in r["intervals"].items()],
+                "effect_sizes": [e for c, es in r["effect_sizes"].items() for e in _effect_rows(es, {"cell": c})]}
     if name == "H3_margin_calibration":
         return {"intervals": [_ci_row(k, v, {"within_margin": x["within"][k], "cell_pass": x["pass"]})
-                              for x in r for k, v in x["intervals"].items()]}
+                              for x in r for k, v in x["intervals"].items()],
+                "effect_sizes": [e for x in r for c, es in x["effect_sizes"].items() for e in _effect_rows(es, {"cell": c})]}
+    if name == "assisted_vs_autonomous":
+        return {"by_cell": r["by_cell"], "by_round": r["by_round"]}
+    if name == "interval_agreement":
+        return {"disagreements": r["disagreements"], "all": r["all"]}
     if name == "mismatch":
         pc = [{"cell": x["cell"], "fit_group": x["fit_group"], "beta_ratio": x["beta_ratio"], "c_ratio": x["c_ratio"],
                "nll_A_minus_C_mean": x["nll_A_minus_C"]["mean"], "nll_lo": x["nll_A_minus_C"].get("pct_lo"),
-               "nll_hi": x["nll_A_minus_C"].get("pct_hi"), "cos_C_minus_A_mean": x["cos_C_minus_A"]["mean"],
-               "cos_lo": x["cos_C_minus_A"].get("pct_lo"), "cos_hi": x["cos_C_minus_A"].get("pct_hi")}
+               "nll_hi": x["nll_A_minus_C"].get("pct_hi"), "nll_bca_lo": x["nll_A_minus_C"].get("bca_lo"),
+               "nll_bca_hi": x["nll_A_minus_C"].get("bca_hi"), "nll_t_lo": x["nll_A_minus_C"].get("t_lo"),
+               "nll_t_hi": x["nll_A_minus_C"].get("t_hi"), "cos_C_minus_A_mean": x["cos_C_minus_A"]["mean"],
+               "cos_lo": x["cos_C_minus_A"].get("pct_lo"), "cos_hi": x["cos_C_minus_A"].get("pct_hi"),
+               "cos_bca_lo": x["cos_C_minus_A"].get("bca_lo"), "cos_bca_hi": x["cos_C_minus_A"].get("bca_hi"),
+               "cos_t_lo": x["cos_C_minus_A"].get("t_lo"), "cos_t_hi": x["cos_C_minus_A"].get("t_hi")}
               for x in r["paired_C_vs_A"]]
-        return {"grid": r["grid"], "paired_C_vs_A": pc}
+        eff = [e for x in r["paired_C_vs_A"]
+               for e in _effect_rows(x["effect_sizes"], {"cell": x["cell"], "fit_group": x["fit_group"]})]
+        return {"grid": r["grid"], "paired_C_vs_A": pc, "effect_sizes": eff}
     if name == "data_integrity":
         return {"summary": [{k: v for k, v in r.items() if k != "mismatched"}]}
     if name == "H2_profiles":
@@ -912,10 +1308,19 @@ def section_tables(name: str, sec: dict) -> dict[str, list[dict]]:
             for k, v in x["intervals"].items():
                 out.append({"cell_noprobe": x["cells"][0], "quantity": k, "mean_noprobe": x["arm_means"][k]["noprobe"],
                             "mean_probe": x["arm_means"][k]["probe"], "d_mean": v.get("mean"), "pct_lo": v.get("pct_lo"),
-                            "pct_hi": v.get("pct_hi"), "n": v.get("n"), "bootstrapped": v.get("bootstrapped"),
+                            "pct_hi": v.get("pct_hi"), "bca_lo": v.get("bca_lo"), "bca_hi": v.get("bca_hi"),
+                            "t_lo": v.get("t_lo"), "t_hi": v.get("t_hi"), "n": v.get("n"), "bootstrapped": v.get("bootstrapped"),
                             "n_edge_noprobe": x["n_edge_noprobe"], "n_edge_probe": x["n_edge_probe"]})
             per += [{"cell_noprobe": x["cells"][0], **row} for row in x["per_seed"]]
-        return {"intervals": out, "per_seed": per}
+        chk, edg = [], []
+        for x in r:
+            for arm, c in zip(("noprobe", "probe"), x["cells"]):
+                pc = x.get("profile_checks", {}).get(arm)
+                if pc is None:
+                    continue
+                chk.append({"cell": c, "arm": arm, **{k: v for k, v in pc.items() if k != "by_edge"}})
+                edg += [{"cell": c, "arm": arm, "edge": k, **v} for k, v in pc["by_edge"].items()]
+        return {"intervals": out, "profile_checks": chk, "edge_flags": edg, "per_seed": per}
     if name == "H2_matched_prefix":
         dif = [{"cell": x["cell"], "ranks": json.dumps(x["ranks"]),
                 **{f"common_rate_d_{k}": x["common_rate_early_minus_late"].get(k) for k in ("mean", "pct_lo", "pct_hi")},
@@ -956,6 +1361,36 @@ def to_markdown(res: dict) -> str:
         if name == "H3":
             out.append(f"Cells {r['cells']}. Rule: {r['rule']}. Result: **{'PASS' if r['pass'] else 'FAIL'}** "
                        f"(percentile); BCa {_fmt(r['pass_bca'])}, t {_fmt(r['pass_t'])}; fragile {_fmt(r['fragile'])}.\n")
+        if name == "assisted_vs_autonomous" and r.get("cells_without_counterfactual"):
+            out.append(f"**Counterfactual missing for cells:** {r['cells_without_counterfactual']}\n")
+        if name == "H2_profiles" and isinstance(r, list):
+            pcs = [pc for x in r for pc in x.get("profile_checks", {}).values()]
+            n = sum(pc["n"] for pc in pcs)
+            out.append(f"**Profile edge and optimisation flags** ({n} profiles): "
+                       f"{sum(pc['n_truncated_by_grid'] for pc in pcs)} {EDGE_TRUNCATED} (1-D 95% interval, joint 95% "
+                       f"region or minimum at the alpha = 0.6 grid edge; width is then a lower bound), "
+                       f"{sum(pc['n_at_parameter_boundary'] for pc in pcs)} {EDGE_BOUNDARY} (alpha = 0, b0 = 0 or 1), "
+                       f"{sum(pc['n_argmin_on_grid_edge'] for pc in pcs)} with the minimum on a grid edge; nuisance "
+                       f"check: {sum(pc['n_nuisance_flagged'] for pc in pcs)} profiles with a theta-restart improvement "
+                       f"> {NUISANCE_TOL:g} nats ({sum(pc['n_nuisance_flagged_near_region'] for pc in pcs)} at contour / "
+                       f"minimum points; {sum(pc['n_nuisance_membership_changes'] for pc in pcs)} 95%-membership "
+                       f"changes), {sum(pc['n_grid_below_fit'] for pc in pcs)} with a prior-corrected grid value below "
+                       f"the fit (< {PENALISED_GAP_TOL:g}), {sum(pc['n_missing_optimisation_checks'] for pc in pcs)} "
+                       "without optimisation checks. Multi-start refinement (fitted theta + Fibonacci seeding + "
+                       f"neighbour continuation): {sum(pc['n_refine_not_converged'] for pc in pcs)} not converged, "
+                       f"{sum(pc['n_missing_refinement'] for pc in pcs)} missing; largest lowering vs the single "
+                       f"warm start {_nanmax([pc['refine_max_change'] for pc in pcs]):.3g} nats "
+                       f"({_nanmax([pc['refine_max_change_near_region'] for pc in pcs]):.3g} where 2dNLL <= 20), "
+                       f"{sum(pc['n_refine_membership_changes'] for pc in pcs)} joint-95% membership changes vs the "
+                       "warm start. The nuisance check above is the independent final check on the refined surface. "
+                       "Counts per cell and arm: tables `profile_checks` and "
+                       "`edge_flags`.\n")
+        if name.startswith("H2_profiles") and sec.get("limitations"):
+            out.append("**Limitations of the likelihood-ratio thresholds:**\n\n" +
+                       "\n".join(f"- {x}" for x in sec["limitations"]) + "\n")
+        if name == "interval_agreement":
+            out.append(f"Checked {r['n_checked']} decision-relevant endpoint/decision rows; "
+                       f"**{r['n_disagree']} where percentile, BCa and t disagree** (listed first).\n")
         if name == "mismatch" and r.get("matched_determinism"):
             dm = r["matched_determinism"]
             out.append(f"Matched-cell determinism: {dm['n_compared']} (1,1) rows compared with main, "
@@ -963,6 +1398,13 @@ def to_markdown(res: dict) -> str:
         for tname, t in section_tables(name, sec).items():
             if name == "intervention_by_round":
                 break
+            if name == "assisted_vs_autonomous" and tname == "by_round":
+                t = [x for x in t if x["cell"] in r.get("key_cells", [])]
+                tname = "by_round (key cells; all cells in the CSV)"
+            if tname == "effect_sizes":
+                out.append(f"\n**effect sizes ({EFFECT_NOTE})**\n\n" + md_table([{k: v for k, v in x.items() if k != "note"}
+                                                                                 for x in t]))
+                continue
             out.append(f"\n**{tname}**\n\n" + md_table(t))
     return "\n".join(out)
 
@@ -1019,4 +1461,6 @@ __all__ = ["SeedSeries", "seed_series", "paired_diff", "series_from_map", "compa
            "budget_table", "b0_identical_fraction", "belief_manipulation", "directional_bias", "sensitivity",
            "convergence_summary", "intervention_by_round", "data_hash_check", "analyze", "to_markdown",
            "write_outputs", "fitted_belief_path", "h2_pairs", "h2_profiles", "matched_prefix_rates",
-           "profile_interval", "check_seed_coverage", "CATEGORIES"]
+           "profile_interval", "check_seed_coverage", "CATEGORIES", "effect_sizes", "cohen_dz", "EFFECT_NOTE",
+           "assisted_vs_autonomous", "interval_agreement", "profile_edge_flags", "profile_check_counts",
+           "PROFILE_LIMITATIONS"]

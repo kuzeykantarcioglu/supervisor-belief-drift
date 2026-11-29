@@ -1,0 +1,7 @@
+# category: confirmatory; PILOT SMOKE (pilot seeds; not evidence)
+cell,quantity,mean,cohen_dz,pct_lo,pct_hi,bca_lo,bca_hi,t_lo,t_hi,level,n_seeds_positive,note
+betabern-s2-m00.5-Binf-P0,nll,0.006333369636316384,1.7445039361088994,,,,,,,0.95,3,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,cos,0.000929731610218254,1.4691143293701767,,,,,,,0.95,3,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,angle_A_minus_C_deg,1.4508970595664439,3.2765774736904394,1.0776934563420735,1.9401849372915885,1.0776934563420735,1.9401849372915885,0.3508992324199389,2.550894886712949,0.95,3,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,rel_nll_improvement_pct,1.9072646164133025,1.9625631867477904,0.7851038763571246,2.4709842090394702,0.7851038763571246,2.469224727307418,-0.5068782717810956,4.3214075046077,0.95,3,reported alongside; not part of the prespecified decision
+betabern-s2-m00.5-Binf-P0,excess_nll_A_minus_C,0.0048266618595249056,1.5629818562768416,0.0016887173248962273,0.007862402407019298,0.0016887173248962273,0.007862402407019298,-0.0028446317635976515,0.012497955482647462,0.95,3,reported alongside; not part of the prespecified decision

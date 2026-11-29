@@ -1,10 +1,40 @@
 # Design document
 
 Status: **Phase 0 candidate design (2026-11-28).** Engineering defaults are frozen here. Items marked
-**[R]** are substantive scientific choices awaiting the researcher's sign-off. Implementation proceeds
+**[R]** were scientific choices requiring the researcher's sign-off; decisions 1-9 are approved (§0). Implementation proceeds
 on the recommended default. No main-seed (0-19) data are generated before sign-off and the config freeze.
 `docs/SPEC.md` remains the authoritative contract. This document specifies SPEC and does not amend it.
 Deviations are logged in §9.
+
+## 0. Researcher decisions (2026-11-28)
+
+The researcher **approved the recommended defaults for decisions 1-8** (the [R] items in §3, §5 and
+§6.1), subject to these binding conditions:
+1. Held-out shadow episodes must not update training histories, fitted parameters, or the supervisor
+   belief trajectories used for training. Evaluation labels must not leak into inference. A test
+   enforces this.
+2. H1 keeps the Beta-Bernoulli s = 2, m0 = 0.5, no-probe primary cell.
+3. *Executed* success (with human assistance) is reported separately from *autonomous* policy
+   success. Autonomous success is a counterfactual rollout from the same initial state with the same
+   robot uniforms and no supervisor. The confound between assisted outcomes and perceived robot
+   competence is analysed and discussed.
+4. Recovery decision regret is evaluated under the **true** reward Q_θ\* (§5.2).
+5. All prespecified decision rules, confidence levels and the H3 equivalence margins stay as they
+   are. They are not changed in response to pilot findings and are not recalibrated.
+6. Angular reward error and practical effect sizes are reported alongside cosine.
+7. The fresh-state control is retained and labelled as an *additional exploratory analysis motivated
+   by pilot results*.
+8. Negative and null results, including a possibly null H2, are preserved and reported.
+9. Disagreements between percentile, BCa and t intervals are reported transparently.
+
+**Decision 9 approved (2026-11-29)**, including all proposed profile grids, H2 cells, sensitivity
+analyses, margin-calibration cells and the directional-bias definition (§6.6), with these conditions:
+10. Truncated likelihood profiles are flagged, distinguishing grid truncation from a parameter boundary.
+11. Nuisance parameters (θ) are properly optimised at every profile grid point, and this is checked.
+12. The limitations of likelihood-ratio thresholds under misspecification and at boundaries are
+    acknowledged wherever profile intervals are reported.
+
+Scope is fixed: no further expansion, no change to hypotheses, no YAM integration.
 
 ## 1. Audit summary (Phase 0)
 
@@ -52,7 +82,8 @@ results, and are recorded so they can be checked against the final code:
   stay as prespecified. A labeled margin-calibration analysis applies the same TOST to drifting cells.
 - *H2 is likely near-null.* Under correct specification, probes add information only through which
   states are swapped in, not through repetition. This is a theory finding confirmed by the reviewer's
-  fresh-state control. Excess NLL, Fisher information and likelihood profiles are the interpretable
+  fresh-state control (an additional exploratory analysis motivated by pilot results, §0 condition 7;
+  `experiments/theory/simulator_rank.py`, IDENTIFIABILITY §9.1). Excess NLL, Fisher information and likelihood profiles are the interpretable
   H2 companions (§6.2).
 - *c overestimation can flip θ.* With assumed c = 2c\*, the reversed reward was the global
   likelihood optimum in the prototype simulator (all pilot seeds checked) and in about half the
@@ -346,9 +377,49 @@ mismatch cells on the same saved datasets. Both are marked unfrozen until M3.
   C with τ ∈ {0.01, 0.05}.
 - **H2 profiles (prespecified estimation).** The (b0, α) grid is b0 ∈ [0,1] in steps of 0.025 (41
   points) by α at 66 points: steps of 0.0025 up to 0.05, then 0.005, 0.01 and 0.02 up to 0.6. θ is
-  re-optimised at each point. The grid is fixed in `sweeps.PROFILE_*_GRID` and covered by the sweep
+  re-optimised at each point from several starts (`diagnostics.profile_nll_continuation`, condition
+  11): (i) the fitted θ at every point; (ii) seeding with 6 Fibonacci-sphere starts at the check
+  points listed below; (iii) neighbour continuation, in which each point is re-optimised from the
+  current θ of each of its four grid neighbours, alternating sweep direction, until no
+  (point, changed-neighbour) start is left untried (at most 25 sweeps). A point's value is the
+  minimum over all its starts, so it never exceeds the single-warm-start value. The grid is fixed in `sweeps.PROFILE_*_GRID` and covered by the sweep
   hash **[R: grid choice]**. Profile widths (2ΔNLL ≤ 3.84), joint 95% area and observed-Fisher SEs
-  are reported as no-probe minus probe.
+  are reported as no-probe minus probe. Reporting checks (they never change a profile value or the
+  grid):
+  - *Edge flags* (`analysis.profile_edge_flags`). For each profile and each grid edge, the record
+    states whether the 1-D 95% interval (2ΔNLL ≤ 3.84), the joint 95% region (2ΔNLL ≤ 5.99) or the
+    profile minimum reaches it. Edges at α = 0, b0 = 0 and b0 = 1 are natural parameter-space bounds
+    ("at parameter boundary"). The α = 0.6 edge is an artificial grid limit ("TRUNCATED by grid"); a
+    width truncated there is only a lower bound. Counts per cell and arm are written to
+    `analysis.json` (`H2_profiles.result[*].profile_checks`), `report.md` and the CSV tables, and
+    `h2_profiles.png` frames truncated panels in red.
+  - *Nuisance optimisation* (`diagnostics.profile_nuisance_check`). This is an independent final
+    check on the refined surface. At a deterministic subset of grid points, θ is re-optimised again
+    from 11 Fibonacci-sphere starts, a different set from the 6 seeding directions. The subset (also
+    used for seeding, there on the warm-start surface) is the points on or next to the joint 95%
+    contour, the 1-D interval end points and their outside neighbours, a lattice of every 8th
+    index (plus the last) on both axes, and the minimum. The check reports the largest improvement
+    over the refined value, overall and at the contour and minimum points. Any profile
+    improving by more than 1e-3 nats is flagged, along with the number of points whose 95%
+    membership would change. The refinement statistics (seeded and neighbour improvements, sweeps,
+    convergence, largest lowering versus the single warm start overall and where 2ΔNLL ≤ 20, and
+    joint-95% membership changes versus the warm start) are stored per profile, and the warm-start
+    surface is kept in the raw npz. This is a multi-start local search and cannot certify a global θ
+    optimum. Single-pass L-BFGS-B at hard-max kinks leaves differences of about 1e-3 nats, which the
+    1e-3 flag can still catch. Two more checks are logged per profile: the optimiser success
+    fraction over the grid, and the gap between the grid minimum and the fitted NLL. The grid
+    values exclude the weak belief prior, which is constant at a fixed point, but the fit minimises
+    NLL + prior. So the raw gap can be negative, down to the prior offset prior(b̂0, α̂) −
+    prior(grid argmin) (at least −0.25 nats). The prior-corrected gap must be ≥ −1e-6; anything
+    lower is flagged as "grid below fit".
+  - *Likelihood-ratio limitations.* The χ² thresholds 3.84 and 5.99 are large-sample approximations.
+    They are invalid at boundary truths: at α\* = 0 (the H3 cells) the limiting law is a χ² mixture,
+    and b0\* near 0 or 1 is also a boundary case. They are also invalid under misspecification. In
+    the Beta-Bernoulli H1 cells C is misspecified, so the profile concerns the pseudo-true (b0, α)
+    of the recency model, and nominal coverage is not guaranteed. No sandwich correction is applied.
+    Profile widths and areas are therefore reported descriptively, as relative comparisons between
+    the arms on identical grids, and not as calibrated confidence sets. The same caveat is in
+    `analysis.json` (`H2_profiles.limitations`) and `report.md`.
 - **Matched-prefix intervention rates by probe round (exploratory).** These count only steps whose
   states are identical in all three probe rounds. On the pilot data this measure is nearly
   uninformative: about 21 common decisions per round, and the probe states and supervisor uniforms
@@ -363,8 +434,10 @@ mismatch cells on the same saved datasets. Both are marked unfrozen until M3.
   must be committed and identical to HEAD. Main seeds run only with `--main`, a matching config and
   code hash, and a clean tree. The analysis refuses any result whose manifest, row set, raw-data
   hashes or seed coverage does not match the plan.
-- **Estimated runtime** (10 workers): data about 5.5 min, fits about 6 min, mismatch about 3.5 min,
-  profiles about 47 min. Raw data is about 1 GB and gitignored.
+- **Estimated runtime** (10 workers; pilot smoke × 20/3, re-estimated on 2026-11-29 with the
+  autonomous counterfactual and the profile nuisance check): data about 6.5 min, fits about 7 min,
+  mismatch about 4 min, profiles about 3.6 h (multi-start continuation profile plus the final
+  check: 462 s per profile on the pilot smoke run). Raw data is about 1 GB and gitignored.
 
 ## 7. Theory (TA addition)
 
@@ -419,3 +492,7 @@ The live checklist is in `PROGRESS.md`.
 | 2026-11-28 | Conventions: shadow rows `is_probe = True`; `matched_prefix` includes the first intervention step; unlimited budget written as −1 in result rows | Implementation detail | |
 | 2026-11-28 | Sweep roles, sensitivity scope, profile grid and directional-bias definition (§6.6) | New choices (plan silent); profile grid **[R]** | Set before any main-seed data |
 | 2026-11-28 | Freeze pins config hash, code hash and commit; analysis verifies provenance | Reproducibility safeguard | After pipeline review |
+| 2026-11-28 | Researcher approved decisions 1-8 with conditions (§0) | Sign-off | Decision 9 approved 2026-11-29 (next row) |
+| 2026-11-29 | Researcher approved decision 9 (§6.6 grids, H2 cells, sensitivity scope, margin-calibration cells, directional bias) with profile conditions 10-12 (§0) | Sign-off | Before any main-seed data |
+| 2026-11-29 | Profile θ optimisation: single warm start replaced by multi-start continuation (warm start + 6-direction Fibonacci seeding + neighbour continuation); the nuisance check became an independent 11-direction final check | Implementation fix for condition 11 (grid, cells and thresholds unchanged) | On the pilot smoke profiles the single warm start missed θ optima: up to 0.06 nats at contour or minimum points, the grid minimum beaten in 3 of 42, one joint-95% membership change, and up to 498 nats at far points. Fixed before the freeze; no main-seed data existed |
+| 2026-11-29 | Observation: about 5% of interventions execute WAIT, which is argmax Q\* in 1.4% of decisions under the H = 5 fixed-continuation Q, so a takeover can mean "pause" | Limitation (no change) | Found while drawing pilot illustrations, before the freeze. The likelihood is unaffected; to discuss in the paper |

@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from supervisor_belief_drift import diagnostics as dg
+from supervisor_belief_drift import analysis as AN
 from supervisor_belief_drift import config as C
 from supervisor_belief_drift import data as D
 from supervisor_belief_drift import sweeps as S
@@ -461,6 +463,15 @@ def test_tiny_outputs_verify_and_resume(tiny, tmp_path, capsys):
     assert min(rec["profile_alpha_dev"]) == 0.0 and rec["truth"] == {"alpha": 0.0, "b0": 0.2}
     assert rec["grid_min_minus_fit_nll"] > -1e-6 or rec["argmin_alpha"] in (0.0, 0.02, 0.1)
     assert np.isfinite(rec["fisher"]["se_b0"])
+    oc = rec["optimisation_checks"]                       # nuisance check + prior-corrected grid-vs-fit gap
+    assert 4 <= oc["nuisance"]["n_points"] <= 9 and oc["nuisance"]["n_dirs"] == dg.NUISANCE_FINAL_N_DIRS
+    assert oc["n_grid_points"] == 9
+    rf = oc["refinement"]                                 # multi-start refinement of the profile
+    assert rf["converged"] and rf["n_seed_dirs"] == dg.NUISANCE_N_DIRS and rf["max_change_vs_warm_start"] >= 0.0
+    assert np.isfinite(oc["nuisance"]["max_improvement"]) and 0.0 < oc["frac_success"] <= 1.0
+    assert oc["penalised_gap_at_grid_min"] == pytest.approx(oc["grid_min_minus_fit_nll"] - oc["prior_offset"])
+    assert oc["penalised_gap_min"] > -1e-6 and oc["grid_below_fit"] is False
+    assert AN.profile_edge_flags(rec)["status"] in (AN.EDGE_BOUNDARY, AN.EDGE_TRUNCATED, AN.EDGE_INTERIOR)
     # rerun: everything is skipped and the outputs still verify
     capsys.readouterr()
     assert RS.main([str(cfg), "--root", str(root), "--workers", "1"]) == 0
@@ -621,3 +632,30 @@ def test_staged_dir_swaps_and_refuses_foreign_dirs(tmp_path):
         with S.staged_dir(out, "analysis.json") as d:
             raise RuntimeError("boom")                       # failure leaves the old output intact
     assert (out / "analysis.json").exists()
+
+
+def test_round_stats_executed_vs_autonomous():
+    """Dataset-record round statistics of executed vs autonomous success (DESIGN §0 condition 3)."""
+    from supervisor_belief_drift.simulate import simulate
+
+    env = C.EnvConfig(n_rounds=3, episodes_per_round=8, checkpoint_weights=(0.0, 0.5, 1.0))
+    proto = C.ProtocolConfig(thirds=((0,), (1,), (2,)), probe_slots=(1, 5), eval_slots=(2, 6), n_eval_states=2,
+                             probes=True)
+    u = C.UnitConfig(env=env, supervisor=C.SupervisorConfig(kind="recency", b0=0.0, alpha=0.3), protocol=proto,
+                     seed=1003)
+    sim = simulate(u)
+    rs = S.round_stats(sim, env.checkpoint_weights)
+    o = sim.train.outcome.astype(bool)
+    au = sim.trace.ep_autonomous_success
+    ordn = ~sim.train.ep_is_probe
+    for r, x in enumerate(rs):
+        er = sim.train.ep_round == r
+        assert x["checkpoint_weight"] == env.checkpoint_weights[r]
+        assert x["success_rate"] == pytest.approx(o[er].mean())
+        assert x["autonomous_success_rate"] == pytest.approx(au[er].mean())
+        assert x["rescued_frac"] == pytest.approx(np.mean(o[er] & ~au[er]))
+        assert x["harmed_frac"] == pytest.approx(np.mean(~o[er] & au[er]))
+        assert x["autonomous_success_rate_ordinary"] == pytest.approx(au[er & ordn].mean())
+        assert x["success_rate"] - x["autonomous_success_rate"] == pytest.approx(x["rescued_frac"] - x["harmed_frac"])
+    assert sum(x["rescued_frac"] for x in rs) > 0
+    assert S.round_stats(sim)[0]["checkpoint_weight"] is None

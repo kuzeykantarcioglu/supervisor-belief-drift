@@ -88,6 +88,11 @@ class Trace:
     ep_contact: np.ndarray         # (K,) bool obstacle contact occurred
     ep_n_interventions: np.ndarray  # (K,) int64
     ep_budget_hit: np.ndarray      # (K,) bool
+    # Autonomous counterfactual (evaluation only; DESIGN §0 condition 3): the robot-only rollout of
+    # episode k from the same initial state with the same robot uniforms and weight, no supervisor.
+    ep_autonomous_reached: np.ndarray  # (K,) bool
+    ep_autonomous_contact: np.ndarray  # (K,) bool
+    ep_autonomous_success: np.ndarray  # (K,) bool reached and no contact (cf. TrainingData.outcome = executed)
     eval_state: np.ndarray         # (M, 6)
 
 

@@ -202,3 +202,107 @@ def test_mode_clusters_and_clarke_on_constructed_cases():
     th = th - d * (th @ d) / (d @ d)        # project onto the tie plane of decision 0
     cl = dg.clarke_stationarity(th, P, spec, tie_tol=1e-9)
     assert cl["n_tied"] >= 1 and cl["clarke_inf"] <= cl["grad_inf"] + 1e-12
+
+
+# ----------------------------------------------------------------------------- profile nuisance-optimisation check
+def test_nuisance_check_points_are_deterministic_contour_lattice_and_argmin():
+    b0g = np.linspace(0.0, 1.0, 41)
+    ag = np.linspace(0.0, 0.6, 66)
+    nll = 100.0 + 0.5 * (((b0g[:, None] - 0.4) / 0.05) ** 2 + ((ag[None, :] - 0.1) / 0.02) ** 2)
+    sel = dg.nuisance_check_points(nll)
+    again = dg.nuisance_check_points(nll)
+    assert np.array_equal(sel["points"], again["points"]) and sel["reasons"] == again["reasons"]
+    assert sel["counts"]["lattice"] == 6 * 10 and sel["counts"]["argmin"] == 1      # 0,8,..,40 x 0,8,..,64,65
+    dev = 2.0 * (nll - nll.min())
+    inside = dev <= dg.PROFILE_CHI2_2
+    for (i, j), why in zip(sel["points"], sel["reasons"]):
+        if "contour2d" in why:                     # a 4-neighbour has the other region status
+            nbrs = [(i + di, j + dj) for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                    if 0 <= i + di < 41 and 0 <= j + dj < 66]
+            assert any(inside[q] != inside[i, j] for q in nbrs)
+    assert sel["counts"]["contour2d"] > 0 and sel["counts"]["contour1d"] >= 2
+    i0, j0 = np.unravel_index(np.argmin(nll), nll.shape)
+    assert (i0, j0) in {tuple(p) for p in sel["points"]}
+
+
+def test_profile_nuisance_check_detects_a_missed_theta_optimum(recovery):
+    sim, f = recovery
+    tr = sim.train
+    b0g = [0.1, f.params["b0"], 0.5]
+    ag = [0.0, f.params["alpha"], 0.3]
+    nll = np.asarray(dg.profile_nll(tr, BETA, C, CFG, b0g, ag, f.theta)["nll"])
+    ok = dg.profile_nuisance_check(tr, BETA, C, CFG, b0g, ag, nll)
+    assert ok["n_points"] == 9 and ok["n_dirs"] == dg.NUISANCE_N_DIRS        # 3 x 3 grid: every point checked
+    # an honest profile: restarts gain at most optimiser precision (single L-BFGS-B pass at a hard-max
+    # kink; ~1e-3 nats at points ~190 deviance units away from the minimum), nothing near the region
+    assert ok["max_improvement"] < 1e-2 and 0.0 < ok["restart_success_frac"] <= 1.0
+    k_min = [tuple(q) for q in ok["points"]].index((1, 1))                 # the profile minimum
+    assert abs(ok["improvement"][k_min]) < 1e-6
+    assert ok["n_joint95_membership_changes"] == 0 and not ok["grid_min_improved"]
+    # a profile value that is 2 nats too high (as if the warm start had stopped in a worse theta mode)
+    bad = nll.copy()
+    bad[0, 2] += 2.0
+    chk = dg.profile_nuisance_check(tr, BETA, C, CFG, b0g, ag, bad)
+    assert chk["flag"] and chk["n_points_improved"] >= 1
+    assert chk["max_improvement"] == pytest.approx(2.0 + ok["improvement"][[tuple(p) for p in ok["points"]].index((0, 2))],
+                                                    abs=1e-9)
+    assert chk["argmax_point"]["b0"] == 0.1 and chk["argmax_point"]["alpha"] == 0.3
+    # inflating the grid minimum moves the minimum: detected, and region membership can change
+    bad2 = nll.copy()
+    bad2[1, 1] += 50.0
+    chk2 = dg.profile_nuisance_check(tr, BETA, C, CFG, b0g, ag, bad2)
+    assert chk2["grid_min_improved"] and chk2["flag_near_region"]
+
+
+def test_profile_continuation_repairs_a_bad_warm_start_and_never_raises_a_value(recovery):
+    """Condition 11: theta is properly re-optimised at every profile point. From an antipodal warm
+    start (every point in a wrong theta mode) the continuation profile must recover the honest
+    profile, and no value may exceed the warm-start one."""
+    sim, f = recovery
+    tr = sim.train
+    b0g = [0.1, f.params["b0"], 0.5, 0.8]
+    ag = [0.0, f.params["alpha"], 0.2, 0.4]
+    honest = dg.profile_nll_continuation(tr, BETA, C, CFG, b0g, ag, f.theta)
+    bad = dg.profile_nll_continuation(tr, BETA, C, CFG, b0g, ag, -np.asarray(f.theta))
+    for g in (honest, bad):
+        nll, nll0 = np.asarray(g["nll"]), np.asarray(g["nll_warm_start"])
+        assert np.all(nll <= nll0) and g["refinement"]["converged"]
+        assert g["refinement"]["max_change_vs_warm_start"] == pytest.approx(float((nll0 - nll).max()))
+    hb, bb = np.asarray(honest["nll"]), np.asarray(bad["nll"])
+    # the antipodal start really is bad (far from the minimum, at alpha = 0: ~330 nats too high there)
+    assert float((np.asarray(bad["nll_warm_start"]) - hb).max()) > 100.0
+    assert bad["refinement"]["n_seed_improved"] >= 1 and bad["refinement"]["max_change_vs_warm_start"] > 100.0
+    # repaired everywhere, up to single-pass L-BFGS-B precision at hard-max kinks (~2e-3 nats here, in
+    # either direction; the 95% thresholds are 1.92 and 3.0 nats)
+    np.testing.assert_allclose(bb, hb, rtol=0, atol=5e-3)
+    assert np.unravel_index(np.argmin(bb), bb.shape) == (1, 1)
+    # the independent final check (other Fibonacci directions) finds nothing material on the result
+    chk = dg.profile_nuisance_check(tr, BETA, C, CFG, b0g, ag, bb, n_dirs=dg.NUISANCE_FINAL_N_DIRS)
+    assert chk["max_improvement"] < 1e-2 and not chk["grid_min_improved"]
+    assert chk["n_joint95_membership_changes"] == 0
+    again = dg.profile_nll_continuation(tr, BETA, C, CFG, b0g, ag, -np.asarray(f.theta))
+    assert again["nll"] == bad["nll"] and again["refinement"] == bad["refinement"]   # deterministic
+
+
+def test_profile_optimisation_checks_prior_offset():
+    from supervisor_belief_drift import sweeps as S
+    b0g, ag = np.array([0.0, 0.5, 1.0]), np.array([0.0, 0.3])
+    pri = dg.belief_prior_value(b0g[:, None], ag[None, :], CFG)
+    fit_b0, fit_a, fit_nll = 0.5, 0.3, 100.0
+    fit_pri = float(dg.belief_prior_value(fit_b0, fit_a, CFG))
+    # the grid NLL minimum is 0.05 nats BELOW the fit, at (0, 0) where the prior is larger by more than that
+    nll = np.full((3, 2), 110.0)
+    nll[0, 0] = fit_nll - 0.05
+    nll[1, 1] = fit_nll + 0.01
+    out = S.profile_optimisation_checks(nll, np.ones((3, 2), bool), b0g, ag, fit_nll, fit_b0, fit_a, CFG)
+    assert out["grid_min_minus_fit_nll"] == pytest.approx(-0.05)
+    assert out["prior_offset"] == pytest.approx(fit_pri - pri[0, 0]) and out["prior_offset"] < -0.05
+    assert out["penalised_gap_at_grid_min"] == pytest.approx(-0.05 - (fit_pri - pri[0, 0]))
+    assert out["penalised_gap_at_grid_min"] > 0
+    assert out["penalised_gap_min"] == pytest.approx(0.01) and not out["grid_below_fit"]
+    # a grid point whose NLL + prior beats the fit's means the selected fit was not the optimum
+    nll[1, 1] = fit_nll - 0.01
+    out = S.profile_optimisation_checks(nll, np.array([[1, 1], [1, 0], [1, 1]], bool), b0g, ag, fit_nll, fit_b0,
+                                        fit_a, CFG)
+    assert out["grid_below_fit"] and out["penalised_gap_argmin"] == {"b0": 0.5, "alpha": 0.3}
+    assert out["frac_success"] == pytest.approx(5 / 6)

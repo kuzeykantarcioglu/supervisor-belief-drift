@@ -8,6 +8,7 @@ from scipy.special import expit
 from supervisor_belief_drift import data, env, model, rng
 from supervisor_belief_drift import simulate as S
 from supervisor_belief_drift.config import EnvConfig, ProtocolConfig, SupervisorConfig, UnitConfig
+from supervisor_belief_drift.supervisors import Decision
 
 TINY_ENV = EnvConfig(n_rounds=4, episodes_per_round=6, checkpoint_weights=(0.0, 1 / 3, 2 / 3, 1.0))
 TINY_PROTO = ProtocolConfig(thirds=((0, 1), (2,), (3,)), probe_slots=(1, 4), eval_slots=(2, 5), n_eval_states=2)
@@ -277,3 +278,199 @@ def test_lapse_in_simulation():
     sig = expit(10.0 * (model.delta(th.theta_star, f.psi, f.mu_nov, f.mu_comp, th.belief_train[f.episode]) - 0.5))
     assert np.allclose(th.p_train[f.eligible], 0.7 * sig[f.eligible])
     assert th.lapse_eval.any() and np.all(res.eval_labels.I[th.lapse_eval] == 0)
+
+
+# ----------------------------------------------------------------------------- shadow isolation (DESIGN §0 condition 1)
+SHADOW_SUPS = [dict(kind="recency", b0=0.2, alpha=0.3), dict(kind="betabern"),
+               dict(kind="threshold_fatigue", fatigue_kappa=5.0), dict(kind="lapse", lapse_eps=0.3)]
+SHADOW_IDS = [s["kind"] for s in SHADOW_SUPS]
+
+
+def training_side(res) -> dict:
+    """Everything the training data, the trace and the training-side truth contain: shadow labels
+    must not move any of it (training histories, belief trajectory, true probabilities, costs)."""
+    th = res.truth
+    return {**arrays(res.train, "train."), **arrays(res.trace, "trace."), "belief_train": th.belief_train,
+            "p_train": th.p_train, "cost_train": th.cost_train, "lapse_train": th.lapse_train,
+            "probe_rounds": th.probe_rounds}
+
+
+def assert_same(a: dict, b: dict) -> None:
+    assert a.keys() == b.keys()
+    for k in a:
+        if isinstance(a[k], np.ndarray):
+            assert a[k].dtype == b[k].dtype and a[k].shape == b[k].shape, k
+            assert np.array_equal(a[k], b[k], equal_nan=a[k].dtype.kind == "f"), k
+        else:
+            assert a[k] == b[k], k
+
+
+def patch_shadow_uniforms(monkeypatch, label_value: float, latent_value: float) -> None:
+    """Replace the label_eval / label_eval_latent uniforms (and only those) by constants."""
+    real = S._uniforms
+
+    def fake(unit, component, *sub):
+        u = real(unit, component, *sub)
+        if component == "label_eval":
+            return np.full_like(u, label_value)
+        if component == "label_eval_latent":
+            return np.full_like(u, latent_value)
+        return u
+    monkeypatch.setattr(S, "_uniforms", fake)
+
+
+@pytest.mark.parametrize("probes", [False, True])
+@pytest.mark.parametrize("sup", SHADOW_SUPS, ids=SHADOW_IDS)
+@pytest.mark.parametrize("label_value,latent_value", [(0.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+def test_shadow_label_uniforms_do_not_touch_training(monkeypatch, sup, probes, label_value, latent_value):
+    u = tiny(probes=probes, budget=3 if sup["kind"] == "recency" else None, **sup)
+    base = S.simulate(u)
+    patch_shadow_uniforms(monkeypatch, label_value, latent_value)
+    moved = S.simulate(u)
+    assert_same(training_side(base), training_side(moved))
+    assert_same(arrays(base.eval_features), arrays(moved.eval_features))      # features are label-free
+    assert np.array_equal(base.truth.p_eval, moved.truth.p_eval)              # p* uses the training belief
+    if sup["kind"] == "threshold_fatigue":                                     # deterministic: no label uniforms
+        assert np.array_equal(base.eval_labels.I, moved.eval_labels.I)
+    else:                                                                      # the perturbation did bite
+        assert not np.array_equal(base.eval_labels.I, moved.eval_labels.I)
+    if label_value == 0.0 and (sup["kind"] != "lapse" or latent_value == 1.0) and sup["kind"] != "threshold_fatigue":
+        assert np.array_equal(moved.eval_labels.I, (moved.truth.p_eval > 0).astype(np.int8))
+
+
+@pytest.mark.parametrize("probes", [False, True])
+@pytest.mark.parametrize("sup", SHADOW_SUPS, ids=SHADOW_IDS)
+@pytest.mark.parametrize("forced", [0, 1])
+def test_forced_shadow_labels_do_not_touch_training(monkeypatch, sup, probes, forced):
+    """Stronger than the uniform swap: every shadow label forced to 0 or to 1 (for the deterministic
+    threshold-fatigue supervisor too). If shadow interventions counted toward n_prev, the fatigue
+    cost and hence the training choices would change."""
+    u = tiny(probes=probes, **sup)
+    base = S.simulate(u)
+
+    def forced_labels(unit, sup_, shadow, mu, r, j):
+        n = shadow.n
+        return Decision(I=np.full(n, forced, np.int8), p=np.full(n, float(forced)), cost=np.full(n, sup_.cost()),
+                        lapse=np.zeros(n, bool))
+    monkeypatch.setattr(S, "_shadow_labels", forced_labels)
+    moved = S.simulate(u)
+    assert np.all(moved.eval_labels.I == forced)
+    if forced == 1:                     # all-ones labels differ from the real ones (some real labels are 0)
+        assert not np.all(base.eval_labels.I == 1)
+    assert_same(training_side(base), training_side(moved))
+
+
+def _sup_state(sup) -> dict:
+    return {"belief": sup.belief(), "cost": sup.cost(), "n_prev": sup.n_prev, "outcomes": list(sup.outcomes),
+            "_b": float(sup._b), "theta": sup.theta.copy(), "cfg": sup.cfg, "keys": sorted(vars(sup))}
+
+
+@pytest.mark.parametrize("probes", [False, True])
+@pytest.mark.parametrize("sup", SHADOW_SUPS, ids=SHADOW_IDS)
+def test_supervisor_state_unchanged_by_shadow_labels(monkeypatch, sup, probes):
+    u = tiny(probes=probes, **sup)
+    real = S._shadow_labels
+    calls = []
+
+    def spy(unit, sup_, shadow, mu, r, j):
+        before = _sup_state(sup_)
+        dec = real(unit, sup_, shadow, mu, r, j)
+        after = _sup_state(sup_)
+        for k in before:
+            assert (np.array_equal(before[k], after[k]) if isinstance(before[k], np.ndarray)
+                    else before[k] == after[k]), (r, j, k)
+        calls.append((r, j, before["n_prev"], len(before["outcomes"])))
+        return dec
+    monkeypatch.setattr(S, "_shadow_labels", spy)
+    res = S.simulate(u)
+    R, epr = TINY_ENV.n_rounds, TINY_ENV.episodes_per_round
+    assert [(r, j) for r, j, _, _ in calls] == [(r, j) for r in range(R) for j in range(TINY_PROTO.n_eval_states)]
+    # labels drawn just before attach episode e: the supervisor has seen exactly e outcomes, and its
+    # n_prev is the executed TRAINING interventions of those e episodes only
+    n_prev = np.concatenate([[0], np.cumsum(res.trace.ep_n_interventions)])
+    for (r, j, npv, n_seen) in calls:
+        e = r * epr + TINY_PROTO.eval_slots[j]
+        assert n_seen == e and npv == n_prev[e]
+
+
+# ----------------------------------------------------------------------------- autonomous counterfactual (condition 3)
+# Hashes of every array of train / eval_features / eval_labels / truth / trace (trace without the
+# new ep_autonomous_* fields) computed with commit 8bdf702, i.e. BEFORE the autonomous counterfactual
+# was added (same platform and numpy/scipy as the pilot runs). Adding it must not move any of them.
+PRE_COUNTERFACTUAL_HASHES = {
+    "recency-P0": "14a5d6f0b37a832fa6a58ff383d09a9dab8494f86d0d260ba6012ac1a56f4385",
+    "recency-P1": "cc310812b2656683088db8ae55bfd34ff4ae7c8010272690a7fc959309ebf1bc",
+    "betabern-P0": "cd1cbe75ace8717d6d684300a3f5d8ed41f942b0249dd3eb7e5f91c6b442b2d9",
+    "betabern-P1": "e07f275bb4f2b11a6ccf495c85c817ee249485edcbfedd0c457635d2fa9f632e",
+    "threshold_fatigue-P0": "9ad1ec5a103813bb420244ac9bec5aafe1f4210833cf19526ca5de61c14f072a",
+    "threshold_fatigue-P1": "82e4ce922a096bdb7d2c61902438a45a65ec5e2d66800ce606a8e9515ad12572",
+    "lapse-P0": "6ecf3cde1980ab3a5c3fb14989259fd5a394f95d8ab887924b7ddb9579059656",
+    "lapse-P1": "6394313e90ddfc72ff40cd74e77a30d43a0570c77b18d5028000215208b0ce3e",
+}
+HASH_SUPS = [dict(kind="recency", b0=0.2, alpha=0.3, budget=3), dict(kind="betabern"),
+             dict(kind="threshold_fatigue", fatigue_kappa=5.0), dict(kind="lapse", lapse_eps=0.3)]
+
+
+def data_hash_without_autonomous(res) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    for part in ("train", "eval_features", "eval_labels", "truth", "trace"):
+        for name, v in arrays(getattr(res, part), part + ".").items():
+            if name.startswith("trace.ep_autonomous"):
+                continue
+            a = np.ascontiguousarray(np.asarray(v))
+            h.update(f"{name}|{a.dtype.str}|{a.shape}|".encode())
+            h.update(a.tobytes())
+    return h.hexdigest()
+
+
+@pytest.mark.parametrize("probes", [False, True])
+@pytest.mark.parametrize("sup", HASH_SUPS, ids=[s["kind"] for s in HASH_SUPS])
+def test_counterfactual_leaves_data_bit_identical(monkeypatch, sup, probes):
+    res = S.simulate(tiny(probes=probes, **sup))
+    key = f"{sup['kind']}-P{int(probes)}"
+    assert data_hash_without_autonomous(res) == PRE_COUNTERFACTUAL_HASHES[key]
+    # and replacing the counterfactual by a constant stub changes nothing else either
+    monkeypatch.setattr(S, "autonomous_outcomes", lambda s0, w, ru, cfg: (np.zeros(len(w), bool), np.ones(len(w), bool)))
+    stub = S.simulate(tiny(probes=probes, **sup))
+    assert data_hash_without_autonomous(stub) == PRE_COUNTERFACTUAL_HASHES[key]
+    hit = stub.trace.ep_n_interventions > 0                          # the stub replaced exactly these
+    assert hit.any() and not stub.trace.ep_autonomous_reached[hit].any() and stub.trace.ep_autonomous_contact[hit].all()
+
+
+@pytest.mark.parametrize("probes", [False, True])
+def test_autonomous_counterfactual_matches_supervisor_free_rollout(probes):
+    u = tiny(probes=probes, kind="recency", b0=0.0, alpha=0.3, budget=4)
+    res = S.simulate(u)
+    tr, cfg, proto = res.trace, TINY_ENV, u.protocol
+    theta = np.asarray(cfg.theta_star)
+    prounds = S.probe_schedule(u)
+    n_intervened = 0
+    for e in range(res.train.n_episodes):
+        r, pos = divmod(e, cfg.episodes_per_round)
+        slot = proto.probe_slots.index(pos) if (r in prounds and pos in proto.probe_slots) else None
+        s0, ru, _ = S.episode_streams(u, e, slot)
+        w = proto.probe_weight if slot is not None else cfg.checkpoint_weights[r]
+        ref = S.run_episode(s0, w, ru, cfg, theta)                 # supervisor=None: autonomous
+        assert S.autonomous_outcome(s0, w, ru, cfg) == (ref.reached, ref.contact)
+        assert (tr.ep_autonomous_reached[e], tr.ep_autonomous_contact[e]) == (ref.reached, ref.contact)
+        assert tr.ep_autonomous_success[e] == (ref.reached and not ref.contact)
+        if tr.ep_n_interventions[e] == 0:                            # no override: identical to executed
+            assert (tr.ep_reached[e], tr.ep_contact[e]) == (ref.reached, ref.contact)
+        else:
+            n_intervened += 1
+    assert n_intervened > 0
+    # the batched rollout does not depend on the batch: all episodes at once == one by one
+    streams = [S.episode_streams(u, e, None)[:2] for e in range(res.train.n_episodes)]
+    ws = np.array([cfg.checkpoint_weights[e // cfg.episodes_per_round] for e in range(res.train.n_episodes)])
+    reached, contact = S.autonomous_outcomes(np.stack([x[0] for x in streams]), ws, np.stack([x[1] for x in streams]), cfg)
+    for e, (s0, ru) in enumerate(streams):
+        assert (bool(reached[e]), bool(contact[e])) == S.autonomous_outcome(s0, ws[e], ru, cfg)
+    assert tr.ep_autonomous_success.dtype == bool and tr.ep_autonomous_success.shape == (res.train.n_episodes,)
+
+
+def test_autonomous_differs_from_executed_somewhere(full_pair):
+    noprobe, _ = full_pair
+    tr, o = noprobe.trace, noprobe.train.outcome.astype(bool)
+    assert np.any(o & ~tr.ep_autonomous_success)                     # rescued episodes exist
+    assert np.array_equal(o[tr.ep_n_interventions == 0], tr.ep_autonomous_success[tr.ep_n_interventions == 0])

@@ -13,6 +13,15 @@ eligible = False and I = 0 (forced non-choices). ``budget=None`` means unlimited
 Outcome o_e = 1 iff the goal is reached within T with no obstacle contact, interventions included.
 The supervisor's belief updates after every episode (probe episodes included) from o_e.
 
+Autonomous counterfactual (DESIGN §0 condition 3; evaluation-only Trace fields
+``ep_autonomous_*``): for every training episode the robot-only rollout from the SAME initial
+state, with the SAME robot uniforms and policy weight w, no supervisor and no interventions
+(``autonomous_outcomes``). It reads the already-drawn uniforms only, so no random stream is
+consumed and the training data are unchanged. Episodes without an executed intervention are
+identical to their autonomous rollout, so their executed outcome is reused (exact, no rerun); the
+others are rolled out in one batch after the training loop (psi is not needed).
+It is never an input to the supervisor or to any estimator.
+
 Random streams (rng.stream keys, common random numbers across conditions):
   ordinary episode e : train_init(e), robot_train(e), sup_train(e), sup_latent(e)
   probe episode e     : probe_init(j), robot_probe(j) for probe slot j (shared by the three probe
@@ -123,6 +132,37 @@ def run_episode(state0: np.ndarray, w: float, robot_u: np.ndarray, cfg: EnvConfi
         budget_hit=budget is not None and used >= budget)
 
 
+def autonomous_outcomes(states0: np.ndarray, w: np.ndarray, robot_u: np.ndarray, cfg: EnvConfig
+                        ) -> tuple[np.ndarray, np.ndarray]:
+    """(reached, contact), each (B,) bool, of B robot-only rollouts from ``states0`` (B, 6) with
+    per-row mixture weights ``w`` (B,) and uniforms ``robot_u`` (B, T): the same steps as
+    ``run_episode(..., supervisor=None)`` row by row (its actions never depend on psi), batched and
+    without psi. Every operation is row-wise elementwise IEEE arithmetic (no transcendental calls),
+    so a row's result does not depend on the batch; finished rows are frozen by ``env.step``'s done
+    mask and report no contact. Tested equal to ``run_episode`` (tests/test_simulate.py)."""
+    state = np.asarray(states0, dtype=np.float64).reshape(-1, 6).copy()
+    w = np.asarray(w, dtype=np.float64).reshape(-1, 1)
+    robot_u = np.asarray(robot_u, dtype=np.float64).reshape(state.shape[0], -1)
+    done = env.at_goal(state[:, 0:2], cfg)
+    contact_any = np.zeros(state.shape[0], dtype=bool)
+    for t in range(cfg.horizon_T):
+        if done.all():
+            break
+        p, r, z = env.unpack_state(state)
+        pi_nov, pi_comp = policies.reference_policies(p, z, cfg)
+        a = policies.sample_action(policies.mixture(w, pi_comp, pi_nov), robot_u[:, t])
+        p, r, _, contact, done = env.step(p, r, z, a, done, cfg)
+        contact_any |= contact
+        state = env.pack_state(p, r, z)
+    return done.copy(), contact_any
+
+
+def autonomous_outcome(state0: np.ndarray, w: float, robot_u: np.ndarray, cfg: EnvConfig) -> tuple[bool, bool]:
+    """(reached, contact) of ONE robot-only rollout (``autonomous_outcomes`` with B = 1)."""
+    reached, contact = autonomous_outcomes(np.asarray(state0)[None], np.array([w]), np.asarray(robot_u)[None], cfg)
+    return bool(reached[0]), bool(contact[0])
+
+
 # ----------------------------------------------------------------------------- streams
 def _uniforms(unit: UnitConfig, component: str, *sub: int) -> np.ndarray:
     """(T,) uniforms from the keyed stream (component, *sub)."""
@@ -159,6 +199,16 @@ def shadow_rollouts(unit: UnitConfig) -> list[EpisodeLog]:
             for j in range(unit.protocol.n_eval_states)]
 
 
+def _shadow_labels(unit: UnitConfig, sup: Supervisor, shadow: EpisodeLog, mu: tuple[np.ndarray, np.ndarray],
+                   r: int, j: int):
+    """Held-out labels of shadow state j in round r with the supervisor's CURRENT belief and latent
+    state (fatigue cost). Reads ``sup`` only (``decide`` does not mutate it); the labels are never
+    fed back: no ``sup.update``, no training row, no belief or n_prev change (DESIGN §0 condition 1)."""
+    n_j = shadow.n
+    lat = _uniforms(unit, "label_eval_latent", r, j)[:n_j] if sup.uses_latent else None
+    return sup.decide(shadow.psi, *mu, _uniforms(unit, "label_eval", r, j)[:n_j], lat)
+
+
 def _check(unit: UnitConfig) -> None:
     e, pr = unit.env, unit.protocol
     assert len(e.checkpoint_weights) == e.n_rounds, "one checkpoint weight per round"
@@ -184,6 +234,7 @@ def simulate(unit: UnitConfig) -> data.SimResult:
     shadow_mu = [(_mu(s.pi_nov, s.psi), _mu(s.pi_comp, s.psi)) for s in shadows]
 
     logs: list[EpisodeLog] = []
+    pending: list[tuple[int, np.ndarray, float, np.ndarray]] = []   # (e, s0, w, robot_u) to roll out
     ep_round = np.repeat(np.arange(cfg.n_rounds), epr)
     ep_probe = np.zeros(K, dtype=bool)
     belief = np.empty(K)
@@ -193,10 +244,7 @@ def simulate(unit: UnitConfig) -> data.SimResult:
         r, pos = divmod(e, epr)
         if pos in proto.eval_slots:                     # shadow labels with the supervisor state at e
             j = proto.eval_slots.index(pos)
-            n_j = shadows[j].n
-            lat = _uniforms(unit, "label_eval_latent", r, j)[:n_j] if sup.uses_latent else None
-            eval_dec.append(sup.decide(shadows[j].psi, *shadow_mu[j],
-                                       _uniforms(unit, "label_eval", r, j)[:n_j], lat))
+            eval_dec.append(_shadow_labels(unit, sup, shadows[j], shadow_mu[j], r, j))
             eval_rows.append((r, j, e))
         slot = proto.probe_slots.index(pos) if (r in prounds and pos in proto.probe_slots) else None
         ep_probe[e] = slot is not None
@@ -207,15 +255,24 @@ def simulate(unit: UnitConfig) -> data.SimResult:
         log = run_episode(s0, w, ru, cfg, theta, sup, su, lu, sup_cfg.budget)
         logs.append(log)
         sup.update(log.outcome, log.n_interventions)
+        if log.n_interventions:                         # else the executed rollout IS the autonomous one
+            pending.append((e, s0, w, ru))
 
-    return _assemble(unit, logs, ep_round, ep_probe, belief, shadows, eval_rows, eval_dec, prounds)
+    # evaluation-only counterfactual, after the loop: nothing above can depend on it
+    auto = [(g.reached, g.contact) for g in logs]
+    if pending:
+        reached, contact = autonomous_outcomes(np.stack([x[1] for x in pending]), np.array([x[2] for x in pending]),
+                                               np.stack([x[3] for x in pending]), cfg)
+        for (e, *_), a, c in zip(pending, reached, contact):
+            auto[e] = (bool(a), bool(c))
+    return _assemble(unit, logs, ep_round, ep_probe, belief, shadows, eval_rows, eval_dec, prounds, auto)
 
 
 def _cat(logs: list[EpisodeLog], name: str) -> np.ndarray:
     return np.concatenate([getattr(g, name) for g in logs], axis=0)
 
 
-def _assemble(unit, logs, ep_round, ep_probe, belief, shadows, eval_rows, eval_dec, prounds) -> data.SimResult:
+def _assemble(unit, logs, ep_round, ep_probe, belief, shadows, eval_rows, eval_dec, prounds, auto) -> data.SimResult:
     cfg, sup_cfg = unit.env, unit.supervisor
     lens = np.array([g.n for g in logs])
     episode = np.repeat(np.arange(len(logs)), lens)
@@ -256,7 +313,10 @@ def _assemble(unit, logs, ep_round, ep_probe, belief, shadows, eval_rows, eval_d
         post_intervention=post, matched_prefix=is_probe & ~post,
         ep_reached=np.array([g.reached for g in logs]), ep_contact=np.array([g.contact for g in logs]),
         ep_n_interventions=np.array([g.n_interventions for g in logs], dtype=np.int64),
-        ep_budget_hit=np.array([g.budget_hit for g in logs]), eval_state=ev_state)
+        ep_budget_hit=np.array([g.budget_hit for g in logs]),
+        ep_autonomous_reached=np.array([a for a, _ in auto], dtype=bool),
+        ep_autonomous_contact=np.array([c for _, c in auto], dtype=bool),
+        ep_autonomous_success=np.array([a and not c for a, c in auto], dtype=bool), eval_state=ev_state)
     truth = data.Truth(
         theta_star=np.asarray(cfg.theta_star, dtype=np.float64), beta=float(sup_cfg.beta), c=float(sup_cfg.c),
         belief_train=belief, p_train=_cat(logs, "p"), p_eval=dcat("p", np.float64),

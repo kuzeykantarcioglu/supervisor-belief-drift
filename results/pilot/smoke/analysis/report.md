@@ -22,6 +22,17 @@ Cell `betabern-s2-m00.5-Binf-P0`. Rule: both 95% percentile lower bounds > 0. Re
 | cos | 0.00093 | 0.000496 | 0.0017 | 0.000543 | 0.0017 | -0.000642 | 0.0025 | yes | yes | no | yes | 3 |
 
 
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | nll | 0.0063 | 1.7445 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | cos | 0.00093 | 1.4691 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | angle_A_minus_C_deg | 1.4509 | 3.2766 | 1.0777 | 1.9402 | 1.0777 | 1.9402 | 0.3509 | 2.5509 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | rel_nll_improvement_pct | 1.9073 | 1.9626 | 0.7851 | 2.471 | 0.7851 | 2.4692 | -0.5069 | 4.3214 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | excess_nll_A_minus_C | 0.0048 | 1.563 | 0.0017 | 0.0079 | 0.0017 | 0.0079 | -0.0028 | 0.0125 | 0.95 | 3 |
+
+
 **per_seed**
 
 | seed | nll_A | nll_C | d_nll | cos_A | cos_C | d_cos | angle_A | angle_C |
@@ -44,6 +55,17 @@ Cell `betabern-s2-m00.5-Binf-P1`. Rule: both 95% percentile lower bounds > 0. Re
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | nll | 0.0042 | 0.0023 | 0.0061 | 0.0023 | 0.0061 | -0.000562 | 0.0089 | yes | yes | no | yes | 3 |
 | cos | 0.001 | 0.000211 | 0.0023 | 0.000358 | 0.0023 | -0.0017 | 0.0037 | yes | yes | no | yes | 3 |
+
+
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P1 | nll | 0.0042 | 2.1904 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | cos | 0.001 | 0.9624 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | angle_A_minus_C_deg | 1.4163 | 2.1073 | 0.6875 | 2.0117 | 0.6875 | 1.8577 | -0.2533 | 3.0859 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | rel_nll_improvement_pct | 1.3041 | 2.4973 | 0.8363 | 1.8675 | 0.8363 | 1.8675 | 0.0069 | 2.6013 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | excess_nll_A_minus_C | 0.003 | 2.8695 | 0.0018 | 0.0038 | 0.0018 | 0.0037 | 0.0004 | 0.0056 | 0.95 | 3 |
 
 
 **per_seed**
@@ -129,84 +151,218 @@ _PILOT SMOKE (pilot seeds; not evidence)_
 | recency-a0.3-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 |
 
 
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell_noprobe | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | nll | 0.0015 | 0.5803 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | cos | -0.000153 | -0.3922 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | angle_noprobe_minus_probe_deg | -0.0901 | -0.1328 | -0.8733 | 0.3081 | -0.8733 | 0.3037 | -1.7751 | 1.595 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | rel_nll_improvement_pct | 0.4056 | 0.5105 | -0.4766 | 1.0651 | -0.4766 | 0.9195 | -1.5683 | 2.3795 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | excess_nll_noprobe_minus_probe | -0.000367 | -0.9346 | -0.000709 | 6.15e-05 | -0.000624 | 6.15e-05 | -0.0013 | 0.000608 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | nll | 0.000111 | 0.4493 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | cos | -0.000105 | -3.0929 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | angle_noprobe_minus_probe_deg | -0.282 | -1.7331 | -0.4589 | -0.1386 | -0.4589 | -0.1386 | -0.6863 | 0.1222 | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | rel_nll_improvement_pct | 0.0302 | 0.4476 | -0.0093 | 0.108 | -0.0093 | 0.108 | -0.1373 | 0.1976 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | excess_nll_noprobe_minus_probe | 1.77e-05 | 0.179 | -7.5e-05 | 0.000122 | -4.8e-05 | 0.000122 | -0.000228 | 0.000264 | 0.95 | 2 |
+| recency-a0-b00.8-Binf-P0 | nll | 8.88e-05 | 0.5554 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-Binf-P0 | cos | -3.28e-05 | -0.1593 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-Binf-P0 | angle_noprobe_minus_probe_deg | -0.2324 | -0.3314 | -1.0381 | 0.239 | -1.0381 | 0.1933 | -1.974 | 1.5093 | 0.95 | 2 |
+| recency-a0-b00.8-Binf-P0 | rel_nll_improvement_pct | 0.0321 | 0.5708 | -0.0149 | 0.0944 | -0.0043 | 0.0944 | -0.1076 | 0.1717 | 0.95 | 2 |
+| recency-a0-b00.8-Binf-P0 | excess_nll_noprobe_minus_probe | -0.000106 | -0.8603 | -0.000246 | -1.62e-05 | -0.000246 | -2.92e-05 | -0.000411 | 0.000199 | 0.95 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | nll | -0.0013 | -0.9771 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.2-Binf-P0 | cos | 2.54e-05 | 0.2934 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.2-Binf-P0 | angle_noprobe_minus_probe_deg | 0.0087 | 0.0413 | -0.1944 | 0.2247 | -0.1944 | 0.2247 | -0.5126 | 0.5299 | 0.95 | 1 |
+| recency-a0.05-b00.2-Binf-P0 | rel_nll_improvement_pct | -0.4193 | -0.9605 | -0.8014 | 0.0565 | -0.7053 | 0.0565 | -1.5038 | 0.6652 | 0.95 | 1 |
+| recency-a0.05-b00.2-Binf-P0 | excess_nll_noprobe_minus_probe | 5.66e-05 | 0.5953 | -5.32e-05 | 0.000113 | -5.32e-05 | 0.000112 | -0.00018 | 0.000293 | 0.95 | 2 |
+| recency-a0.05-b00.8-Binf-P0 | nll | -0.0027 | -1.4316 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | cos | -8.43e-05 | -0.3282 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | angle_noprobe_minus_probe_deg | -0.2991 | -0.4551 | -1.0097 | 0.2872 | -1.0097 | 0.1331 | -1.9319 | 1.3336 | 0.95 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | rel_nll_improvement_pct | -0.9488 | -1.5206 | -1.5863 | -0.3394 | -1.5863 | -0.3394 | -2.4988 | 0.6012 | 0.95 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | excess_nll_noprobe_minus_probe | 0.000137 | 1.5429 | 5.8e-05 | 0.000234 | 5.8e-05 | 0.000234 | -8.37e-05 | 0.000358 | 0.95 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | nll | 0.0014 | 1.1303 |  |  |  |  |  |  | 0.95 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | cos | 0.000144 | 0.9125 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | angle_noprobe_minus_probe_deg | 0.4125 | 0.7734 | -0.1542 | 0.9046 | -0.1542 | 0.7654 | -0.9123 | 1.7373 | 0.95 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | rel_nll_improvement_pct | 0.4985 | 1.1965 | 0.1013 | 0.9322 | 0.1013 | 0.7755 | -0.5365 | 1.5336 | 0.95 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | excess_nll_noprobe_minus_probe | -3.87e-05 | -0.3232 | -0.000177 | 3.93e-05 | -0.000177 | 3.33e-05 | -0.000336 | 0.000259 | 0.95 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | nll | 0.0014 | 1.1368 |  |  |  |  |  |  | 0.95 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | cos | 0.000158 | 0.9818 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | angle_noprobe_minus_probe_deg | 0.4538 | 0.8287 | -0.1218 | 0.9684 | -0.1218 | 0.8172 | -0.9066 | 1.8142 | 0.95 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | rel_nll_improvement_pct | 0.4991 | 1.2027 | 0.0972 | 0.926 | 0.0972 | 0.926 | -0.5318 | 1.53 | 0.95 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | excess_nll_noprobe_minus_probe | -1.39e-05 | -0.1449 | -0.000119 | 6.84e-05 | -0.000119 | 4.85e-05 | -0.000252 | 0.000224 | 0.95 | 2 |
+
+
 ## [prespecified-estimation] H2 companion: likelihood profiles over (b0, alpha) and observed-Fisher SEs (C; noprobe - probe, positive = probes tighter)
 
 _PILOT SMOKE (pilot seeds; not evidence)_
 
+**Profile edge and optimisation flags** (42 profiles): 0 TRUNCATED by grid (1-D 95% interval, joint 95% region or minimum at the alpha = 0.6 grid edge; width is then a lower bound), 26 at parameter boundary (alpha = 0, b0 = 0 or 1), 14 with the minimum on a grid edge; nuisance check: 2 profiles with a theta-restart improvement > 0.001 nats (0 at contour / minimum points; 0 95%-membership changes), 0 with a prior-corrected grid value below the fit (< -1e-06), 0 without optimisation checks. Multi-start refinement (fitted theta + Fibonacci seeding + neighbour continuation): 0 not converged, 0 missing; largest lowering vs the single warm start 498 nats (0.171 where 2dNLL <= 20), 1 joint-95% membership changes vs the warm start. The nuisance check above is the independent final check on the refined surface. Counts per cell and arm: tables `profile_checks` and `edge_flags`.
+
+**Limitations of the likelihood-ratio thresholds:**
+
+- The chi-square thresholds (3.84 for the 1-D intervals, 5.99 for the joint (b0, alpha) region) are large-sample approximations, applied to a grid; they are not exact.
+- They are invalid at boundary truths: at alpha* = 0 (the H3 cells) the limiting distribution of the likelihood-ratio statistic is a chi-square mixture (e.g. 0.5 chi2_0 + 0.5 chi2_1 for one boundary parameter), and b0* near 0 or 1 is likewise a boundary case; the nominal 95% does not apply there.
+- They are invalid under misspecification: in the Beta-Bernoulli cells (the H1 cells) estimator C's recency model is misspecified, so the profile concerns the pseudo-true (b0, alpha) of the recency model, not a true parameter, and nominal coverage is not guaranteed. No sandwich (robust) correction is applied.
+- Hence profile widths, the joint-region area and their noprobe - probe differences are reported descriptively, as relative comparisons between the two arms on identical grids, NOT as calibrated confidence sets.
+- A profile whose interval or region reaches a grid edge is flagged: at alpha = 0, b0 = 0 or b0 = 1 the set ends at the parameter boundary (the width is then the width inside the parameter space); at the alpha = 0.6 upper grid edge it is TRUNCATED by the grid and its width is only a lower bound.
+- Theta is re-optimised at each grid point from several starts (the fitted theta; 6 Fibonacci starts at the contour, interval-end, lattice and minimum points; then the theta of each grid neighbour until no untried start is left). An independent final check re-optimises theta from 11 other deterministic starts at a subset of points of the final surface and reports (does not replace) any remaining improvement. This is a multi-start local search: it cannot certify the global theta optimum.
+
 
 **intervals**
 
-| cell_noprobe | quantity | mean_noprobe | mean_probe | d_mean | pct_lo | pct_hi | n | bootstrapped | n_edge_noprobe | n_edge_probe |
-|---|---|---|---|---|---|---|---|---|---|---|
-| betabern-s2-m00.5-Binf-P0 | width95_alpha | 0.01 | 0.0117 | -0.0017 | -0.005 | 8.67e-19 | 3 | yes | 0 | 0 |
-| betabern-s2-m00.5-Binf-P0 | width95_b0 | 0.0833 | 0.0833 | -1.85e-17 | -0.025 | 0.025 | 3 | yes | 0 | 0 |
-| betabern-s2-m00.5-Binf-P0 | region95_area | 0.0017 | 0.0019 | -0.00025 | -0.001 | 0.000188 | 3 | yes | 0 | 0 |
-| betabern-s2-m00.5-Binf-P0 | se_alpha | 0.0029 | 0.0032 | -0.000287 | -0.0014 | 0.000484 | 3 | yes | 0 | 0 |
-| betabern-s2-m00.5-Binf-P0 | se_b0 | 0.0286 | 0.0297 | -0.0011 | -0.0045 | 0.0022 | 3 | yes | 0 | 0 |
-| betabern-s2-m00.5-Binf-P0 | theta_se_deg | 1.3993 | 1.4006 | -0.0013 | -0.0053 | 0.0045 | 3 | yes | 0 | 0 |
-| recency-a0-b00.2-Binf-P0 | width95_alpha | 0 | 0 | 0 | 0 | 0 | 3 | yes | 3 | 3 |
-| recency-a0-b00.2-Binf-P0 | width95_b0 | 0.0417 | 0.0417 | -9.25e-18 | -0.025 | 0.025 | 3 | yes | 3 | 3 |
-| recency-a0-b00.2-Binf-P0 | region95_area | 0.000115 | 0.000115 | 0 | -3.13e-05 | 3.13e-05 | 3 | yes | 3 | 3 |
-| recency-a0-b00.2-Binf-P0 | se_alpha | 0.00052 | 0.0005 | 1.94e-05 | 1.17e-05 | 3.13e-05 | 3 | yes | 3 | 3 |
-| recency-a0-b00.2-Binf-P0 | se_b0 | 0.0275 | 0.0279 | -0.00044 | -0.0011 | 5.58e-05 | 3 | yes | 3 | 3 |
-| recency-a0-b00.2-Binf-P0 | theta_se_deg | 1.3146 | 1.3282 | -0.0136 | -0.0296 | -0.0052 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | width95_alpha | 0.000833 | 0.000833 | 0 | 0 | 0 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | width95_b0 | 0.075 | 0.0667 | 0.0083 | 0 | 0.025 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | region95_area | 0.000229 | 0.00024 | -1.04e-05 | -3.13e-05 | 5.42e-19 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | se_alpha | 0.0012 | 0.0014 | -0.000115 | -0.000163 | -7.5e-05 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | se_b0 | 0.041 | 0.0423 | -0.0013 | -0.002 | -0.000632 | 3 | yes | 3 | 3 |
-| recency-a0-b00.8-Binf-P0 | theta_se_deg | 1.561 | 1.5721 | -0.0111 | -0.019 | -0.0038 | 3 | yes | 3 | 3 |
-| recency-a0.05-b00.2-Binf-P0 | width95_alpha | 0.04 | 0.0375 | 0.0025 | -0.0025 | 0.005 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.2-Binf-P0 | width95_b0 | 0.2167 | 0.225 | -0.0083 | -0.025 | 0 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.2-Binf-P0 | region95_area | 0.0113 | 0.0115 | -0.000167 | -0.002 | 0.000969 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.2-Binf-P0 | se_alpha | 0.0103 | 0.0103 | -3.32e-08 | -0.0014 | 0.000894 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.2-Binf-P0 | se_b0 | 0.0608 | 0.0618 | -0.001 | -0.0036 | 0.0018 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.2-Binf-P0 | theta_se_deg | 1.4247 | 1.4341 | -0.0094 | -0.0152 | 0.0022 | 3 | yes | 0 | 0 |
-| recency-a0.05-b00.8-Binf-P0 | width95_alpha | 0.045 | 0.0392 | 0.0058 | 0.005 | 0.0075 | 3 | yes | 1 | 1 |
-| recency-a0.05-b00.8-Binf-P0 | width95_b0 | 0.2333 | 0.2083 | 0.025 | 0 | 0.05 | 3 | yes | 1 | 1 |
-| recency-a0.05-b00.8-Binf-P0 | region95_area | 0.0126 | 0.0102 | 0.0025 | 0.000313 | 0.0055 | 3 | yes | 1 | 1 |
-| recency-a0.05-b00.8-Binf-P0 | se_alpha | 0.0138 | 0.0126 | 0.0012 | -0.000601 | 0.0033 | 3 | yes | 1 | 1 |
-| recency-a0.05-b00.8-Binf-P0 | se_b0 | 0.0865 | 0.0815 | 0.005 | 0.000748 | 0.0094 | 3 | yes | 1 | 1 |
-| recency-a0.05-b00.8-Binf-P0 | theta_se_deg | 1.4132 | 1.441 | -0.0278 | -0.0604 | 0.000263 | 3 | yes | 1 | 1 |
-| recency-a0.3-b00.2-Binf-P0 | width95_alpha | 0.1 | 0.1 | -1.85e-17 | -0.01 | 0.01 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.2-Binf-P0 | width95_b0 | 0.375 | 0.3667 | 0.0083 | 0 | 0.025 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.2-Binf-P0 | region95_area | 0.0553 | 0.0564 | -0.001 | -0.0043 | 0.0044 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.2-Binf-P0 | se_alpha | 0.0307 | 0.0317 | -0.001 | -0.0022 | 0.000808 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.2-Binf-P0 | se_b0 | 0.1208 | 0.1243 | -0.0035 | -0.0103 | 0.0012 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.2-Binf-P0 | theta_se_deg | 1.419 | 1.4658 | -0.0468 | -0.102 | -0.0131 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | width95_alpha | 0.1033 | 0.1067 | -0.0033 | -0.01 | 5.55e-17 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | width95_b0 | 0.3667 | 0.3417 | 0.025 | 0.025 | 0.025 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | region95_area | 0.0521 | 0.054 | -0.002 | -0.005 | 0.0014 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | se_alpha | 0.0303 | 0.0316 | -0.0013 | -0.0022 | 0.000105 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | se_b0 | 0.1402 | 0.145 | -0.0048 | -0.01 | 0.0017 | 3 | yes | 2 | 2 |
-| recency-a0.3-b00.8-Binf-P0 | theta_se_deg | 1.4205 | 1.4726 | -0.0521 | -0.1113 | -0.0152 | 3 | yes | 2 | 2 |
+| cell_noprobe | quantity | mean_noprobe | mean_probe | d_mean | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | n | bootstrapped | n_edge_noprobe | n_edge_probe |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | width95_alpha | 0.01 | 0.0117 | -0.0017 | -0.005 | 8.67e-19 | -0.005 | 5.78e-19 | -0.0088 | 0.0055 | 3 | yes | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | width95_b0 | 0.0833 | 0.0833 | -1.85e-17 | -0.025 | 0.025 | -0.025 | 0.025 | -0.0621 | 0.0621 | 3 | yes | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | region95_area | 0.0017 | 0.0019 | -0.00025 | -0.001 | 0.000188 | -0.001 | 0.000146 | -0.0019 | 0.0014 | 3 | yes | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | se_alpha | 0.0029 | 0.0032 | -0.000287 | -0.0014 | 0.000484 | -0.0014 | 0.00034 | -0.0027 | 0.0022 | 3 | yes | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | se_b0 | 0.0286 | 0.0297 | -0.0011 | -0.0045 | 0.0022 | -0.0045 | 0.0022 | -0.0094 | 0.0072 | 3 | yes | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | theta_se_deg | 1.3993 | 1.4006 | -0.0013 | -0.0053 | 0.0045 | -0.0046 | 0.0045 | -0.0142 | 0.0116 | 3 | yes | 0 | 0 |
+| recency-a0-b00.2-Binf-P0 | width95_alpha | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | yes | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | width95_b0 | 0.0417 | 0.0417 | -9.25e-18 | -0.025 | 0.025 | -0.025 | 0.025 | -0.0621 | 0.0621 | 3 | yes | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | region95_area | 0.000115 | 0.000115 | 0 | -3.13e-05 | 3.13e-05 | -3.13e-05 | 3.13e-05 | -7.76e-05 | 7.76e-05 | 3 | yes | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | se_alpha | 0.00052 | 0.0005 | 1.94e-05 | 1.17e-05 | 3.13e-05 | 1.29e-05 | 3.13e-05 | -6.38e-06 | 4.53e-05 | 3 | yes | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | se_b0 | 0.0275 | 0.0279 | -0.00044 | -0.0011 | 5.58e-05 | -0.0011 | -3.95e-05 | -0.002 | 0.0011 | 3 | yes | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | theta_se_deg | 1.3146 | 1.3282 | -0.0136 | -0.0296 | -0.0052 | -0.0296 | -0.0055 | -0.048 | 0.0208 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | width95_alpha | 0.000833 | 0.000833 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | width95_b0 | 0.075 | 0.0667 | 0.0083 | 0 | 0.025 | 0 | 0.025 | -0.0275 | 0.0442 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | region95_area | 0.000229 | 0.00024 | -1.04e-05 | -3.13e-05 | 5.42e-19 | -3.13e-05 | 3.61e-19 | -5.52e-05 | 3.44e-05 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | se_alpha | 0.0012 | 0.0014 | -0.000115 | -0.000163 | -7.5e-05 | -0.000163 | -8.56e-05 | -0.000226 | -4.26e-06 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | se_b0 | 0.041 | 0.0423 | -0.0013 | -0.002 | -0.000632 | -0.002 | -0.000801 | -0.003 | 0.000473 | 3 | yes | 3 | 3 |
+| recency-a0-b00.8-Binf-P0 | theta_se_deg | 1.561 | 1.5721 | -0.0111 | -0.019 | -0.0038 | -0.019 | -0.0061 | -0.03 | 0.0078 | 3 | yes | 3 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | width95_alpha | 0.04 | 0.0375 | 0.0025 | -0.0025 | 0.005 | -0.0025 | 0.005 | -0.0083 | 0.0133 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | width95_b0 | 0.2167 | 0.225 | -0.0083 | -0.025 | 0 | -0.025 | -9.25e-18 | -0.0442 | 0.0275 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | region95_area | 0.0113 | 0.0115 | -0.000167 | -0.002 | 0.000969 | -0.002 | 0.000833 | -0.0042 | 0.0039 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | se_alpha | 0.0103 | 0.0103 | -3.32e-08 | -0.0014 | 0.000894 | -0.0014 | 0.000749 | -0.003 | 0.003 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | se_b0 | 0.0608 | 0.0618 | -0.001 | -0.0036 | 0.0018 | -0.0036 | 0.0018 | -0.0078 | 0.0058 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | theta_se_deg | 1.4247 | 1.4341 | -0.0094 | -0.0152 | 0.0022 | -0.0152 | 0.0022 | -0.0343 | 0.0156 | 3 | yes | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | width95_alpha | 0.045 | 0.0392 | 0.0058 | 0.005 | 0.0075 | 0.005 | 0.0075 | 0.0022 | 0.0094 | 3 | yes | 1 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | width95_b0 | 0.2333 | 0.2083 | 0.025 | 0 | 0.05 | 0 | 0.05 | -0.0371 | 0.0871 | 3 | yes | 1 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | region95_area | 0.0126 | 0.0102 | 0.0025 | 0.000313 | 0.0055 | 0.000729 | 0.0055 | -0.0043 | 0.0092 | 3 | yes | 1 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | se_alpha | 0.0138 | 0.0126 | 0.0012 | -0.000601 | 0.0033 | -0.000601 | 0.0033 | -0.0036 | 0.006 | 3 | yes | 1 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | se_b0 | 0.0865 | 0.0815 | 0.005 | 0.000748 | 0.0094 | 0.000748 | 0.0094 | -0.0058 | 0.0158 | 3 | yes | 1 | 1 |
+| recency-a0.05-b00.8-Binf-P0 | theta_se_deg | 1.4132 | 1.441 | -0.0278 | -0.0604 | 0.000263 | -0.0604 | -0.0076 | -0.1038 | 0.0481 | 3 | yes | 1 | 1 |
+| recency-a0.3-b00.2-Binf-P0 | width95_alpha | 0.1 | 0.1 | -1.85e-17 | -0.01 | 0.01 | -0.01 | 0.01 | -0.0248 | 0.0248 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | width95_b0 | 0.375 | 0.3667 | 0.0083 | 0 | 0.025 | 0 | 0.025 | -0.0275 | 0.0442 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | region95_area | 0.0553 | 0.0562 | -0.000854 | -0.0043 | 0.0049 | -0.0039 | 0.0049 | -0.0132 | 0.0115 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | se_alpha | 0.0307 | 0.0317 | -0.001 | -0.0022 | 0.000808 | -0.0021 | 0.000808 | -0.0051 | 0.003 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | se_b0 | 0.1208 | 0.1243 | -0.0035 | -0.0103 | 0.0012 | -0.0103 | 0.00034 | -0.0186 | 0.0115 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.2-Binf-P0 | theta_se_deg | 1.419 | 1.4658 | -0.0468 | -0.102 | -0.0131 | -0.102 | -0.0171 | -0.1665 | 0.0729 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | width95_alpha | 0.1033 | 0.1067 | -0.0033 | -0.01 | 5.55e-17 | -0.01 | 1.85e-17 | -0.0177 | 0.011 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | width95_b0 | 0.3667 | 0.3417 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | region95_area | 0.0521 | 0.054 | -0.002 | -0.005 | 0.0014 | -0.005 | 0.0014 | -0.0099 | 0.006 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | se_alpha | 0.0303 | 0.0316 | -0.0013 | -0.0022 | 0.000105 | -0.002 | 0.000105 | -0.0043 | 0.0017 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | se_b0 | 0.1402 | 0.145 | -0.0048 | -0.01 | 0.0017 | -0.0087 | 0.0017 | -0.0196 | 0.01 | 3 | yes | 2 | 2 |
+| recency-a0.3-b00.8-Binf-P0 | theta_se_deg | 1.4205 | 1.4726 | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 | 3 | yes | 2 | 2 |
+
+
+**profile_checks**
+
+| cell | arm | n | n_truncated_by_grid | n_at_parameter_boundary | n_interior | n_truncated_ci95_1d | n_truncated_joint95 | n_argmin_on_grid_edge | n_argmin_truncated | n_truncation_edge_checks | n_missing_optimisation_checks | nuisance_max_improvement | nuisance_max_improvement_near_region | n_nuisance_flagged | n_nuisance_flagged_near_region | n_nuisance_membership_changes | n_nuisance_grid_min_improved | grid_min_minus_fit_nll_min | prior_offset_min | penalised_gap_min | n_grid_below_fit | frac_success_min | frac_success_mean | n_missing_refinement | n_refine_not_converged | refine_max_change | refine_max_change_near_region | n_refine_membership_changes | refine_points_changed_mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | noprobe | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 4.43e-05 | 8.53e-07 | 0 | 0 | 0 | 0 | 0.0083 | -0.000498 | 0.0086 | 0 | 0.9882 | 0.9911 | 0 | 0 | 19.7299 | 0.0213 | 0 | 864.6667 |
+| betabern-s2-m00.5-Binf-P1 | probe | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 4.83e-05 | 4.83e-05 | 0 | 0 | 0 | 0 | 0.0037 | -0.000476 | 0.0038 | 0 | 0.9837 | 0.9871 | 0 | 0 | 13.6657 | 0.0362 | 0 | 882.3333 |
+| recency-a0-b00.2-Binf-P0 | noprobe | 3 | 0 | 3 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0.5734 | 1.39e-08 | 1 | 0 | 0 | 0 | 0.0718 | 0.000446 | 0.0697 | 0 | 0.9922 | 0.9969 | 0 | 0 | 255.8987 | 0.0017 | 0 | 1784.3333 |
+| recency-a0-b00.2-Binf-P1 | probe | 3 | 0 | 3 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0.0023 | 2.62e-06 | 1 | 0 | 0 | 0 | 0.0034 | -0.0036 | 0.003 | 0 | 0.9985 | 0.9991 | 0 | 0 | 237.4793 | 0.0339 | 0 | 2268 |
+| recency-a0-b00.8-Binf-P0 | noprobe | 3 | 0 | 3 | 0 | 0 | 0 | 2 | 0 | 3 | 0 | 0.00011 | 3.3e-09 | 0 | 0 | 0 | 0 | 0.0116 | -0.0066 | 0.0109 | 0 | 0.8984 | 0.9157 | 0 | 0 | 497.813 | 0.015 | 0 | 1909 |
+| recency-a0-b00.8-Binf-P1 | probe | 3 | 0 | 3 | 0 | 0 | 0 | 2 | 0 | 3 | 0 | 7.94e-05 | 5.56e-09 | 0 | 0 | 0 | 0 | 0.0488 | -0.0028 | 0.0503 | 0 | 0.949 | 0.9515 | 0 | 0 | 420.0526 | 0.0166 | 0 | 1728.6667 |
+| recency-a0.05-b00.2-Binf-P0 | noprobe | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 1.71e-05 | 3.36e-07 | 0 | 0 | 0 | 0 | 0.0118 | -0.0021 | 0.0104 | 0 | 0.9948 | 0.9949 | 0 | 0 | 89.6613 | 0.0576 | 0 | 897 |
+| recency-a0.05-b00.2-Binf-P1 | probe | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 3.4e-05 | 3.4e-05 | 0 | 0 | 0 | 0 | 0.011 | -0.0028 | 0.0102 | 0 | 0.9908 | 0.9929 | 0 | 0 | 116.2738 | 0.0602 | 0 | 941.3333 |
+| recency-a0.05-b00.8-Binf-P0 | noprobe | 3 | 0 | 3 | 0 | 0 | 0 | 1 | 0 | 3 | 0 | 1.44e-05 | 1.44e-05 | 0 | 0 | 0 | 0 | 0.0129 | -0.0055 | 0.0137 | 0 | 0.9549 | 0.9756 | 0 | 0 | 133.5656 | 0.1712 | 0 | 1166.6667 |
+| recency-a0.05-b00.8-Binf-P1 | probe | 3 | 0 | 1 | 2 | 0 | 0 | 1 | 0 | 3 | 0 | 2.41e-06 | 1.36e-06 | 0 | 0 | 0 | 0 | 0.000246 | -0.000878 | 0.000507 | 0 | 0.9605 | 0.9766 | 0 | 0 | 165.9732 | 0.0556 | 0 | 1114 |
+| recency-a0.3-b00.2-Binf-P0 | noprobe | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0.000128 | 1.29e-06 | 0 | 0 | 0 | 0 | 0.004 | -0.006 | 0.0024 | 0 | 0.993 | 0.9943 | 0 | 0 | 170.7649 | 0.024 | 0 | 956.6667 |
+| recency-a0.3-b00.2-Binf-P1 | probe | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 3.14e-07 | 2.55e-07 | 0 | 0 | 0 | 0 | 0.0023 | -0.0093 | 0.0051 | 0 | 0.9911 | 0.9927 | 0 | 0 | 202.3847 | 0.0196 | 1 | 1188.3333 |
+| recency-a0.3-b00.8-Binf-P0 | noprobe | 3 | 0 | 2 | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 5.75e-05 | 1.23e-06 | 0 | 0 | 0 | 0 | 0.0054 | -0.0041 | 0.0058 | 0 | 0.9852 | 0.9892 | 0 | 0 | 179.635 | 0.0153 | 0 | 1111.6667 |
+| recency-a0.3-b00.8-Binf-P1 | probe | 3 | 0 | 2 | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0.000178 | 1.77e-05 | 0 | 0 | 0 | 0 | 0.0056 | -0.01 | 0.0044 | 0 | 0.9863 | 0.9911 | 0 | 0 | 210.8402 | 0.0408 | 0 | 1065 |
+
+
+**edge_flags**
+
+| cell | arm | edge | kind | ci95_1d | joint95 | argmin |
+|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| betabern-s2-m00.5-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 3 | 3 | 3 |
+| recency-a0-b00.2-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 3 | 3 | 3 |
+| recency-a0-b00.2-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.2-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 3 | 3 | 2 |
+| recency-a0-b00.8-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 3 | 3 | 2 |
+| recency-a0-b00.8-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0-b00.8-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.2-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 1 | 3 | 1 |
+| recency-a0.05-b00.8-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.05-b00.8-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 1 | 1 | 1 |
+| recency-a0.3-b00.2-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.2-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.3-b00.2-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 2 | 3 | 0 |
+| recency-a0.3-b00.2-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.2-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.2-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.3-b00.2-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 2 | 3 | 0 |
+| recency-a0.3-b00.2-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P0 | noprobe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P0 | noprobe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P0 | noprobe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P0 | noprobe | b0_upper (1) | at parameter boundary | 2 | 2 | 1 |
+| recency-a0.3-b00.8-Binf-P1 | probe | alpha_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P1 | probe | alpha_upper (0.6) | TRUNCATED by grid | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P1 | probe | b0_lower (0) | at parameter boundary | 0 | 0 | 0 |
+| recency-a0.3-b00.8-Binf-P1 | probe | b0_upper (1) | at parameter boundary | 2 | 2 | 1 |
 
 
 **per_seed**
 
-| cell_noprobe | seed | width95_alpha_noprobe | width95_alpha_probe | d_width95_alpha | width95_b0_noprobe | width95_b0_probe | d_width95_b0 | region95_area_noprobe | region95_area_probe | d_region95_area | se_alpha_noprobe | se_alpha_probe | d_se_alpha | se_b0_noprobe | se_b0_probe | d_se_b0 | theta_se_deg_noprobe | theta_se_deg_probe | d_theta_se_deg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| betabern-s2-m00.5-Binf-P0 | 1000 | 0.0075 | 0.0075 | 8.67e-19 | 0.075 | 0.05 | 0.025 | 0.0011 | 0.000875 | 0.000188 | 0.0023 | 0.0018 | 0.000484 | 0.0245 | 0.0224 | 0.0022 | 1.4924 | 1.4977 | -0.0053 |
-| betabern-s2-m00.5-Binf-P0 | 1001 | 0.015 | 0.015 | 0 | 0.1 | 0.1 | 0 | 0.0027 | 0.0027 | 6.25e-05 | 0.0042 | 0.0042 | 5.09e-05 | 0.0345 | 0.0355 | -0.001 | 1.338 | 1.3411 | -0.0032 |
-| betabern-s2-m00.5-Binf-P0 | 1002 | 0.0075 | 0.0125 | -0.005 | 0.075 | 0.1 | -0.025 | 0.0012 | 0.0022 | -0.001 | 0.0023 | 0.0037 | -0.0014 | 0.0267 | 0.0312 | -0.0045 | 1.3675 | 1.363 | 0.0045 |
-| recency-a0-b00.2-Binf-P0 | 1000 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 0.000125 | 0.000125 | 0 | 0.000525 | 0.000494 | 3.13e-05 | 0.0295 | 0.0295 | 5.58e-05 | 1.3782 | 1.3842 | -0.006 |
-| recency-a0-b00.2-Binf-P0 | 1001 | 0 | 0 | 0 | 0.05 | 0.025 | 0.025 | 9.38e-05 | 0.000125 | -3.13e-05 | 0.000524 | 0.000509 | 1.54e-05 | 0.0281 | 0.0284 | -0.00023 | 1.2776 | 1.2828 | -0.0052 |
-| recency-a0-b00.2-Binf-P0 | 1002 | 0 | 0 | 0 | 0.025 | 0.05 | -0.025 | 0.000125 | 9.38e-05 | 3.13e-05 | 0.000509 | 0.000497 | 1.17e-05 | 0.0248 | 0.0259 | -0.0011 | 1.2879 | 1.3175 | -0.0296 |
-| recency-a0-b00.8-Binf-P0 | 1000 | 0.0025 | 0.0025 | 0 | 0.125 | 0.1 | 0.025 | 0.0005 | 0.0005 | 5.42e-19 | 0.0013 | 0.0014 | -7.5e-05 | 0.0435 | 0.0441 | -0.000632 | 1.6264 | 1.6369 | -0.0105 |
-| recency-a0-b00.8-Binf-P0 | 1001 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 9.37e-05 | 9.37e-05 | 0 | 0.0013 | 0.0014 | -0.000107 | 0.0419 | 0.043 | -0.0011 | 1.6065 | 1.6103 | -0.0038 |
-| recency-a0-b00.8-Binf-P0 | 1002 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 9.37e-05 | 0.000125 | -3.13e-05 | 0.0011 | 0.0013 | -0.000163 | 0.0377 | 0.0397 | -0.002 | 1.4502 | 1.4691 | -0.019 |
-| recency-a0.05-b00.2-Binf-P0 | 1000 | 0.035 | 0.0375 | -0.0025 | 0.225 | 0.25 | -0.025 | 0.0092 | 0.0113 | -0.002 | 0.0088 | 0.0101 | -0.0014 | 0.0629 | 0.0666 | -0.0036 | 1.5851 | 1.5828 | 0.0022 |
-| recency-a0.05-b00.2-Binf-P0 | 1001 | 0.0325 | 0.0275 | 0.005 | 0.2 | 0.2 | -2.78e-17 | 0.0088 | 0.0079 | 0.000969 | 0.0088 | 0.0079 | 0.000894 | 0.0595 | 0.0577 | 0.0018 | 1.3483 | 1.3634 | -0.0152 |
-| recency-a0.05-b00.2-Binf-P0 | 1002 | 0.0525 | 0.0475 | 0.005 | 0.225 | 0.225 | 0 | 0.0159 | 0.0154 | 0.000563 | 0.0134 | 0.0129 | 0.000459 | 0.0598 | 0.061 | -0.0012 | 1.3408 | 1.356 | -0.0152 |
-| recency-a0.05-b00.8-Binf-P0 | 1000 | 0.045 | 0.04 | 0.005 | 0.175 | 0.15 | 0.025 | 0.0093 | 0.009 | 0.000313 | 0.0158 | 0.0164 | -0.000601 | 0.1106 | 0.1099 | 0.000748 | 1.56 | 1.5597 | 0.000263 |
-| recency-a0.05-b00.8-Binf-P0 | 1001 | 0.04 | 0.0325 | 0.0075 | 0.25 | 0.25 | 0 | 0.0104 | 0.0088 | 0.0016 | 0.0105 | 0.0095 | 0.000989 | 0.0728 | 0.068 | 0.0048 | 1.3569 | 1.3803 | -0.0234 |
-| recency-a0.05-b00.8-Binf-P0 | 1002 | 0.05 | 0.045 | 0.005 | 0.275 | 0.225 | 0.05 | 0.0183 | 0.0128 | 0.0055 | 0.0151 | 0.0118 | 0.0033 | 0.0761 | 0.0667 | 0.0094 | 1.3227 | 1.3831 | -0.0604 |
-| recency-a0.3-b00.2-Binf-P0 | 1000 | 0.1 | 0.1 | -5.55e-17 | 0.4 | 0.375 | 0.025 | 0.0633 | 0.0589 | 0.0044 | 0.0328 | 0.032 | 0.000808 | 0.1491 | 0.1595 | -0.0103 | 1.5738 | 1.5869 | -0.0131 |
-| recency-a0.3-b00.2-Binf-P0 | 1001 | 0.11 | 0.1 | 0.01 | 0.375 | 0.375 | 0 | 0.0524 | 0.0567 | -0.0043 | 0.0312 | 0.0329 | -0.0017 | 0.1193 | 0.118 | 0.0012 | 1.4284 | 1.4536 | -0.0253 |
-| recency-a0.3-b00.2-Binf-P0 | 1002 | 0.09 | 0.1 | -0.01 | 0.35 | 0.35 | 0 | 0.0502 | 0.0534 | -0.0032 | 0.0281 | 0.0303 | -0.0022 | 0.094 | 0.0954 | -0.0015 | 1.2547 | 1.3567 | -0.102 |
-| recency-a0.3-b00.8-Binf-P0 | 1000 | 0.11 | 0.11 | -5.55e-17 | 0.25 | 0.225 | 0.025 | 0.0384 | 0.0371 | 0.0014 | 0.0317 | 0.0316 | 0.000105 | 0.1728 | 0.1828 | -0.01 | 1.5716 | 1.5868 | -0.0152 |
-| recency-a0.3-b00.8-Binf-P0 | 1001 | 0.1 | 0.11 | -0.01 | 0.4 | 0.375 | 0.025 | 0.062 | 0.0643 | -0.0023 | 0.0316 | 0.0333 | -0.0017 | 0.1064 | 0.1047 | 0.0017 | 1.424 | 1.4539 | -0.03 |
-| recency-a0.3-b00.8-Binf-P0 | 1002 | 0.1 | 0.1 | 5.55e-17 | 0.45 | 0.425 | 0.025 | 0.0558 | 0.0608 | -0.005 | 0.0276 | 0.0298 | -0.0022 | 0.1414 | 0.1476 | -0.0062 | 1.2658 | 1.3771 | -0.1113 |
+| cell_noprobe | seed | width95_alpha_noprobe | width95_alpha_probe | d_width95_alpha | width95_b0_noprobe | width95_b0_probe | d_width95_b0 | region95_area_noprobe | region95_area_probe | d_region95_area | se_alpha_noprobe | se_alpha_probe | d_se_alpha | se_b0_noprobe | se_b0_probe | d_se_b0 | theta_se_deg_noprobe | theta_se_deg_probe | d_theta_se_deg | edge_status_noprobe | nuisance_max_impr_noprobe | edge_status_probe | nuisance_max_impr_probe |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | 1000 | 0.0075 | 0.0075 | 8.67e-19 | 0.075 | 0.05 | 0.025 | 0.0011 | 0.000875 | 0.000188 | 0.0023 | 0.0018 | 0.000484 | 0.0245 | 0.0224 | 0.0022 | 1.4924 | 1.4977 | -0.0053 | interior | 4.43e-05 | interior | 4.31e-07 |
+| betabern-s2-m00.5-Binf-P0 | 1001 | 0.015 | 0.015 | 0 | 0.1 | 0.1 | 0 | 0.0027 | 0.0027 | 6.25e-05 | 0.0042 | 0.0042 | 5.09e-05 | 0.0345 | 0.0355 | -0.001 | 1.338 | 1.3411 | -0.0032 | interior | 1.22e-05 | interior | 4.83e-05 |
+| betabern-s2-m00.5-Binf-P0 | 1002 | 0.0075 | 0.0125 | -0.005 | 0.075 | 0.1 | -0.025 | 0.0012 | 0.0022 | -0.001 | 0.0023 | 0.0037 | -0.0014 | 0.0267 | 0.0312 | -0.0045 | 1.3675 | 1.363 | 0.0045 | interior | 5.97e-09 | interior | 2.64e-05 |
+| recency-a0-b00.2-Binf-P0 | 1000 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 0.000125 | 0.000125 | 0 | 0.000525 | 0.000494 | 3.13e-05 | 0.0295 | 0.0295 | 5.58e-05 | 1.3782 | 1.3842 | -0.006 | at parameter boundary | 0.5734 | at parameter boundary | 0.0023 |
+| recency-a0-b00.2-Binf-P0 | 1001 | 0 | 0 | 0 | 0.05 | 0.025 | 0.025 | 9.38e-05 | 0.000125 | -3.13e-05 | 0.000524 | 0.000509 | 1.54e-05 | 0.0281 | 0.0284 | -0.00023 | 1.2776 | 1.2828 | -0.0052 | at parameter boundary | 4.85e-07 | at parameter boundary | 2.62e-06 |
+| recency-a0-b00.2-Binf-P0 | 1002 | 0 | 0 | 0 | 0.025 | 0.05 | -0.025 | 0.000125 | 9.38e-05 | 3.13e-05 | 0.000509 | 0.000497 | 1.17e-05 | 0.0248 | 0.0259 | -0.0011 | 1.2879 | 1.3175 | -0.0296 | at parameter boundary | 1.39e-08 | at parameter boundary | 8.35e-08 |
+| recency-a0-b00.8-Binf-P0 | 1000 | 0.0025 | 0.0025 | 0 | 0.125 | 0.1 | 0.025 | 0.0005 | 0.0005 | 5.42e-19 | 0.0013 | 0.0014 | -7.5e-05 | 0.0435 | 0.0441 | -0.000632 | 1.6264 | 1.6369 | -0.0105 | at parameter boundary | 2.47e-05 | at parameter boundary | 9.65e-06 |
+| recency-a0-b00.8-Binf-P0 | 1001 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 9.37e-05 | 9.37e-05 | 0 | 0.0013 | 0.0014 | -0.000107 | 0.0419 | 0.043 | -0.0011 | 1.6065 | 1.6103 | -0.0038 | at parameter boundary | 1.74e-05 | at parameter boundary | 7.94e-05 |
+| recency-a0-b00.8-Binf-P0 | 1002 | 0 | 0 | 0 | 0.05 | 0.05 | 0 | 9.37e-05 | 0.000125 | -3.13e-05 | 0.0011 | 0.0013 | -0.000163 | 0.0377 | 0.0397 | -0.002 | 1.4502 | 1.4691 | -0.019 | at parameter boundary | 0.00011 | at parameter boundary | 5.84e-06 |
+| recency-a0.05-b00.2-Binf-P0 | 1000 | 0.035 | 0.0375 | -0.0025 | 0.225 | 0.25 | -0.025 | 0.0092 | 0.0113 | -0.002 | 0.0088 | 0.0101 | -0.0014 | 0.0629 | 0.0666 | -0.0036 | 1.5851 | 1.5828 | 0.0022 | interior | 1.12e-07 | interior | 3.95e-06 |
+| recency-a0.05-b00.2-Binf-P0 | 1001 | 0.0325 | 0.0275 | 0.005 | 0.2 | 0.2 | -2.78e-17 | 0.0088 | 0.0079 | 0.000969 | 0.0088 | 0.0079 | 0.000894 | 0.0595 | 0.0577 | 0.0018 | 1.3483 | 1.3634 | -0.0152 | interior | 1.45e-05 | interior | 3.4e-05 |
+| recency-a0.05-b00.2-Binf-P0 | 1002 | 0.0525 | 0.0475 | 0.005 | 0.225 | 0.225 | 0 | 0.0159 | 0.0154 | 0.000563 | 0.0134 | 0.0129 | 0.000459 | 0.0598 | 0.061 | -0.0012 | 1.3408 | 1.356 | -0.0152 | interior | 1.71e-05 | interior | 7.3e-07 |
+| recency-a0.05-b00.8-Binf-P0 | 1000 | 0.045 | 0.04 | 0.005 | 0.175 | 0.15 | 0.025 | 0.0093 | 0.009 | 0.000313 | 0.0158 | 0.0164 | -0.000601 | 0.1106 | 0.1099 | 0.000748 | 1.56 | 1.5597 | 0.000263 | at parameter boundary | 1.16e-05 | at parameter boundary | 4.43e-08 |
+| recency-a0.05-b00.8-Binf-P0 | 1001 | 0.04 | 0.0325 | 0.0075 | 0.25 | 0.25 | 0 | 0.0104 | 0.0088 | 0.0016 | 0.0105 | 0.0095 | 0.000989 | 0.0728 | 0.068 | 0.0048 | 1.3569 | 1.3803 | -0.0234 | at parameter boundary | 6.47e-06 | interior | 2.41e-06 |
+| recency-a0.05-b00.8-Binf-P0 | 1002 | 0.05 | 0.045 | 0.005 | 0.275 | 0.225 | 0.05 | 0.0183 | 0.0128 | 0.0055 | 0.0151 | 0.0118 | 0.0033 | 0.0761 | 0.0667 | 0.0094 | 1.3227 | 1.3831 | -0.0604 | at parameter boundary | 1.44e-05 | interior | 4.43e-08 |
+| recency-a0.3-b00.2-Binf-P0 | 1000 | 0.1 | 0.1 | -5.55e-17 | 0.4 | 0.375 | 0.025 | 0.0633 | 0.0584 | 0.0049 | 0.0328 | 0.032 | 0.000808 | 0.1491 | 0.1595 | -0.0103 | 1.5738 | 1.5869 | -0.0131 | at parameter boundary | 0.000128 | at parameter boundary | 9.33e-08 |
+| recency-a0.3-b00.2-Binf-P0 | 1001 | 0.11 | 0.1 | 0.01 | 0.375 | 0.375 | 0 | 0.0524 | 0.0567 | -0.0043 | 0.0312 | 0.0329 | -0.0017 | 0.1193 | 0.118 | 0.0012 | 1.4284 | 1.4536 | -0.0253 | at parameter boundary | 1.29e-06 | at parameter boundary | 3.14e-07 |
+| recency-a0.3-b00.2-Binf-P0 | 1002 | 0.09 | 0.1 | -0.01 | 0.35 | 0.35 | 0 | 0.0502 | 0.0534 | -0.0032 | 0.0281 | 0.0303 | -0.0022 | 0.094 | 0.0954 | -0.0015 | 1.2547 | 1.3567 | -0.102 | at parameter boundary | 1.98e-05 | at parameter boundary | 2.55e-07 |
+| recency-a0.3-b00.8-Binf-P0 | 1000 | 0.11 | 0.11 | -5.55e-17 | 0.25 | 0.225 | 0.025 | 0.0384 | 0.0371 | 0.0014 | 0.0317 | 0.0316 | 0.000105 | 0.1728 | 0.1828 | -0.01 | 1.5716 | 1.5868 | -0.0152 | at parameter boundary | 2.85e-08 | at parameter boundary | 6.31e-09 |
+| recency-a0.3-b00.8-Binf-P0 | 1001 | 0.1 | 0.11 | -0.01 | 0.4 | 0.375 | 0.025 | 0.062 | 0.0643 | -0.0023 | 0.0316 | 0.0333 | -0.0017 | 0.1064 | 0.1047 | 0.0017 | 1.424 | 1.4539 | -0.03 | interior | 1.23e-06 | interior | 1.77e-05 |
+| recency-a0.3-b00.8-Binf-P0 | 1002 | 0.1 | 0.1 | 5.55e-17 | 0.45 | 0.425 | 0.025 | 0.0558 | 0.0608 | -0.005 | 0.0276 | 0.0298 | -0.0022 | 0.1414 | 0.1476 | -0.0062 | 1.2658 | 1.3771 | -0.1113 | at parameter boundary | 5.75e-05 | at parameter boundary | 0.000178 |
 
 
 ## [exploratory] H2 companion: model-free matched-prefix intervention rates by probe round
@@ -451,6 +607,72 @@ _PILOT SMOKE (pilot seeds; not evidence)_
 | recency-a0.3-b00.8-B6-P0 | theta_se_deg_noprobe_minus_probe | -0.0607 | -0.1165 | 0.0142 | -0.1043 | 0.0142 | -0.2282 | 0.1068 |
 
 
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell_noprobe | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| recency-a0-b00.2-B3-P0 | nll | 0.000249 | 1.1468 |  |  |  |  |  |  | 0.95 | 3 |
+| recency-a0-b00.2-B3-P0 | cos | -0.000222 | -1.0152 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-B3-P0 | angle_noprobe_minus_probe_deg | -0.4935 | -1.1268 | -0.7549 | 0.0121 | -0.7492 | 0.0121 | -1.5816 | 0.5945 | 0.95 | 1 |
+| recency-a0-b00.2-B3-P0 | rel_nll_improvement_pct | 0.0676 | 1.1462 | 0.0051 | 0.1223 | 0.0051 | 0.1223 | -0.079 | 0.2143 | 0.95 | 3 |
+| recency-a0-b00.2-B3-P0 | excess_nll_noprobe_minus_probe | -0.000124 | -1.1097 | -0.000193 | 4.86e-06 | -0.00019 | 4.86e-06 | -0.0004 | 0.000153 | 0.95 | 1 |
+| recency-a0-b00.2-B6-P0 | nll | 8.01e-05 | 0.5994 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-B6-P0 | cos | -0.000205 | -0.6028 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-B6-P0 | angle_noprobe_minus_probe_deg | -0.2924 | -0.8168 | -0.6633 | 0.051 | -0.6633 | 0.051 | -1.1815 | 0.5968 | 0.95 | 1 |
+| recency-a0-b00.2-B6-P0 | rel_nll_improvement_pct | 0.0217 | 0.5946 | -0.0064 | 0.0631 | -0.0014 | 0.0631 | -0.0691 | 0.1125 | 0.95 | 2 |
+| recency-a0-b00.2-B6-P0 | excess_nll_noprobe_minus_probe | -7.17e-05 | -0.3197 | -0.000328 | 9.04e-05 | -0.000328 | 6.77e-05 | -0.000629 | 0.000486 | 0.95 | 2 |
+| recency-a0-b00.8-B3-P0 | nll | 7.35e-05 | 0.4304 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-B3-P0 | cos | -0.000113 | -0.4895 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-B3-P0 | angle_noprobe_minus_probe_deg | -0.2911 | -0.522 | -0.9342 | 0.0607 | -0.9342 | 0.0405 | -1.6766 | 1.0944 | 0.95 | 2 |
+| recency-a0-b00.8-B3-P0 | rel_nll_improvement_pct | 0.0242 | 0.3712 | -0.046 | 0.083 | -0.046 | 0.083 | -0.1379 | 0.1864 | 0.95 | 2 |
+| recency-a0-b00.8-B3-P0 | excess_nll_noprobe_minus_probe | -9.3e-05 | -0.3898 | -0.000368 | 6.36e-05 | -0.000368 | 5.08e-05 | -0.000686 | 0.0005 | 0.95 | 2 |
+| recency-a0-b00.8-B6-P0 | nll | 9.36e-05 | 0.5829 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-B6-P0 | cos | -6.29e-05 | -0.2768 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.8-B6-P0 | angle_noprobe_minus_probe_deg | -0.2557 | -0.3752 | -1.0316 | 0.2447 | -1.0316 | 0.1698 | -1.9481 | 1.4368 | 0.95 | 2 |
+| recency-a0-b00.8-B6-P0 | rel_nll_improvement_pct | 0.0337 | 0.5984 | -0.011 | 0.097 | -0.0023 | 0.097 | -0.1062 | 0.1737 | 0.95 | 2 |
+| recency-a0-b00.8-B6-P0 | excess_nll_noprobe_minus_probe | -8.38e-05 | -0.5188 | -0.00026 | 5.75e-05 | -0.00026 | 2.2e-05 | -0.000485 | 0.000318 | 0.95 | 1 |
+| recency-a0.05-b00.2-B3-P0 | nll | 0.002 | 0.2386 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.05-b00.2-B3-P0 | cos | 2.38e-05 | 0.0575 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.05-b00.2-B3-P0 | angle_noprobe_minus_probe_deg | -0.0011 | -0.0018 | -0.6813 | 0.3502 | -0.6813 | 0.3427 | -1.4647 | 1.4625 | 0.95 | 2 |
+| recency-a0.05-b00.2-B3-P0 | rel_nll_improvement_pct | 0.7315 | 0.2552 | -1.908 | 3.7812 | -1.908 | 3.7812 | -6.3898 | 7.8527 | 0.95 | 2 |
+| recency-a0.05-b00.2-B3-P0 | excess_nll_noprobe_minus_probe | -4.61e-06 | -0.0319 | -0.000169 | 0.000101 | -0.000169 | 8.56e-05 | -0.000364 | 0.000355 | 0.95 | 2 |
+| recency-a0.05-b00.2-B6-P0 | nll | -0.0022 | -1.8752 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0.05-b00.2-B6-P0 | cos | 4.63e-05 | 0.3653 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.05-b00.2-B6-P0 | angle_noprobe_minus_probe_deg | 0.008 | 0.0172 | -0.5226 | 0.3141 | -0.5226 | 0.2868 | -1.1379 | 1.1538 | 0.95 | 2 |
+| recency-a0.05-b00.2-B6-P0 | rel_nll_improvement_pct | -0.7621 | -1.9451 | -1.1173 | -0.3419 | -1.0206 | -0.3419 | -1.7353 | 0.2112 | 0.95 | 0 |
+| recency-a0.05-b00.2-B6-P0 | excess_nll_noprobe_minus_probe | 0.00013 | 0.6553 | 9.64e-06 | 0.00036 | 1.36e-05 | 0.00036 | -0.000364 | 0.000624 | 0.95 | 3 |
+| recency-a0.05-b00.8-B3-P0 | nll | -0.00053 | -0.0863 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.8-B3-P0 | cos | -0.000628 | -0.7022 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.8-B3-P0 | angle_noprobe_minus_probe_deg | -0.7525 | -1.0395 | -1.3213 | 0.0624 | -1.2138 | 0.0624 | -2.5509 | 1.0459 | 0.95 | 1 |
+| recency-a0.05-b00.8-B3-P0 | rel_nll_improvement_pct | -0.0666 | -0.031 | -1.9763 | 2.257 | -1.9763 | 1.3445 | -5.3996 | 5.2663 | 0.95 | 1 |
+| recency-a0.05-b00.8-B3-P0 | excess_nll_noprobe_minus_probe | -0.0004 | -0.7614 | -0.00099 | 2.07e-05 | -0.00099 | -6.35e-05 | -0.0017 | 0.000906 | 0.95 | 1 |
+| recency-a0.05-b00.8-B6-P0 | nll | -0.0028 | -1.4956 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0.05-b00.8-B6-P0 | cos | -9.62e-05 | -0.5832 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.05-b00.8-B6-P0 | angle_noprobe_minus_probe_deg | -0.2885 | -0.5726 | -0.8696 | 0.0251 | -0.8696 | 0.0097 | -1.5399 | 0.963 | 0.95 | 1 |
+| recency-a0.05-b00.8-B6-P0 | rel_nll_improvement_pct | -0.9583 | -1.6116 | -1.5717 | -0.3844 | -1.5717 | -0.3844 | -2.4354 | 0.5189 | 0.95 | 0 |
+| recency-a0.05-b00.8-B6-P0 | excess_nll_noprobe_minus_probe | 9.09e-05 | 0.6614 | -1.2e-05 | 0.000247 | 4.56e-06 | 0.000247 | -0.000251 | 0.000432 | 0.95 | 2 |
+| recency-a0.3-b00.2-B3-P0 | nll | 0.000807 | 0.0954 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.2-B3-P0 | cos | -0.000132 | -0.6834 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.3-b00.2-B3-P0 | angle_noprobe_minus_probe_deg | -0.2099 | -0.5283 | -0.5937 | 0.1997 | -0.5937 | 0.1997 | -1.197 | 0.7772 | 0.95 | 1 |
+| recency-a0.3-b00.2-B3-P0 | rel_nll_improvement_pct | 0.286 | 0.0952 | -2.7178 | 3.2931 | -2.7178 | 3.2931 | -7.1798 | 7.7519 | 0.95 | 2 |
+| recency-a0.3-b00.2-B3-P0 | excess_nll_noprobe_minus_probe | -0.000147 | -0.784 | -0.000347 | 2.35e-05 | -0.000347 | 2.35e-05 | -0.000612 | 0.000318 | 0.95 | 1 |
+| recency-a0.3-b00.2-B6-P0 | nll | 0.0017 | 0.8947 |  |  |  |  |  |  | 0.95 | 3 |
+| recency-a0.3-b00.2-B6-P0 | cos | 2.42e-05 | 0.1928 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.2-B6-P0 | angle_noprobe_minus_probe_deg | 0.1841 | 0.4713 | -0.2554 | 0.4913 | -0.2554 | 0.433 | -0.7861 | 1.1542 | 0.95 | 2 |
+| recency-a0.3-b00.2-B6-P0 | rel_nll_improvement_pct | 0.6458 | 0.8469 | 0.0173 | 1.494 | 0.1535 | 1.494 | -1.2484 | 2.5399 | 0.95 | 3 |
+| recency-a0.3-b00.2-B6-P0 | excess_nll_noprobe_minus_probe | -0.00018 | -2.3248 | -0.000258 | -0.000103 | -0.000258 | -0.000103 | -0.000372 | 1.23e-05 | 0.95 | 0 |
+| recency-a0.3-b00.8-B3-P0 | nll | 0.000795 | 0.0937 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.8-B3-P0 | cos | -0.000154 | -0.7622 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.3-b00.8-B3-P0 | angle_noprobe_minus_probe_deg | -0.2556 | -0.7838 | -0.5871 | 0.0649 | -0.5871 | 0.0649 | -1.0659 | 0.5546 | 0.95 | 1 |
+| recency-a0.3-b00.8-B3-P0 | rel_nll_improvement_pct | 0.2952 | 0.0974 | -2.7397 | 3.3247 | -2.7397 | 3.3247 | -7.2373 | 7.8277 | 0.95 | 2 |
+| recency-a0.3-b00.8-B3-P0 | excess_nll_noprobe_minus_probe | -0.000159 | -0.8011 | -0.000374 | 1.92e-05 | -0.000374 | 1.92e-05 | -0.000654 | 0.000335 | 0.95 | 1 |
+| recency-a0.3-b00.8-B6-P0 | nll | 0.0017 | 0.862 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0.3-b00.8-B6-P0 | cos | 8.8e-06 | 0.1018 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0.3-b00.8-B6-P0 | angle_noprobe_minus_probe_deg | 0.0607 | 0.2165 | -0.1484 | 0.3793 | -0.1152 | 0.3793 | -0.6358 | 0.7572 | 0.95 | 1 |
+| recency-a0.3-b00.8-B6-P0 | rel_nll_improvement_pct | 0.6511 | 0.8205 | -0.0362 | 1.5196 | 0.1325 | 1.5196 | -1.3202 | 2.6225 | 0.95 | 2 |
+| recency-a0.3-b00.8-B6-P0 | excess_nll_noprobe_minus_probe | -0.000217 | -1.8202 | -0.000298 | -8e-05 | -0.000289 | -8e-05 | -0.000512 | 7.9e-05 | 0.95 | 0 |
+
+
 ## [confirmatory] H3 equivalence (IUT over both b0 cells)
 
 _PILOT SMOKE (pilot seeds; not evidence)_
@@ -466,6 +688,22 @@ Cells ['recency-a0-b00.2-Binf-P0', 'recency-a0-b00.8-Binf-P0']. Rule: every 90% 
 | recency-a0-b00.2-Binf-P0/cos | -6.33e-06 | -1.27e-05 | -4.17e-11 | -1.9e-05 | -4.17e-11 | -2.48e-05 | 1.22e-05 | yes |
 | recency-a0-b00.8-Binf-P0/nll | 4.51e-05 | -4.4e-08 | 9.03e-05 | -4.4e-08 | 0.000135 | -8.68e-05 | 0.000177 | yes |
 | recency-a0-b00.8-Binf-P0/cos | -4.94e-06 | -9.88e-06 | -5.06e-09 | -1.48e-05 | -5.06e-09 | -1.93e-05 | 9.46e-06 | yes |
+
+
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| recency-a0-b00.2-Binf-P0 | nll | -7.59e-05 | -0.5774 |  |  |  |  |  |  | 0.9 | 1 |
+| recency-a0-b00.2-Binf-P0 | cos | -6.33e-06 | -0.5774 |  |  |  |  |  |  | 0.9 | 1 |
+| recency-a0-b00.2-Binf-P0 | angle_A_minus_C_deg | -0.0454 | -0.5774 | -0.0908 | -7.18e-08 | -0.1362 | -7.18e-08 | -0.178 | 0.0872 | 0.9 | 1 |
+| recency-a0-b00.2-Binf-P0 | rel_nll_improvement_pct | -0.0207 | -0.5774 | -0.0414 | -1.63e-08 | -0.0621 | -1.63e-08 | -0.0812 | 0.0398 | 0.9 | 1 |
+| recency-a0-b00.2-Binf-P0 | excess_nll_A_minus_C | -4.64e-05 | -0.5774 | -9.28e-05 | -9.4e-11 | -0.000139 | -9.4e-11 | -0.000182 | 8.91e-05 | 0.9 | 1 |
+| recency-a0-b00.8-Binf-P0 | nll | 4.51e-05 | 0.5769 |  |  |  |  |  |  | 0.9 | 1 |
+| recency-a0-b00.8-Binf-P0 | cos | -4.94e-06 | -0.5783 |  |  |  |  |  |  | 0.9 | 1 |
+| recency-a0-b00.8-Binf-P0 | angle_A_minus_C_deg | -0.0754 | -0.5775 | -0.1507 | -9.44e-06 | -0.2261 | -9.44e-06 | -0.2954 | 0.1447 | 0.9 | 1 |
+| recency-a0-b00.8-Binf-P0 | rel_nll_improvement_pct | 0.019 | 0.577 | -1.55e-05 | 0.038 | -1.55e-05 | 0.0569 | -0.0365 | 0.0744 | 0.9 | 1 |
+| recency-a0-b00.8-Binf-P0 | excess_nll_A_minus_C | -1.01e-05 | -0.5779 | -2.02e-05 | -5.77e-09 | -3.03e-05 | -5.77e-09 | -3.96e-05 | 1.94e-05 | 0.9 | 1 |
 
 
 ## [exploratory] H3 margin calibration: same TOST on drifting cells (labelled, exploratory)
@@ -489,6 +727,42 @@ _PILOT SMOKE (pilot seeds; not evidence)_
 | recency-a0.3-b00.2-Binf-P0/cos | 0.0017 | 0.000939 | 0.0024 | 0.000939 | 0.003 | -0.000265 | 0.0036 | yes | no |
 | recency-a0.3-b00.8-Binf-P0/nll | 0.0242 | 0.0112 | 0.0372 | 0.0112 | 0.0458 | -0.0091 | 0.0575 | no | no |
 | recency-a0.3-b00.8-Binf-P0/cos | 0.0015 | 0.000846 | 0.0021 | 0.000846 | 0.0025 | -0.00012 | 0.0031 | yes | no |
+
+
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | nll | 0.0063 | 1.7445 |  |  |  |  |  |  | 0.9 | 3 |
+| betabern-s2-m00.5-Binf-P0 | cos | 0.00093 | 1.4691 |  |  |  |  |  |  | 0.9 | 3 |
+| betabern-s2-m00.5-Binf-P0 | angle_A_minus_C_deg | 1.4509 | 3.2766 | 1.1634 | 1.7384 | 1.1634 | 1.7384 | 0.7044 | 2.1974 | 0.9 | 3 |
+| betabern-s2-m00.5-Binf-P0 | rel_nll_improvement_pct | 1.9073 | 1.9626 | 1.3453 | 2.4692 | 0.7851 | 2.4692 | 0.2689 | 3.5456 | 0.9 | 3 |
+| betabern-s2-m00.5-Binf-P0 | excess_nll_A_minus_C | 0.0048 | 1.563 | 0.0028 | 0.0069 | 0.0028 | 0.0069 | -0.000379 | 0.01 | 0.9 | 3 |
+| betabern-s20-m00.5-Binf-P0 | nll | 0.0061 | 1.4845 |  |  |  |  |  |  | 0.9 | 3 |
+| betabern-s20-m00.5-Binf-P0 | cos | 0.000585 | 4.7431 |  |  |  |  |  |  | 0.9 | 3 |
+| betabern-s20-m00.5-Binf-P0 | angle_A_minus_C_deg | 1.2851 | 4.4817 | 1.094 | 1.4763 | 1.094 | 1.4763 | 0.8017 | 1.7686 | 0.9 | 3 |
+| betabern-s20-m00.5-Binf-P0 | rel_nll_improvement_pct | 1.8115 | 1.6804 | 1.0932 | 2.5299 | 1.0932 | 2.5299 | -0.0058 | 3.6289 | 0.9 | 3 |
+| betabern-s20-m00.5-Binf-P0 | excess_nll_A_minus_C | 0.0044 | 1.3419 | 0.0022 | 0.0066 | 0.0022 | 0.0066 | -0.0011 | 0.0099 | 0.9 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | nll | 0.0203 | 1.3126 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | cos | 0.0021 | 3.7503 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | angle_A_minus_C_deg | 2.6532 | 5.1547 | 2.3127 | 2.9937 | 2.1057 | 2.9937 | 1.7855 | 3.5209 | 0.9 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | rel_nll_improvement_pct | 6.1425 | 1.4431 | 3.3126 | 8.9723 | 3.3126 | 10.5689 | -1.0332 | 13.3181 | 0.9 | 3 |
+| recency-a0.05-b00.2-Binf-P0 | excess_nll_A_minus_C | 0.0199 | 1.5266 | 0.0113 | 0.0285 | 0.006 | 0.0285 | -0.0021 | 0.0418 | 0.9 | 3 |
+| recency-a0.05-b00.8-Binf-P0 | nll | 0.0149 | 1.3466 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.05-b00.8-Binf-P0 | cos | 0.0011 | 4.9021 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.05-b00.8-Binf-P0 | angle_A_minus_C_deg | 1.7896 | 3.0407 | 1.4241 | 2.1552 | 1.4241 | 2.4614 | 0.7974 | 2.7819 | 0.9 | 3 |
+| recency-a0.05-b00.8-Binf-P0 | rel_nll_improvement_pct | 4.7135 | 1.5162 | 2.7043 | 6.7227 | 2.7043 | 8.1673 | -0.5273 | 9.9543 | 0.9 | 3 |
+| recency-a0.05-b00.8-Binf-P0 | excess_nll_A_minus_C | 0.0131 | 1.3809 | 0.0068 | 0.0194 | 0.003 | 0.0194 | -0.0029 | 0.0291 | 0.9 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | nll | 0.0246 | 1.2231 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | cos | 0.0017 | 1.4567 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | angle_A_minus_C_deg | 2.1838 | 2.2531 | 1.6094 | 2.7582 | 1.6094 | 2.7582 | 0.5498 | 3.8178 | 0.9 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | rel_nll_improvement_pct | 7.6344 | 1.3473 | 3.9202 | 11.3485 | 3.9202 | 13.8023 | -1.9181 | 17.1868 | 0.9 | 3 |
+| recency-a0.3-b00.2-Binf-P0 | excess_nll_A_minus_C | 0.0228 | 1.4632 | 0.0124 | 0.0332 | 0.0124 | 0.0332 | -0.0035 | 0.0491 | 0.9 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | nll | 0.0242 | 1.2237 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | cos | 0.0015 | 1.559 |  |  |  |  |  |  | 0.9 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | angle_A_minus_C_deg | 2 | 2.6075 | 1.5201 | 2.4798 | 1.5201 | 2.4798 | 0.7069 | 3.2931 | 0.9 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | rel_nll_improvement_pct | 7.5274 | 1.3469 | 3.8667 | 11.1882 | 3.8667 | 13.6184 | -1.894 | 16.9489 | 0.9 | 3 |
+| recency-a0.3-b00.8-Binf-P0 | excess_nll_A_minus_C | 0.0223 | 1.4739 | 0.0122 | 0.0324 | 0.0122 | 0.0324 | -0.0032 | 0.0478 | 0.9 | 3 |
 
 
 ## [core-post-plan] beta/c mismatch grid (descriptive)
@@ -616,35 +890,176 @@ Matched-cell determinism: 36 (1,1) rows compared with main, 0 differing, 0 witho
 
 **paired_C_vs_A**
 
-| cell | fit_group | beta_ratio | c_ratio | nll_A_minus_C_mean | nll_lo | nll_hi | cos_C_minus_A_mean | cos_lo | cos_hi |
-|---|---|---|---|---|---|---|---|---|---|
-| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | 8.65e-09 | 3.65e-10 | 2.44e-08 | -1.73e-08 | -3.77e-08 | -5.64e-09 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | 0.5 | 1 | 0.0038 | 0.00043 | 0.0096 | 0.0036 | 0.0014 | 0.0059 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | 0.5 | 2 | 1.68e-10 | -2.37e-10 | 6.28e-10 | 1.35e-09 | -1.15e-09 | 3.85e-09 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | 1 | 0.5 | -3.24e-07 | -9.75e-07 | 3.08e-09 | 2.11e-06 | 9.93e-09 | 6.29e-06 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | 1 | 1 | 0.0063 | 0.0021 | 0.0086 | 0.00093 | 0.000496 | 0.0017 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | 1 | 2 | -4.88e-10 | -1.65e-09 | 1.23e-09 | 4.35e-09 | -5.51e-12 | 1.07e-08 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | 2 | 0.5 | 4.54e-08 | -3.44e-09 | 1.39e-07 | -1.08e-07 | -3.35e-07 | 8.63e-09 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | 2 | 1 | 0.0141 | -0.000213 | 0.0271 | -0.0028 | -0.0052 | -0.001 |
-| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | 2 | 2 | -9.36e-10 | -2.76e-09 | -2.09e-11 | 2.81e-09 | -7.57e-10 | 8.59e-09 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | -4.76e-10 | -1.35e-09 | 5.26e-11 | 6.95e-09 | -8.84e-10 | 1.85e-08 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | 0.5 | 1 | 0.0014 | -0.000573 | 0.004 | 0.0031 | 0.0018 | 0.0043 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | 0.5 | 2 | -1.22e-05 | -3.67e-05 | 5.93e-09 | 0.00011 | 3.4e-10 | 0.00033 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | 1 | 0.5 | 1.71e-10 | -1.87e-10 | 6.97e-10 | -1.53e-09 | -2.96e-09 | 6.6e-11 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | 1 | 1 | 0.0042 | 0.0023 | 0.0061 | 0.001 | 0.000211 | 0.0023 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | 1 | 2 | 2.46e-09 | -1.29e-10 | 7.15e-09 | 1.87e-08 | -7.82e-09 | 6.21e-08 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | 2 | 0.5 | 6.11e-09 | -8.33e-09 | 3.22e-08 | -1.28e-08 | -7.05e-08 | 1.94e-08 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | 2 | 1 | 0.0106 | -0.000735 | 0.0178 | -0.0033 | -0.0043 | -0.0014 |
-| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | 2 | 2 | -2.65e-10 | -6.96e-10 | 6.31e-11 | -4.5e-09 | -1.29e-08 | -2.12e-10 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | -0.000681 | -0.002 | 1.1e-08 | -0.00051 | -0.0015 | 5.14e-07 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | 0.5 | 1 | -0.0032 | -0.0055 | -0.000345 | 0.0014 | 0.000363 | 0.0025 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | 0.5 | 2 | 1.49e-09 | -4.28e-09 | 8.6e-09 | -1.79e-08 | -5.66e-08 | 3.42e-09 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | 1 | 0.5 | 1.5e-05 | -1.54e-07 | 4.53e-05 | -3.59e-05 | -0.000108 | 4.11e-09 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | 1 | 1 | -7.59e-05 | -0.000228 | 2.86e-11 | -6.33e-06 | -1.9e-05 | 1.07e-10 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | 1 | 2 | -1.05e-08 | -3.7e-08 | 7.65e-09 | -1.77e-08 | -2.22e-08 | -1.44e-08 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | 2 | 0.5 | 0.000826 | -9.16e-10 | 0.0022 | -2.97e-05 | -8.43e-05 | 8.53e-09 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | 2 | 1 | -1.5e-09 | -5.85e-09 | 1.5e-09 | 1.97e-09 | -1.48e-09 | 7.52e-09 |
-| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | 2 | 2 | 1.46e-09 | -2.34e-10 | 2.39e-09 | 1.52e-09 | -3.83e-09 | 7.98e-09 |
+| cell | fit_group | beta_ratio | c_ratio | nll_A_minus_C_mean | nll_lo | nll_hi | nll_bca_lo | nll_bca_hi | nll_t_lo | nll_t_hi | cos_C_minus_A_mean | cos_lo | cos_hi | cos_bca_lo | cos_bca_hi | cos_t_lo | cos_t_hi |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | 8.65e-09 | 3.65e-10 | 2.44e-08 | 6.47e-10 | 2.44e-08 | -2.52e-08 | 4.25e-08 | -1.73e-08 | -3.77e-08 | -5.64e-09 | -3.77e-08 | -6.65e-09 | -6.12e-08 | 2.66e-08 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | 0.5 | 1 | 0.0038 | 0.00043 | 0.0096 | 0.000784 | 0.0096 | -0.0086 | 0.0162 | 0.0036 | 0.0014 | 0.0059 | 0.0014 | 0.0059 | -0.002 | 0.0092 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | 0.5 | 2 | 1.68e-10 | -2.37e-10 | 6.28e-10 | -1.2e-10 | 6.28e-10 | -9.12e-10 | 1.25e-09 | 1.35e-09 | -1.15e-09 | 3.85e-09 | -1.15e-09 | 3.85e-09 | -4.86e-09 | 7.57e-09 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | 1 | 0.5 | -3.24e-07 | -9.75e-07 | 3.08e-09 | -9.75e-07 | 1.76e-09 | -1.72e-06 | 1.08e-06 | 2.11e-06 | 9.93e-09 | 6.29e-06 | 1.38e-08 | 6.29e-06 | -6.89e-06 | 1.11e-05 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | 1 | 1 | 0.0063 | 0.0021 | 0.0086 | 0.0021 | 0.0085 | -0.0027 | 0.0154 | 0.00093 | 0.000496 | 0.0017 | 0.000543 | 0.0017 | -0.000642 | 0.0025 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | 1 | 2 | -4.88e-10 | -1.65e-09 | 1.23e-09 | -1.45e-09 | 1.23e-09 | -4.25e-09 | 3.28e-09 | 4.35e-09 | -5.51e-12 | 1.07e-08 | 7.71e-10 | 1.07e-08 | -9.7e-09 | 1.84e-08 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | 2 | 0.5 | 4.54e-08 | -3.44e-09 | 1.39e-07 | -2.2e-09 | 1.39e-07 | -1.57e-07 | 2.48e-07 | -1.08e-07 | -3.35e-07 | 8.63e-09 | -3.35e-07 | 6.54e-09 | -5.97e-07 | 3.81e-07 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | 2 | 1 | 0.0141 | -0.000213 | 0.0271 | -0.000213 | 0.0271 | -0.0199 | 0.0481 | -0.0028 | -0.0052 | -0.001 | -0.0052 | -0.0014 | -0.0081 | 0.0025 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | 2 | 2 | -9.36e-10 | -2.76e-09 | -2.09e-11 | -2.76e-09 | -2.41e-11 | -4.85e-09 | 2.98e-09 | 2.81e-09 | -7.57e-10 | 8.59e-09 | -3.03e-10 | 8.59e-09 | -9.73e-09 | 1.54e-08 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | -4.76e-10 | -1.35e-09 | 5.26e-11 | -1.35e-09 | -6.93e-12 | -2.38e-09 | 1.43e-09 | 6.95e-09 | -8.84e-10 | 1.85e-08 | 5.03e-10 | 1.85e-08 | -1.84e-08 | 3.23e-08 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | 0.5 | 1 | 0.0014 | -0.000573 | 0.004 | -0.00013 | 0.004 | -0.0044 | 0.0072 | 0.0031 | 0.0018 | 0.0043 | 0.0018 | 0.0043 | -4.02e-05 | 0.0062 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | 0.5 | 2 | -1.22e-05 | -3.67e-05 | 5.93e-09 | -3.67e-05 | 3.83e-09 | -6.49e-05 | 4.04e-05 | 0.00011 | 3.4e-10 | 0.00033 | 2.57e-09 | 0.00033 | -0.000364 | 0.000584 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | 1 | 0.5 | 1.71e-10 | -1.87e-10 | 6.97e-10 | -1.24e-10 | 6.97e-10 | -9.86e-10 | 1.33e-09 | -1.53e-09 | -2.96e-09 | 6.6e-11 | -2.54e-09 | 6.6e-11 | -5.31e-09 | 2.25e-09 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | 1 | 1 | 0.0042 | 0.0023 | 0.0061 | 0.0023 | 0.0061 | -0.000562 | 0.0089 | 0.001 | 0.000211 | 0.0023 | 0.000358 | 0.0023 | -0.0017 | 0.0037 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | 1 | 2 | 2.46e-09 | -1.29e-10 | 7.15e-09 | 3.41e-11 | 7.15e-09 | -7.65e-09 | 1.26e-08 | 1.87e-08 | -7.82e-09 | 6.21e-08 | -4.57e-09 | 6.21e-08 | -7.53e-08 | 1.13e-07 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | 2 | 0.5 | 6.11e-09 | -8.33e-09 | 3.22e-08 | -7.4e-09 | 3.22e-08 | -5.01e-08 | 6.24e-08 | -1.28e-08 | -7.05e-08 | 1.94e-08 | -7.05e-08 | 1.72e-08 | -1.37e-07 | 1.12e-07 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | 2 | 1 | 0.0106 | -0.000735 | 0.0178 | -0.000735 | 0.0168 | -0.0141 | 0.0352 | -0.0033 | -0.0043 | -0.0014 | -0.0042 | -0.0014 | -0.0072 | 0.000732 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | 2 | 2 | -2.65e-10 | -6.96e-10 | 6.31e-11 | -6.96e-10 | -1.2e-11 | -1.23e-09 | 7.03e-10 | -4.5e-09 | -1.29e-08 | -2.12e-10 | -1.29e-08 | -2.56e-10 | -2.27e-08 | 1.37e-08 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | 0.5 | 0.5 | -0.000681 | -0.002 | 1.1e-08 | -0.002 | 7.47e-09 | -0.0036 | 0.0023 | -0.00051 | -0.0015 | 5.14e-07 | -0.0015 | 3.44e-07 | -0.0027 | 0.0017 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | 0.5 | 1 | -0.0032 | -0.0055 | -0.000345 | -0.0049 | -0.000345 | -0.0098 | 0.0034 | 0.0014 | 0.000363 | 0.0025 | 0.000636 | 0.0025 | -0.0014 | 0.0041 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | 0.5 | 2 | 1.49e-09 | -4.28e-09 | 8.6e-09 | -2.8e-09 | 8.6e-09 | -1.48e-08 | 1.77e-08 | -1.79e-08 | -5.66e-08 | 3.42e-09 | -5.66e-08 | 2.09e-09 | -1.01e-07 | 6.55e-08 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | 1 | 0.5 | 1.5e-05 | -1.54e-07 | 4.53e-05 | -1.03e-07 | 4.53e-05 | -5e-05 | 8.01e-05 | -3.59e-05 | -0.000108 | 4.11e-09 | -0.000108 | 3.74e-09 | -0.00019 | 0.000119 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | 1 | 1 | -7.59e-05 | -0.000228 | 2.86e-11 | -0.000228 | -5.68e-11 | -0.000403 | 0.000251 | -6.33e-06 | -1.9e-05 | 1.07e-10 | -1.9e-05 | -4.17e-11 | -3.36e-05 | 2.09e-05 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | 1 | 2 | -1.05e-08 | -3.7e-08 | 7.65e-09 | -3.7e-08 | 4.39e-09 | -6.88e-08 | 4.78e-08 | -1.77e-08 | -2.22e-08 | -1.44e-08 | -2.22e-08 | -1.51e-08 | -2.77e-08 | -7.76e-09 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | 2 | 0.5 | 0.000826 | -9.16e-10 | 0.0022 | 9.06e-05 | 0.0022 | -0.0022 | 0.0038 | -2.97e-05 | -8.43e-05 | 8.53e-09 | -8.43e-05 | -1.57e-06 | -0.000147 | 8.8e-05 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | 2 | 1 | -1.5e-09 | -5.85e-09 | 1.5e-09 | -5.85e-09 | 9.48e-10 | -1.11e-08 | 8.07e-09 | 1.97e-09 | -1.48e-09 | 7.52e-09 | -1.03e-09 | 7.52e-09 | -1.01e-08 | 1.4e-08 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | 2 | 2 | 1.46e-09 | -2.34e-10 | 2.39e-09 | -2.34e-10 | 2.33e-09 | -2.19e-09 | 5.1e-09 | 1.52e-09 | -3.83e-09 | 7.98e-09 | -2.42e-09 | 7.98e-09 | -1.33e-08 | 1.64e-08 |
+
+
+**effect sizes (reported alongside; not part of the prespecified decision)**
+
+| cell | fit_group | quantity | mean | cohen_dz | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi | level | n_seeds_positive |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | nll | 8.65e-09 | 0.635 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | cos | -1.73e-08 | -0.9802 |  |  |  |  |  |  | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | angle_A_minus_C_deg | -2.74e-06 | -0.9691 | -6e-06 | -9.13e-07 | -6e-06 | -1.05e-06 | -9.76e-06 | 4.28e-06 | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | rel_nll_improvement_pct | 1.58e-06 | 0.6345 | 6.85e-08 | 4.46e-06 | 1.18e-07 | 4.46e-06 | -4.62e-06 | 7.78e-06 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c0.5 | excess_nll_A_minus_C | 1.01e-08 | 0.6379 | -3.79e-11 | 2.83e-08 | 6.39e-10 | 2.83e-08 | -2.92e-08 | 4.94e-08 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | nll | 0.0038 | 0.7664 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | cos | 0.0036 | 1.6051 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | angle_A_minus_C_deg | 0.9509 | 1.5031 | 0.3149 | 1.5801 | 0.3149 | 1.5801 | -0.6207 | 2.5225 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | rel_nll_improvement_pct | 0.9833 | 0.7876 | 0.1314 | 2.4164 | 0.2216 | 2.4164 | -2.118 | 4.0846 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c1 | excess_nll_A_minus_C | 0.003 | 0.8958 | -0.000289 | 0.0064 | -0.000289 | 0.0064 | -0.0053 | 0.0113 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | nll | 1.68e-10 | 0.3867 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | cos | 1.35e-09 | 0.5403 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | angle_A_minus_C_deg | 2.53e-07 | 0.5468 | -2.07e-07 | 7.18e-07 | -2.07e-07 | 7.18e-07 | -8.96e-07 | 1.4e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | rel_nll_improvement_pct | 3.93e-08 | 0.3235 | -7.51e-08 | 1.67e-07 | -4.14e-08 | 1.67e-07 | -2.63e-07 | 3.41e-07 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b0.5_c2 | excess_nll_A_minus_C | 1.13e-10 | 0.2846 | -2.7e-10 | 5.24e-10 | -1.51e-10 | 5.24e-10 | -8.75e-10 | 1.1e-09 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | nll | -3.24e-07 | -0.5754 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | cos | 2.11e-06 | 0.5817 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | angle_A_minus_C_deg | 0.000302 | 0.5808 | 1.1e-06 | 0.000903 | 1.56e-06 | 0.000903 | -0.00099 | 0.0016 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | rel_nll_improvement_pct | -7.27e-05 | -0.5755 | -0.000218 | 6.43e-07 | -0.000218 | 3.67e-07 | -0.000386 | 0.000241 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c0.5 | excess_nll_A_minus_C | -3.24e-07 | -0.5725 | -9.78e-07 | 5.73e-09 | -9.78e-07 | 3.74e-09 | -1.73e-06 | 1.08e-06 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | nll | 0.0063 | 1.7445 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | cos | 0.00093 | 1.4691 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | angle_A_minus_C_deg | 1.4509 | 3.2766 | 1.0777 | 1.9402 | 1.0777 | 1.9402 | 0.3509 | 2.5509 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | rel_nll_improvement_pct | 1.9073 | 1.9626 | 0.7851 | 2.471 | 0.7851 | 2.4692 | -0.5069 | 4.3214 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c1 | excess_nll_A_minus_C | 0.0048 | 1.563 | 0.0017 | 0.0079 | 0.0017 | 0.0079 | -0.0028 | 0.0125 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | nll | -4.88e-10 | -0.322 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | cos | 4.35e-09 | 0.7698 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | angle_A_minus_C_deg | 2.63e-07 | 0.8067 | -3.75e-10 | 6.26e-07 | 5.36e-08 | 6.26e-07 | -5.46e-07 | 1.07e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | rel_nll_improvement_pct | -8.8e-08 | -0.3273 | -2.56e-07 | 2.22e-07 | -2.47e-07 | 2.22e-07 | -7.56e-07 | 5.8e-07 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b1_c2 | excess_nll_A_minus_C | -5.8e-10 | -0.5146 | -1.75e-09 | 5.02e-10 | -1.75e-09 | 5.02e-10 | -3.38e-09 | 2.22e-09 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | nll | 4.54e-08 | 0.5577 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | cos | -1.08e-07 | -0.5493 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | angle_A_minus_C_deg | -1.12e-05 | -0.5488 | -3.49e-05 | 9.13e-07 | -3.49e-05 | 6.94e-07 | -6.22e-05 | 3.97e-05 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | rel_nll_improvement_pct | 1.22e-05 | 0.5604 | -7.96e-07 | 3.75e-05 | -7.96e-07 | 3.75e-05 | -4.2e-05 | 6.65e-05 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c0.5 | excess_nll_A_minus_C | 3.27e-08 | 0.5624 | -2.23e-09 | 9.99e-08 | -1.31e-09 | 9.99e-08 | -1.12e-07 | 1.77e-07 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | nll | 0.0141 | 1.0287 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | cos | -0.0028 | -1.3133 |  |  |  |  |  |  | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | angle_A_minus_C_deg | -0.6079 | -1.464 | -1.046 | -0.2201 | -1.046 | -0.3326 | -1.6395 | 0.4236 | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | rel_nll_improvement_pct | 3.1135 | 1.0314 | -0.0663 | 5.9402 | -0.0663 | 5.1157 | -4.3857 | 10.6127 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c1 | excess_nll_A_minus_C | 0.0132 | 0.9997 | -0.000369 | 0.0261 | -0.000369 | 0.0261 | -0.0196 | 0.0461 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | nll | -9.36e-10 | -0.5936 |  |  |  |  |  |  | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | cos | 2.81e-09 | 0.557 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | angle_A_minus_C_deg | 2.03e-07 | 0.5712 | -4.56e-08 | 6.11e-07 | -1.55e-08 | 6.11e-07 | -6.81e-07 | 1.09e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | rel_nll_improvement_pct | -7.97e-08 | -0.6047 | -2.32e-07 | -2.19e-09 | -2.32e-07 | -3.14e-09 | -4.07e-07 | 2.48e-07 | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P0 | mismatch_b2_c2 | excess_nll_A_minus_C | -8.22e-10 | -0.5233 | -2.63e-09 | 1.2e-10 | -2.63e-09 | 9.65e-11 | -4.72e-09 | 3.08e-09 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | nll | -4.76e-10 | -0.6213 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | cos | 6.95e-09 | 0.6826 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | angle_A_minus_C_deg | 1.09e-06 | 0.6876 | -1.37e-07 | 2.88e-06 | 8.43e-08 | 2.88e-06 | -2.85e-06 | 5.02e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | rel_nll_improvement_pct | -8.57e-08 | -0.621 | -2.44e-07 | 9.86e-09 | -2.44e-07 | -1.1e-09 | -4.28e-07 | 2.57e-07 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c0.5 | excess_nll_A_minus_C | 4.11e-10 | 0.5584 | -4.62e-11 | 1.26e-09 | -2.44e-11 | 1.26e-09 | -1.42e-09 | 2.24e-09 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | nll | 0.0014 | 0.5924 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | cos | 0.0031 | 2.452 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | angle_A_minus_C_deg | 0.7833 | 2.103 | 0.3857 | 1.1242 | 0.3857 | 1.1242 | -0.142 | 1.7086 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | rel_nll_improvement_pct | 0.3619 | 0.6091 | -0.1553 | 1.0108 | -0.0268 | 1.0108 | -1.114 | 1.8378 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c1 | excess_nll_A_minus_C | 0.0011 | 1.0955 | 3.83e-05 | 0.0021 | 3.83e-05 | 0.0021 | -0.0014 | 0.0037 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | nll | -1.22e-05 | -0.5772 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | cos | 0.00011 | 0.5774 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | angle_A_minus_C_deg | 0.0228 | 0.5774 | 6.89e-08 | 0.0685 | 5e-07 | 0.0685 | -0.0754 | 0.121 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | rel_nll_improvement_pct | -0.0039 | -0.5772 | -0.0116 | 1.6e-06 | -0.0116 | 1.04e-06 | -0.0205 | 0.0128 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b0.5_c2 | excess_nll_A_minus_C | -1.81e-05 | -0.5773 | -5.44e-05 | 4.66e-09 | -5.44e-05 | 3.06e-09 | -9.61e-05 | 5.99e-05 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | nll | 1.71e-10 | 0.3666 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | cos | -1.53e-09 | -1.0069 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | angle_A_minus_C_deg | -2.1e-07 | -1.0163 | -4.02e-07 | 8.16e-09 | -3.47e-07 | 8.16e-09 | -7.23e-07 | 3.03e-07 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | rel_nll_improvement_pct | 3.88e-08 | 0.3762 | -3.96e-08 | 1.56e-07 | -2.63e-08 | 1.56e-07 | -2.17e-07 | 2.95e-07 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c0.5 | excess_nll_A_minus_C | 1.8e-10 | 0.3851 | -1.77e-10 | 7.07e-10 | -1.15e-10 | 7.07e-10 | -9.79e-10 | 1.34e-09 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | nll | 0.0042 | 2.1904 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | cos | 0.001 | 0.9624 |  |  |  |  |  |  | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | angle_A_minus_C_deg | 1.4163 | 2.1073 | 0.6875 | 2.0117 | 0.6875 | 1.8577 | -0.2533 | 3.0859 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | rel_nll_improvement_pct | 1.3041 | 2.4973 | 0.8363 | 1.8675 | 0.9604 | 1.8675 | 0.0069 | 2.6013 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c1 | excess_nll_A_minus_C | 0.003 | 2.8695 | 0.0018 | 0.0038 | 0.0018 | 0.0037 | 0.0004 | 0.0056 | 0.95 | 3 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | nll | 2.46e-09 | 0.6047 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | cos | 1.87e-08 | 0.4948 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | angle_A_minus_C_deg | 1.1e-06 | 0.4986 | -4.59e-07 | 3.62e-06 | -2.61e-07 | 3.62e-06 | -4.38e-06 | 6.58e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | rel_nll_improvement_pct | 5.98e-07 | 0.5975 | -2.35e-08 | 1.75e-06 | 5.98e-09 | 1.75e-06 | -1.89e-06 | 3.08e-06 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b1_c2 | excess_nll_A_minus_C | 8.07e-10 | 0.3133 | -8.64e-10 | 3.77e-09 | -7.39e-10 | 3.77e-09 | -5.59e-09 | 7.21e-09 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | nll | 6.11e-09 | 0.2699 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | cos | -1.28e-08 | -0.2557 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | angle_A_minus_C_deg | -1.29e-06 | -0.246 | -7.3e-06 | 2.12e-06 | -7.3e-06 | 1.86e-06 | -1.43e-05 | 1.17e-05 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | rel_nll_improvement_pct | 1.43e-06 | 0.2635 | -1.92e-06 | 7.68e-06 | -1.77e-06 | 7.68e-06 | -1.2e-05 | 1.49e-05 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c0.5 | excess_nll_A_minus_C | 3.71e-09 | 0.227 | -7.31e-09 | 2.25e-08 | -6.22e-09 | 2.25e-08 | -3.69e-08 | 4.43e-08 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | nll | 0.0106 | 1.0662 |  |  |  |  |  |  | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | cos | -0.0033 | -2.0286 |  |  |  |  |  |  | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | angle_A_minus_C_deg | -0.6828 | -2.1731 | -0.8761 | -0.3203 | -0.8681 | -0.3203 | -1.4633 | 0.0977 | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | rel_nll_improvement_pct | 2.3988 | 1.0443 | -0.2279 | 4.0312 | -0.2279 | 3.8185 | -3.3074 | 8.1051 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c1 | excess_nll_A_minus_C | 0.0097 | 1.0589 | -0.000659 | 0.0167 | -0.000659 | 0.0155 | -0.013 | 0.0324 | 0.95 | 2 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | nll | -2.65e-10 | -0.6797 |  |  |  |  |  |  | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | cos | -4.5e-09 | -0.6152 |  |  |  |  |  |  | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | angle_A_minus_C_deg | -2.72e-07 | -0.6185 | -7.8e-07 | -1.56e-08 | -7.8e-07 | -1.73e-08 | -1.37e-06 | 8.21e-07 | 0.95 | 0 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | rel_nll_improvement_pct | -4.17e-08 | -0.6417 | -1.15e-07 | 7.39e-09 | -1.15e-07 | -7.69e-10 | -2.03e-07 | 1.2e-07 | 0.95 | 1 |
+| betabern-s2-m00.5-Binf-P1 | mismatch_b2_c2 | excess_nll_A_minus_C | 4.5e-11 | 1.2741 | 5.66e-12 | 7.39e-11 | 5.66e-12 | 6.77e-11 | -4.27e-11 | 1.33e-10 | 0.95 | 3 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | nll | -0.000681 | -0.5773 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | cos | -0.00051 | -0.5771 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | angle_A_minus_C_deg | -0.0792 | -0.577 | -0.2377 | 0.000108 | -0.2377 | 7.22e-05 | -0.4201 | 0.2618 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | rel_nll_improvement_pct | -0.1222 | -0.5773 | -0.3665 | 2.03e-06 | -0.3665 | 1.37e-06 | -0.6478 | 0.4035 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c0.5 | excess_nll_A_minus_C | -0.00028 | -0.5773 | -0.000839 | 3.71e-08 | -0.000839 | 2.48e-08 | -0.0015 | 0.000924 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | nll | -0.0032 | -1.2159 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | cos | 0.0014 | 1.2392 |  |  |  |  |  |  | 0.95 | 3 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | angle_A_minus_C_deg | 0.326 | 1.1529 | 0.0779 | 0.6338 | 0.1407 | 0.6338 | -0.3764 | 1.0284 | 0.95 | 3 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | rel_nll_improvement_pct | -0.7644 | -1.2101 | -1.3401 | -0.0886 | -1.1816 | -0.0886 | -2.3336 | 0.8048 | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c1 | excess_nll_A_minus_C | -0.0028 | -1.0357 | -0.0052 | 0.000142 | -0.0046 | 0.000142 | -0.0095 | 0.0039 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | nll | 1.49e-09 | 0.2275 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | cos | -1.79e-08 | -0.5338 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | angle_A_minus_C_deg | -1.34e-06 | -0.5329 | -4.24e-06 | 2.6e-07 | -4.24e-06 | 1.6e-07 | -7.59e-06 | 4.91e-06 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | rel_nll_improvement_pct | 1.61e-07 | 0.1463 | -8.73e-07 | 1.32e-06 | -8.73e-07 | 1.32e-06 | -2.58e-06 | 2.9e-06 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b0.5_c2 | excess_nll_A_minus_C | 1.61e-09 | 0.25 | -3.99e-09 | 8.64e-09 | -2.6e-09 | 8.64e-09 | -1.44e-08 | 1.76e-08 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | nll | 1.5e-05 | 0.5744 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | cos | -3.59e-05 | -0.5773 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | angle_A_minus_C_deg | -0.0039 | -0.5773 | -0.0117 | 6.16e-07 | -0.0117 | 5.62e-07 | -0.0207 | 0.0129 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | rel_nll_improvement_pct | 0.0029 | 0.5742 | -3.18e-05 | 0.0088 | -2.12e-05 | 0.0088 | -0.0097 | 0.0156 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c0.5 | excess_nll_A_minus_C | 1.19e-05 | 0.5741 | -1.34e-07 | 3.57e-05 | -8.91e-08 | 3.57e-05 | -3.94e-05 | 6.32e-05 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | nll | -7.59e-05 | -0.5774 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | cos | -6.33e-06 | -0.5774 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | angle_A_minus_C_deg | -0.0454 | -0.5774 | -0.1362 | 2.19e-07 | -0.1362 | -7.18e-08 | -0.2408 | 0.15 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | rel_nll_improvement_pct | -0.0207 | -0.5774 | -0.0621 | 7.7e-09 | -0.0621 | -1.63e-08 | -0.1098 | 0.0684 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c1 | excess_nll_A_minus_C | -4.64e-05 | -0.5774 | -0.000139 | 4.38e-11 | -0.000139 | -9.4e-11 | -0.000246 | 0.000153 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | nll | -1.05e-08 | -0.4471 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | cos | -1.77e-08 | -4.4187 |  |  |  |  |  |  | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | angle_A_minus_C_deg | -1.34e-06 | -4.228 | -1.69e-06 | -1.07e-06 | -1.69e-06 | -1.13e-06 | -2.12e-06 | -5.52e-07 | 0.95 | 0 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | rel_nll_improvement_pct | -1.9e-06 | -0.5106 | -6.12e-06 | 8.63e-07 | -6.12e-06 | 4.31e-07 | -1.11e-05 | 7.33e-06 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b1_c2 | excess_nll_A_minus_C | -9.98e-09 | -0.4363 | -3.58e-08 | 7.92e-09 | -3.58e-08 | 4.58e-09 | -6.68e-08 | 4.68e-08 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | nll | 0.000826 | 0.6866 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | cos | -2.97e-05 | -0.6264 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | angle_A_minus_C_deg | -0.0031 | -0.6297 | -0.0087 | 8.82e-07 | -0.0087 | -0.000172 | -0.0151 | 0.009 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | rel_nll_improvement_pct | 0.175 | 0.6909 | -1.86e-07 | 0.4655 | 0.0199 | 0.4655 | -0.4542 | 0.8043 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c0.5 | excess_nll_A_minus_C | 0.000738 | 0.7011 | -5.1e-10 | 0.0019 | 9.01e-05 | 0.0019 | -0.0019 | 0.0034 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | nll | -1.5e-09 | -0.3897 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | cos | 1.97e-09 | 0.4056 |  |  |  |  |  |  | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | angle_A_minus_C_deg | 4.28e-07 | 0.4149 | -3.01e-07 | 1.61e-06 | -2.08e-07 | 1.61e-06 | -2.13e-06 | 2.99e-06 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | rel_nll_improvement_pct | -3.13e-07 | -0.3693 | -1.26e-06 | 3.63e-07 | -1.26e-06 | 2.29e-07 | -2.42e-06 | 1.79e-06 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c1 | excess_nll_A_minus_C | -1e-09 | -0.2679 | -5.02e-09 | 2.4e-09 | -5.02e-09 | 2.4e-09 | -1.03e-08 | 8.3e-09 | 0.95 | 1 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | nll | 1.46e-09 | 0.993 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | cos | 1.52e-09 | 0.2539 |  |  |  |  |  |  | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | angle_A_minus_C_deg | 1.16e-07 | 0.249 | -3.02e-07 | 6.19e-07 | -1.91e-07 | 6.19e-07 | -1.04e-06 | 1.27e-06 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | rel_nll_improvement_pct | 1.69e-07 | 1.0476 | -1.59e-08 | 2.81e-07 | -1.59e-08 | 2.68e-07 | -2.32e-07 | 5.7e-07 | 0.95 | 2 |
+| recency-a0-b00.2-Binf-P0 | mismatch_b2_c2 | excess_nll_A_minus_C | 1.22e-09 | 0.9564 | -2.12e-10 | 2.23e-09 | -2.12e-10 | 2.03e-09 | -1.95e-09 | 4.38e-09 | 0.95 | 2 |
 
 
 ## [exploratory] Secondary metrics per cell and estimator
@@ -1364,3 +1779,279 @@ _PILOT SMOKE (pilot seeds; not evidence)_
 | n_shared_datasets | n_hash_mismatch |
 |---|---|
 | 9 | 0 |
+
+
+## [exploratory] Executed (assisted) vs autonomous success and the assisted-outcome confound (descriptive)
+
+_PILOT SMOKE (pilot seeds; not evidence)_
+
+Exploratory, descriptive (DESIGN §0 condition 3). Executed success = the outcome the supervisor observed, human interventions included; autonomous success = counterfactual robot-only rollout of the same episode (same initial state, robot uniforms and policy weight; no supervisor). rescued = executed 1 & autonomous 0; harmed = executed 0 & autonomous 1. The supervisor's belief is updated from EXECUTED outcomes, so rescues by the supervisor raise its own belief in robot competence (assisted-outcome confound); r = per-seed Pearson correlation over episodes of the true belief before episode e with that episode's executed / autonomous success. Not an input to any estimator or supervisor.
+
+
+**by_cell**
+
+| cell | n | executed_success_mean | autonomous_success_mean | rescued_frac_mean | harmed_frac_mean | r_belief_executed_mean | r_belief_executed_min | r_belief_executed_max | r_belief_executed_n_nonfinite | r_belief_autonomous_mean | r_belief_autonomous_min | r_belief_autonomous_max | r_belief_autonomous_n_nonfinite | r_exec_minus_auto_mean | r_exec_minus_auto_min | r_exec_minus_auto_max | r_exec_minus_auto_n_nonfinite |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.2-Binf-P0 | 3 | 0.7367 | 0.5267 | 0.22 | 0.01 | 0.3236 | 0.2445 | 0.4145 | 0 | 0.5589 | 0.4793 | 0.6588 | 0 | -0.2353 | -0.2444 | -0.2267 | 0 |
+| betabern-s2-m00.2-Binf-P1 | 3 | 0.73 | 0.5167 | 0.2233 | 0.01 | 0.2838 | 0.1885 | 0.3406 | 0 | 0.49 | 0.409 | 0.5905 | 0 | -0.2062 | -0.2499 | -0.148 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 3 | 0.735 | 0.5267 | 0.2167 | 0.0083 | 0.3355 | 0.271 | 0.4102 | 0 | 0.5529 | 0.487 | 0.6551 | 0 | -0.2174 | -0.2449 | -0.1913 | 0 |
+| betabern-s2-m00.5-Binf-P1 | 3 | 0.7283 | 0.5167 | 0.2217 | 0.01 | 0.297 | 0.2207 | 0.3361 | 0 | 0.488 | 0.4305 | 0.5869 | 0 | -0.191 | -0.2526 | -0.1105 | 0 |
+| betabern-s2-m00.8-Binf-P0 | 3 | 0.7317 | 0.5267 | 0.2133 | 0.0083 | 0.3227 | 0.2491 | 0.4019 | 0 | 0.5312 | 0.4512 | 0.6421 | 0 | -0.2085 | -0.2402 | -0.1831 | 0 |
+| betabern-s2-m00.8-Binf-P1 | 3 | 0.725 | 0.5167 | 0.2183 | 0.01 | 0.2845 | 0.2111 | 0.3239 | 0 | 0.4697 | 0.4053 | 0.5674 | 0 | -0.1852 | -0.2435 | -0.1179 | 0 |
+| betabern-s20-m00.2-Binf-P0 | 3 | 0.7567 | 0.5267 | 0.2383 | 0.0083 | 0.3268 | 0.228 | 0.4439 | 0 | 0.5968 | 0.5196 | 0.6792 | 0 | -0.2701 | -0.2916 | -0.2353 | 0 |
+| betabern-s20-m00.2-Binf-P1 | 3 | 0.7567 | 0.5167 | 0.2483 | 0.0083 | 0.2844 | 0.1723 | 0.3717 | 0 | 0.5354 | 0.4633 | 0.6182 | 0 | -0.251 | -0.291 | -0.2154 | 0 |
+| betabern-s20-m00.5-Binf-P0 | 3 | 0.7333 | 0.5267 | 0.215 | 0.0083 | 0.3646 | 0.2979 | 0.4552 | 0 | 0.5886 | 0.5195 | 0.6656 | 0 | -0.224 | -0.2399 | -0.2105 | 0 |
+| betabern-s20-m00.5-Binf-P1 | 3 | 0.7317 | 0.5167 | 0.2233 | 0.0083 | 0.3324 | 0.2491 | 0.3978 | 0 | 0.5231 | 0.464 | 0.6072 | 0 | -0.1907 | -0.2149 | -0.1478 | 0 |
+| betabern-s20-m00.8-Binf-P0 | 3 | 0.7067 | 0.5267 | 0.19 | 0.01 | 0.1982 | 0.1607 | 0.26 | 0 | 0.3552 | 0.306 | 0.4033 | 0 | -0.1569 | -0.1955 | -0.132 | 0 |
+| betabern-s20-m00.8-Binf-P1 | 3 | 0.7067 | 0.5167 | 0.2 | 0.01 | 0.1691 | 0.1338 | 0.187 | 0 | 0.2935 | 0.251 | 0.3282 | 0 | -0.1244 | -0.1944 | -0.0639 | 0 |
+| lapse-s2-m00.5-Binf-P0 | 3 | 0.7233 | 0.5267 | 0.2033 | 0.0067 | 0.3725 | 0.2884 | 0.4485 | 0 | 0.5644 | 0.4963 | 0.6335 | 0 | -0.1919 | -0.2079 | -0.1829 | 0 |
+| lapse-s2-m00.5-Binf-P1 | 3 | 0.7183 | 0.5167 | 0.2083 | 0.0067 | 0.3312 | 0.236 | 0.3892 | 0 | 0.5044 | 0.4426 | 0.5754 | 0 | -0.1732 | -0.2066 | -0.1267 | 0 |
+| recency-a0-b00.2-B3-P0 | 3 | 0.6483 | 0.5267 | 0.1433 | 0.0217 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.2-B3-P1 | 3 | 0.6567 | 0.5167 | 0.1617 | 0.0217 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.2-B6-P0 | 3 | 0.7917 | 0.5267 | 0.27 | 0.005 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.2-B6-P1 | 3 | 0.7967 | 0.5167 | 0.285 | 0.005 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.2-Binf-P0 | 3 | 0.8267 | 0.5267 | 0.3033 | 0.0033 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.2-Binf-P1 | 3 | 0.835 | 0.5167 | 0.3217 | 0.0033 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-B3-P0 | 3 | 0.6117 | 0.5267 | 0.0983 | 0.0133 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-B3-P1 | 3 | 0.62 | 0.5167 | 0.115 | 0.0117 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-B6-P0 | 3 | 0.6267 | 0.5267 | 0.1133 | 0.0133 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-B6-P1 | 3 | 0.6333 | 0.5167 | 0.13 | 0.0133 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-Binf-P0 | 3 | 0.6267 | 0.5267 | 0.1133 | 0.0133 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0-b00.8-Binf-P1 | 3 | 0.6333 | 0.5167 | 0.13 | 0.0133 | nan | nan | nan | 3 | nan | nan | nan | 3 | nan | nan | nan | 3 |
+| recency-a0.05-b00.2-B3-P0 | 3 | 0.6317 | 0.5267 | 0.1267 | 0.0217 | 0.5275 | 0.4934 | 0.5655 | 0 | 0.6013 | 0.548 | 0.6723 | 0 | -0.0737 | -0.1068 | -0.0243 | 0 |
+| recency-a0.05-b00.2-B3-P1 | 3 | 0.645 | 0.5167 | 0.1483 | 0.02 | 0.4776 | 0.4665 | 0.4983 | 0 | 0.5364 | 0.4864 | 0.6092 | 0 | -0.0588 | -0.1109 | -0.0183 | 0 |
+| recency-a0.05-b00.2-B6-P0 | 3 | 0.71 | 0.5267 | 0.1967 | 0.0133 | 0.3712 | 0.299 | 0.4632 | 0 | 0.5997 | 0.5258 | 0.6751 | 0 | -0.2285 | -0.2469 | -0.2119 | 0 |
+| recency-a0.05-b00.2-B6-P1 | 3 | 0.7117 | 0.5167 | 0.2083 | 0.0133 | 0.3256 | 0.2627 | 0.3867 | 0 | 0.5336 | 0.474 | 0.6126 | 0 | -0.208 | -0.2259 | -0.1869 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | 3 | 0.7283 | 0.5267 | 0.215 | 0.0133 | 0.3203 | 0.2233 | 0.429 | 0 | 0.5928 | 0.5106 | 0.6725 | 0 | -0.2726 | -0.2874 | -0.2435 | 0 |
+| recency-a0.05-b00.2-Binf-P1 | 3 | 0.725 | 0.5167 | 0.2233 | 0.015 | 0.2834 | 0.1823 | 0.36 | 0 | 0.5312 | 0.4647 | 0.6123 | 0 | -0.2478 | -0.2825 | -0.2086 | 0 |
+| recency-a0.05-b00.8-B3-P0 | 3 | 0.64 | 0.5267 | 0.1317 | 0.0183 | 0.4128 | 0.3758 | 0.466 | 0 | 0.506 | 0.4671 | 0.569 | 0 | -0.0932 | -0.1029 | -0.0853 | 0 |
+| recency-a0.05-b00.8-B3-P1 | 3 | 0.6433 | 0.5167 | 0.145 | 0.0183 | 0.3718 | 0.335 | 0.3953 | 0 | 0.4365 | 0.401 | 0.497 | 0 | -0.0647 | -0.1018 | -0.0265 | 0 |
+| recency-a0.05-b00.8-B6-P0 | 3 | 0.6967 | 0.5267 | 0.1833 | 0.0133 | 0.3317 | 0.2795 | 0.4086 | 0 | 0.525 | 0.4627 | 0.5937 | 0 | -0.1933 | -0.2115 | -0.1832 | 0 |
+| recency-a0.05-b00.8-B6-P1 | 3 | 0.695 | 0.5167 | 0.1917 | 0.0133 | 0.2921 | 0.2409 | 0.3332 | 0 | 0.4486 | 0.4037 | 0.5133 | 0 | -0.1566 | -0.1801 | -0.1268 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | 3 | 0.7017 | 0.5267 | 0.19 | 0.015 | 0.321 | 0.2473 | 0.4086 | 0 | 0.5237 | 0.4587 | 0.5937 | 0 | -0.2027 | -0.2115 | -0.1851 | 0 |
+| recency-a0.05-b00.8-Binf-P1 | 3 | 0.7017 | 0.5167 | 0.2 | 0.015 | 0.2778 | 0.2049 | 0.3265 | 0 | 0.45 | 0.4016 | 0.5194 | 0 | -0.1721 | -0.1967 | -0.1268 | 0 |
+| recency-a0.3-b00.2-B3-P0 | 3 | 0.6317 | 0.5267 | 0.12 | 0.015 | 0.461 | 0.4103 | 0.5249 | 0 | 0.5256 | 0.4551 | 0.6261 | 0 | -0.0646 | -0.1012 | -0.0072 | 0 |
+| recency-a0.3-b00.2-B3-P1 | 3 | 0.6383 | 0.5167 | 0.1367 | 0.015 | 0.4052 | 0.3466 | 0.4631 | 0 | 0.4612 | 0.3988 | 0.5593 | 0 | -0.056 | -0.0962 | 0.0072 | 0 |
+| recency-a0.3-b00.2-B6-P0 | 3 | 0.7033 | 0.5267 | 0.19 | 0.0133 | 0.2389 | 0.1655 | 0.3447 | 0 | 0.4924 | 0.3933 | 0.6082 | 0 | -0.2535 | -0.2691 | -0.2278 | 0 |
+| recency-a0.3-b00.2-B6-P1 | 3 | 0.71 | 0.5167 | 0.2067 | 0.0133 | 0.1757 | 0.1266 | 0.2355 | 0 | 0.4249 | 0.3266 | 0.5326 | 0 | -0.2492 | -0.2971 | -0.1999 | 0 |
+| recency-a0.3-b00.2-Binf-P0 | 3 | 0.71 | 0.5267 | 0.1967 | 0.0133 | 0.2187 | 0.118 | 0.3333 | 0 | 0.4729 | 0.3561 | 0.6074 | 0 | -0.2541 | -0.2741 | -0.2381 | 0 |
+| recency-a0.3-b00.2-Binf-P1 | 3 | 0.7167 | 0.5167 | 0.2133 | 0.0133 | 0.1625 | 0.0802 | 0.2213 | 0 | 0.415 | 0.3092 | 0.5298 | 0 | -0.2525 | -0.3085 | -0.2201 | 0 |
+| recency-a0.3-b00.8-B3-P0 | 3 | 0.6317 | 0.5267 | 0.12 | 0.015 | 0.4438 | 0.4063 | 0.5032 | 0 | 0.505 | 0.4351 | 0.6113 | 0 | -0.0611 | -0.1081 | -0.0131 | 0 |
+| recency-a0.3-b00.8-B3-P1 | 3 | 0.6383 | 0.5167 | 0.1367 | 0.015 | 0.386 | 0.341 | 0.4391 | 0 | 0.4394 | 0.3776 | 0.5414 | 0 | -0.0534 | -0.1024 | 0.000337 | 0 |
+| recency-a0.3-b00.8-B6-P0 | 3 | 0.6967 | 0.5267 | 0.1833 | 0.0133 | 0.2505 | 0.1938 | 0.3426 | 0 | 0.4806 | 0.3834 | 0.5987 | 0 | -0.2301 | -0.2561 | -0.1896 | 0 |
+| recency-a0.3-b00.8-B6-P1 | 3 | 0.7033 | 0.5167 | 0.2 | 0.0133 | 0.1877 | 0.1568 | 0.2324 | 0 | 0.4129 | 0.317 | 0.5215 | 0 | -0.2252 | -0.2891 | -0.1602 | 0 |
+| recency-a0.3-b00.8-Binf-P0 | 3 | 0.705 | 0.5267 | 0.1917 | 0.0133 | 0.2208 | 0.1178 | 0.3313 | 0 | 0.4589 | 0.3395 | 0.5981 | 0 | -0.2381 | -0.2669 | -0.2217 | 0 |
+| recency-a0.3-b00.8-Binf-P1 | 3 | 0.7117 | 0.5167 | 0.2083 | 0.0133 | 0.1641 | 0.0795 | 0.2181 | 0 | 0.4005 | 0.2918 | 0.5189 | 0 | -0.2364 | -0.3009 | -0.196 | 0 |
+| threshold_fatigue-s2-m00.5-Binf-P0 | 3 | 0.6867 | 0.5267 | 0.1633 | 0.0033 | 0.3605 | 0.3353 | 0.3953 | 0 | 0.5612 | 0.5353 | 0.6129 | 0 | -0.2007 | -0.2176 | -0.1844 | 0 |
+| threshold_fatigue-s2-m00.5-Binf-P1 | 3 | 0.67 | 0.5167 | 0.1583 | 0.005 | 0.3015 | 0.2618 | 0.35 | 0 | 0.4906 | 0.4409 | 0.5558 | 0 | -0.189 | -0.2058 | -0.1791 | 0 |
+
+
+**by_round (key cells; all cells in the CSV)**
+
+| cell | round | n | checkpoint_weight | mean_true_belief | success_rate | autonomous_success_rate | rescued_frac | harmed_frac | success_rate_ordinary | autonomous_success_rate_ordinary | rescued_frac_ordinary | harmed_frac_ordinary |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| betabern-s2-m00.5-Binf-P0 | 0 | 3 | 0 | 0.4545 | 0.4667 | 0.0333 | 0.4333 | 0 | 0.4667 | 0.0333 | 0.4333 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 1 | 3 | 0.1111 | 0.473 | 0.4667 | 0.1333 | 0.3333 | 0 | 0.4667 | 0.1333 | 0.3333 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 2 | 3 | 0.2222 | 0.4909 | 0.5667 | 0.2667 | 0.3167 | 0.0167 | 0.5667 | 0.2667 | 0.3167 | 0.0167 |
+| betabern-s2-m00.5-Binf-P0 | 3 | 3 | 0.3333 | 0.5117 | 0.6333 | 0.3167 | 0.3333 | 0.0167 | 0.6333 | 0.3167 | 0.3333 | 0.0167 |
+| betabern-s2-m00.5-Binf-P0 | 4 | 3 | 0.4444 | 0.5558 | 0.7167 | 0.4667 | 0.2667 | 0.0167 | 0.7167 | 0.4667 | 0.2667 | 0.0167 |
+| betabern-s2-m00.5-Binf-P0 | 5 | 3 | 0.5556 | 0.5906 | 0.8 | 0.6333 | 0.2 | 0.0333 | 0.8 | 0.6333 | 0.2 | 0.0333 |
+| betabern-s2-m00.5-Binf-P0 | 6 | 3 | 0.6667 | 0.6213 | 0.8167 | 0.75 | 0.0667 | 0 | 0.8167 | 0.75 | 0.0667 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 7 | 3 | 0.7778 | 0.654 | 0.9167 | 0.8 | 0.1167 | 0 | 0.9167 | 0.8 | 0.1167 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 8 | 3 | 0.8889 | 0.6871 | 0.9833 | 0.9 | 0.0833 | 0 | 0.9833 | 0.9 | 0.0833 | 0 |
+| betabern-s2-m00.5-Binf-P0 | 9 | 3 | 1 | 0.718 | 0.9833 | 0.9667 | 0.0167 | 0 | 0.9833 | 0.9667 | 0.0167 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | 0 | 3 | 0 | 0.3203 | 0.55 | 0.0333 | 0.5167 | 0 | 0.55 | 0.0333 | 0.5167 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | 1 | 3 | 0.1111 | 0.4568 | 0.5 | 0.1333 | 0.3667 | 0 | 0.5 | 0.1333 | 0.3667 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | 2 | 3 | 0.2222 | 0.5193 | 0.5667 | 0.2667 | 0.3167 | 0.0167 | 0.5667 | 0.2667 | 0.3167 | 0.0167 |
+| recency-a0.05-b00.2-Binf-P0 | 3 | 3 | 0.3333 | 0.5348 | 0.5833 | 0.3167 | 0.2833 | 0.0167 | 0.5833 | 0.3167 | 0.2833 | 0.0167 |
+| recency-a0.05-b00.2-Binf-P0 | 4 | 3 | 0.4444 | 0.6069 | 0.6667 | 0.4667 | 0.2167 | 0.0167 | 0.6667 | 0.4667 | 0.2167 | 0.0167 |
+| recency-a0.05-b00.2-Binf-P0 | 5 | 3 | 0.5556 | 0.6918 | 0.7833 | 0.6333 | 0.1833 | 0.0333 | 0.7833 | 0.6333 | 0.1833 | 0.0333 |
+| recency-a0.05-b00.2-Binf-P0 | 6 | 3 | 0.6667 | 0.7367 | 0.7833 | 0.75 | 0.05 | 0.0167 | 0.7833 | 0.75 | 0.05 | 0.0167 |
+| recency-a0.05-b00.2-Binf-P0 | 7 | 3 | 0.7778 | 0.8221 | 0.9167 | 0.8 | 0.1167 | 0 | 0.9167 | 0.8 | 0.1167 | 0 |
+| recency-a0.05-b00.2-Binf-P0 | 8 | 3 | 0.8889 | 0.8986 | 0.9667 | 0.9 | 0.0833 | 0.0167 | 0.9667 | 0.9 | 0.0833 | 0.0167 |
+| recency-a0.05-b00.2-Binf-P0 | 9 | 3 | 1 | 0.9406 | 0.9667 | 0.9667 | 0.0167 | 0.0167 | 0.9667 | 0.9667 | 0.0167 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 0 | 3 | 0 | 0.6095 | 0.3333 | 0.0333 | 0.3 | 0 | 0.3333 | 0.0333 | 0.3 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | 1 | 3 | 0.1111 | 0.5159 | 0.4833 | 0.1333 | 0.3667 | 0.0167 | 0.4833 | 0.1333 | 0.3667 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 2 | 3 | 0.2222 | 0.5209 | 0.55 | 0.2667 | 0.3 | 0.0167 | 0.55 | 0.2667 | 0.3 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 3 | 3 | 0.3333 | 0.5267 | 0.5667 | 0.3167 | 0.2667 | 0.0167 | 0.5667 | 0.3167 | 0.2667 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 4 | 3 | 0.4444 | 0.6014 | 0.6667 | 0.4667 | 0.2167 | 0.0167 | 0.6667 | 0.4667 | 0.2167 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 5 | 3 | 0.5556 | 0.6898 | 0.7833 | 0.6333 | 0.1833 | 0.0333 | 0.7833 | 0.6333 | 0.1833 | 0.0333 |
+| recency-a0.05-b00.8-Binf-P0 | 6 | 3 | 0.6667 | 0.736 | 0.7833 | 0.75 | 0.05 | 0.0167 | 0.7833 | 0.75 | 0.05 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 7 | 3 | 0.7778 | 0.8218 | 0.9167 | 0.8 | 0.1167 | 0 | 0.9167 | 0.8 | 0.1167 | 0 |
+| recency-a0.05-b00.8-Binf-P0 | 8 | 3 | 0.8889 | 0.8986 | 0.9667 | 0.9 | 0.0833 | 0.0167 | 0.9667 | 0.9 | 0.0833 | 0.0167 |
+| recency-a0.05-b00.8-Binf-P0 | 9 | 3 | 1 | 0.9406 | 0.9667 | 0.9667 | 0.0167 | 0.0167 | 0.9667 | 0.9667 | 0.0167 | 0.0167 |
+
+
+## [prespecified-estimation] Interval-method agreement: percentile (primary) vs BCa vs t on decision-relevant endpoints
+
+_PILOT SMOKE (pilot seeds; not evidence)_
+
+Percentile intervals are PRIMARY (prespecified) and alone decide; BCa and t are sensitivity checks (DESIGN §1, condition 9). A row with agree = no is reported as method-fragile; the decision is never changed. Effect-size intervals are not decision-relevant and are not listed.
+
+Checked 116 decision-relevant endpoint/decision rows; **38 where percentile, BCa and t disagree** (listed first).
+
+
+**disagreements**
+
+| section | cell | endpoint | criterion | pct | bca | t | agree | mean | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| H1_primary | betabern-s2-m00.5-Binf-P0 | nll | 95% lower bound > 0 | yes | yes | no | no | 0.0063 | 0.0021 | 0.0086 | 0.0021 | 0.0085 | -0.0027 | 0.0154 |
+| H1_primary | betabern-s2-m00.5-Binf-P0 | cos | 95% lower bound > 0 | yes | yes | no | no | 0.00093 | 0.000496 | 0.0017 | 0.000543 | 0.0017 | -0.000642 | 0.0025 |
+| H1_primary | betabern-s2-m00.5-Binf-P0 | DECISION (both endpoints) | H1 rule | yes | yes | no | no |  |  |  |  |  |  |  |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | nll | 95% lower bound > 0 | yes | yes | no | no | 0.0042 | 0.0023 | 0.0061 | 0.0023 | 0.0061 | -0.000562 | 0.0089 |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | cos | 95% lower bound > 0 | yes | yes | no | no | 0.001 | 0.000211 | 0.0023 | 0.000358 | 0.0023 | -0.0017 | 0.0037 |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | DECISION (both endpoints) | H1 rule | yes | yes | no | no |  |  |  |  |  |  |  |
+| H2 | betabern-s2-m00.5-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0064 | 0.002 | 0.0119 | 0.0031 | 0.0119 | -0.0063 | 0.019 |
+| H2 | betabern-s2-m00.5-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0115 | 0.002 | 0.0217 | 0.002 | 0.0217 | -0.0129 | 0.036 |
+| H2 | recency-a0-b00.2-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | 1.94e-05 | 1.17e-05 | 3.13e-05 | 1.29e-05 | 3.13e-05 | -6.38e-06 | 4.53e-05 |
+| H2 | recency-a0-b00.2-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | yes | no | no | -0.00044 | -0.0011 | 5.58e-05 | -0.0011 | -3.95e-05 | -0.002 | 0.0011 |
+| H2 | recency-a0-b00.2-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0136 | -0.0296 | -0.0052 | -0.0296 | -0.0055 | -0.048 | 0.0208 |
+| H2 | recency-a0-b00.8-Binf-P0 | excess_nll | 95% CI excludes 0 | yes | yes | no | no | -0.000106 | -0.000246 | -1.62e-05 | -0.000246 | -2.92e-05 | -0.000411 | 0.000199 |
+| H2 | recency-a0-b00.8-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0013 | -0.002 | -0.000632 | -0.002 | -0.000632 | -0.003 | 0.000473 |
+| H2 | recency-a0-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0111 | -0.019 | -0.0038 | -0.019 | -0.0061 | -0.03 | 0.0078 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0154 | 0.0005 | 0.0255 | 0.0005 | 0.0237 | -0.0173 | 0.048 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | -0.0027 | -0.0048 | -0.001 | -0.0048 | -0.0015 | -0.0074 | 0.002 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | excess_nll | 95% CI excludes 0 | yes | yes | no | no | 0.000137 | 5.8e-05 | 0.000234 | 5.8e-05 | 0.000234 | -8.37e-05 | 0.000358 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0194 | 0.0045 | 0.0344 | 0.0045 | 0.0344 | -0.0177 | 0.0566 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | 0.005 | 0.000748 | 0.0094 | 0.000748 | 0.0094 | -0.0058 | 0.0158 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | 0.0014 | 0.000294 | 0.0028 | 0.000588 | 0.0028 | -0.0017 | 0.0045 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0067 | 0.005 | 0.01 | 0.005 | 0.01 | -0.000504 | 0.0138 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0318 | 0.0065 | 0.0446 | 0.0065 | 0.0445 | -0.0226 | 0.0862 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0468 | -0.102 | -0.0131 | -0.102 | -0.0171 | -0.1665 | 0.0729 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | 0.0014 | 0.000282 | 0.0027 | 0.00059 | 0.0027 | -0.0017 | 0.0045 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0067 | 0.005 | 0.01 | 0.005 | 0.01 | -0.000504 | 0.0138 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0318 | 0.0065 | 0.0446 | 0.0065 | 0.0445 | -0.0226 | 0.0862 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | se_alpha | 95% CI excludes 0 | yes | yes | no | no | 1.94e-05 | 1.17e-05 | 3.13e-05 | 1.29e-05 | 3.13e-05 | -6.38e-06 | 4.53e-05 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | se_b0 | 95% CI excludes 0 | no | yes | no | no | -0.00044 | -0.0011 | 5.58e-05 | -0.0011 | -3.95e-05 | -0.002 | 0.0011 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0136 | -0.0296 | -0.0052 | -0.0296 | -0.0055 | -0.048 | 0.0208 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | se_b0 | 95% CI excludes 0 | yes | yes | no | no | -0.0013 | -0.002 | -0.000632 | -0.002 | -0.000801 | -0.003 | 0.000473 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0111 | -0.019 | -0.0038 | -0.019 | -0.0061 | -0.03 | 0.0078 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | yes | no | no | -0.0083 | -0.025 | 0 | -0.025 | -9.25e-18 | -0.0442 | 0.0275 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | region95_area | 95% CI excludes 0 | yes | yes | no | no | 0.0025 | 0.000313 | 0.0055 | 0.000729 | 0.0055 | -0.0043 | 0.0092 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | se_b0 | 95% CI excludes 0 | yes | yes | no | no | 0.005 | 0.000748 | 0.0094 | 0.000748 | 0.0094 | -0.0058 | 0.0158 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | no | yes | no | no | -0.0278 | -0.0604 | 0.000263 | -0.0604 | -0.0076 | -0.1038 | 0.0481 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0468 | -0.102 | -0.0131 | -0.102 | -0.0171 | -0.1665 | 0.0729 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 |
+
+
+**all**
+
+| section | cell | endpoint | criterion | pct | bca | t | agree | mean | pct_lo | pct_hi | bca_lo | bca_hi | t_lo | t_hi |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| H1_primary | betabern-s2-m00.5-Binf-P0 | nll | 95% lower bound > 0 | yes | yes | no | no | 0.0063 | 0.0021 | 0.0086 | 0.0021 | 0.0085 | -0.0027 | 0.0154 |
+| H1_primary | betabern-s2-m00.5-Binf-P0 | cos | 95% lower bound > 0 | yes | yes | no | no | 0.00093 | 0.000496 | 0.0017 | 0.000543 | 0.0017 | -0.000642 | 0.0025 |
+| H1_primary | betabern-s2-m00.5-Binf-P0 | DECISION (both endpoints) | H1 rule | yes | yes | no | no |  |  |  |  |  |  |  |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | nll | 95% lower bound > 0 | yes | yes | no | no | 0.0042 | 0.0023 | 0.0061 | 0.0023 | 0.0061 | -0.000562 | 0.0089 |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | cos | 95% lower bound > 0 | yes | yes | no | no | 0.001 | 0.000211 | 0.0023 | 0.000358 | 0.0023 | -0.0017 | 0.0037 |
+| H1_secondary_arm | betabern-s2-m00.5-Binf-P1 | DECISION (both endpoints) | H1 rule | yes | yes | no | no |  |  |  |  |  |  |  |
+| H3 | recency-a0-b00.2-Binf-P0 | nll | 90% CI inside ±0.02 | yes | yes | yes | yes | -7.59e-05 | -0.000152 | -5.68e-11 | -0.000228 | -5.68e-11 | -0.000298 | 0.000146 |
+| H3 | recency-a0-b00.2-Binf-P0 | cos | 90% CI inside ±0.05 | yes | yes | yes | yes | -6.33e-06 | -1.27e-05 | -4.17e-11 | -1.9e-05 | -4.17e-11 | -2.48e-05 | 1.22e-05 |
+| H3 | recency-a0-b00.8-Binf-P0 | nll | 90% CI inside ±0.02 | yes | yes | yes | yes | 4.51e-05 | -4.4e-08 | 9.03e-05 | -4.4e-08 | 0.000135 | -8.68e-05 | 0.000177 |
+| H3 | recency-a0-b00.8-Binf-P0 | cos | 90% CI inside ±0.05 | yes | yes | yes | yes | -4.94e-06 | -9.88e-06 | -5.06e-09 | -1.48e-05 | -5.06e-09 | -1.93e-05 | 9.46e-06 |
+| H3 | all (IUT) | DECISION (IUT) | H3 rule | yes | yes | yes | yes |  |  |  |  |  |  |  |
+| H2 | betabern-s2-m00.5-Binf-P0 | nll | 95% CI excludes 0 | no | no | no | yes | 0.0015 | -0.0013 | 0.0036 | -0.0013 | 0.0031 | -0.0048 | 0.0077 |
+| H2 | betabern-s2-m00.5-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | -0.000153 | -0.000604 | 7.69e-05 | -0.000604 | 7.38e-05 | -0.0011 | 0.000816 |
+| H2 | betabern-s2-m00.5-Binf-P0 | excess_nll | 95% CI excludes 0 | no | no | no | yes | -0.000367 | -0.000709 | 6.15e-05 | -0.000624 | 6.15e-05 | -0.0013 | 0.000608 |
+| H2 | betabern-s2-m00.5-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 11 | -6 | 35 | -2.6667 | 35 | -42.1048 | 64.1048 |
+| H2 | betabern-s2-m00.5-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0064 | 0.002 | 0.0119 | 0.0031 | 0.0119 | -0.0063 | 0.019 |
+| H2 | betabern-s2-m00.5-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0115 | 0.002 | 0.0217 | 0.002 | 0.0217 | -0.0129 | 0.036 |
+| H2 | betabern-s2-m00.5-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.000287 | -0.0014 | 0.000484 | -0.0014 | 0.00034 | -0.0027 | 0.0022 |
+| H2 | betabern-s2-m00.5-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0011 | -0.0045 | 0.0022 | -0.0045 | 0.0022 | -0.0094 | 0.0072 |
+| H2 | betabern-s2-m00.5-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0013 | -0.0053 | 0.0045 | -0.0046 | 0.0045 | -0.0142 | 0.0116 |
+| H2 | recency-a0-b00.2-Binf-P0 | nll | 95% CI excludes 0 | no | no | no | yes | 0.000111 | -3.3e-05 | 0.000396 | -3.21e-05 | 0.000396 | -0.000503 | 0.000725 |
+| H2 | recency-a0-b00.2-Binf-P0 | cos | 95% CI excludes 0 | yes | yes | yes | yes | -0.000105 | -0.000139 | -7.07e-05 | -0.000139 | -7.07e-05 | -0.000189 | -2.06e-05 |
+| H2 | recency-a0-b00.2-Binf-P0 | excess_nll | 95% CI excludes 0 | no | no | no | yes | 1.77e-05 | -7.5e-05 | 0.000122 | -4.8e-05 | 0.000122 | -0.000228 | 0.000264 |
+| H2 | recency-a0-b00.2-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | -4 | -14 | 4 | -14 | 2 | -26.7675 | 18.7675 |
+| H2 | recency-a0-b00.2-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2 | recency-a0-b00.2-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2 | recency-a0-b00.2-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | 1.94e-05 | 1.17e-05 | 3.13e-05 | 1.29e-05 | 3.13e-05 | -6.38e-06 | 4.53e-05 |
+| H2 | recency-a0-b00.2-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | yes | no | no | -0.00044 | -0.0011 | 5.58e-05 | -0.0011 | -3.95e-05 | -0.002 | 0.0011 |
+| H2 | recency-a0-b00.2-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0136 | -0.0296 | -0.0052 | -0.0296 | -0.0055 | -0.048 | 0.0208 |
+| H2 | recency-a0-b00.8-Binf-P0 | nll | 95% CI excludes 0 | no | no | no | yes | 8.88e-05 | -4.1e-05 | 0.000267 | -1.4e-05 | 0.000267 | -0.000308 | 0.000486 |
+| H2 | recency-a0-b00.8-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | -3.28e-05 | -0.000268 | 0.000116 | -0.000268 | 9.53e-05 | -0.000545 | 0.000479 |
+| H2 | recency-a0-b00.8-Binf-P0 | excess_nll | 95% CI excludes 0 | yes | yes | no | no | -0.000106 | -0.000246 | -1.62e-05 | -0.000246 | -2.92e-05 | -0.000411 | 0.000199 |
+| H2 | recency-a0-b00.8-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 5.6667 | -11 | 31 | -8.3333 | 31 | -49.732 | 61.0654 |
+| H2 | recency-a0-b00.8-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2 | recency-a0-b00.8-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2 | recency-a0-b00.8-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | yes | yes | -0.000115 | -0.000163 | -7.5e-05 | -0.000163 | -7.5e-05 | -0.000226 | -4.26e-06 |
+| H2 | recency-a0-b00.8-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0013 | -0.002 | -0.000632 | -0.002 | -0.000632 | -0.003 | 0.000473 |
+| H2 | recency-a0-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0111 | -0.019 | -0.0038 | -0.019 | -0.0061 | -0.03 | 0.0078 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | nll | 95% CI excludes 0 | no | no | no | yes | -0.0013 | -0.0025 | 0.000149 | -0.0022 | 0.000149 | -0.0046 | 0.002 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | 2.54e-05 | -4.44e-05 | 0.000122 | -3.01e-05 | 0.000122 | -0.00019 | 0.00024 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | excess_nll | 95% CI excludes 0 | no | no | no | yes | 5.66e-05 | -5.32e-05 | 0.000113 | -5.32e-05 | 0.000112 | -0.00018 | 0.000293 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 8 | -9 | 33 | -6 | 33 | -46.9326 | 62.9326 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | no | no | no | yes | -0.0025 | -0.004 | 5.28e-08 | -0.0038 | 5.28e-08 | -0.0079 | 0.0029 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0154 | 0.0005 | 0.0255 | 0.0005 | 0.0237 | -0.0173 | 0.048 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -3.32e-08 | -0.0014 | 0.000894 | -0.0014 | 0.000749 | -0.003 | 0.003 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.001 | -0.0036 | 0.0018 | -0.0036 | 0.0018 | -0.0078 | 0.0058 |
+| H2 | recency-a0.05-b00.2-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0094 | -0.0152 | 0.0022 | -0.0152 | 0.0022 | -0.0343 | 0.0156 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | -0.0027 | -0.0048 | -0.001 | -0.0048 | -0.0015 | -0.0074 | 0.002 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | -8.43e-05 | -0.000349 | 0.000164 | -0.000349 | 8.67e-05 | -0.000722 | 0.000554 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | excess_nll | 95% CI excludes 0 | yes | yes | no | no | 0.000137 | 5.8e-05 | 0.000234 | 5.8e-05 | 0.000234 | -8.37e-05 | 0.000358 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 10.6667 | -9 | 33 | -3.3333 | 33 | -41.8147 | 63.1481 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | no | no | no | yes | 0.00089 | -0.0035 | 0.006 | -0.0023 | 0.006 | -0.011 | 0.0127 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0194 | 0.0045 | 0.0344 | 0.0045 | 0.0344 | -0.0177 | 0.0566 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | 0.0012 | -0.000601 | 0.0033 | -0.000601 | 0.0033 | -0.0036 | 0.006 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | 0.005 | 0.000748 | 0.0094 | 0.000748 | 0.0094 | -0.0058 | 0.0158 |
+| H2 | recency-a0.05-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0278 | -0.0604 | 0.000263 | -0.0604 | 0.000263 | -0.1038 | 0.0481 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | 0.0014 | 0.000294 | 0.0028 | 0.000588 | 0.0028 | -0.0017 | 0.0045 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | 0.000144 | -3.82e-05 | 0.000236 | -3.82e-05 | 0.000235 | -0.000248 | 0.000535 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | excess_nll | 95% CI excludes 0 | no | no | no | yes | -3.87e-05 | -0.000177 | 3.93e-05 | -0.000177 | 3.33e-05 | -0.000336 | 0.000259 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 8.3333 | -15 | 33 | -15 | 33 | -51.3549 | 68.0216 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0067 | 0.005 | 0.01 | 0.005 | 0.01 | -0.000504 | 0.0138 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0318 | 0.0065 | 0.0446 | 0.0065 | 0.0445 | -0.0226 | 0.0862 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.001 | -0.0022 | 0.000808 | -0.0021 | 0.000808 | -0.0051 | 0.003 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0035 | -0.0103 | 0.0012 | -0.0103 | 0.00034 | -0.0186 | 0.0115 |
+| H2 | recency-a0.3-b00.2-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0468 | -0.102 | -0.0131 | -0.102 | -0.0171 | -0.1665 | 0.0729 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | nll | 95% CI excludes 0 | yes | yes | no | no | 0.0014 | 0.000282 | 0.0027 | 0.00059 | 0.0027 | -0.0017 | 0.0045 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | cos | 95% CI excludes 0 | no | no | no | yes | 0.000158 | -2.67e-05 | 0.000267 | -2.67e-05 | 0.000256 | -0.000242 | 0.000557 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | excess_nll | 95% CI excludes 0 | no | no | no | yes | -1.39e-05 | -0.000119 | 6.84e-05 | -0.000119 | 4.85e-05 | -0.000252 | 0.000224 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | eligible_probe_minus_noprobe | 95% CI excludes 0 | no | no | no | yes | 8.3333 | -15 | 33 | -15 | 33 | -51.3549 | 68.0216 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | belief_path_mean_diff | 95% CI excludes 0 | yes | yes | no | no | 0.0067 | 0.005 | 0.01 | 0.005 | 0.01 | -0.000504 | 0.0138 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | belief_path_mean_absdiff | 95% CI excludes 0 | yes | yes | no | no | 0.0318 | 0.0065 | 0.0446 | 0.0065 | 0.0445 | -0.0226 | 0.0862 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | se_alpha_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0013 | -0.0022 | 0.000105 | -0.002 | 0.000105 | -0.0043 | 0.0017 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | se_b0_noprobe_minus_probe | 95% CI excludes 0 | no | no | no | yes | -0.0048 | -0.01 | 0.0017 | -0.0087 | 0.0017 | -0.0196 | 0.01 |
+| H2 | recency-a0.3-b00.8-Binf-P0 | theta_se_deg_noprobe_minus_probe | 95% CI excludes 0 | yes | yes | no | no | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | -0.0017 | -0.005 | 8.67e-19 | -0.005 | 5.78e-19 | -0.0088 | 0.0055 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | no | no | yes | -1.85e-17 | -0.025 | 0.025 | -0.025 | 0.025 | -0.0621 | 0.0621 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | -0.00025 | -0.001 | 0.000188 | -0.001 | 0.000146 | -0.0019 | 0.0014 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | se_alpha | 95% CI excludes 0 | no | no | no | yes | -0.000287 | -0.0014 | 0.000484 | -0.0014 | 0.00034 | -0.0027 | 0.0022 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | se_b0 | 95% CI excludes 0 | no | no | no | yes | -0.0011 | -0.0045 | 0.0022 | -0.0045 | 0.0022 | -0.0094 | 0.0072 |
+| H2_profiles | betabern-s2-m00.5-Binf-P0 | theta_se_deg | 95% CI excludes 0 | no | no | no | yes | -0.0013 | -0.0053 | 0.0045 | -0.0046 | 0.0045 | -0.0142 | 0.0116 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | no | no | yes | -9.25e-18 | -0.025 | 0.025 | -0.025 | 0.025 | -0.0621 | 0.0621 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | 0 | -3.13e-05 | 3.13e-05 | -3.13e-05 | 3.13e-05 | -7.76e-05 | 7.76e-05 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | se_alpha | 95% CI excludes 0 | yes | yes | no | no | 1.94e-05 | 1.17e-05 | 3.13e-05 | 1.29e-05 | 3.13e-05 | -6.38e-06 | 4.53e-05 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | se_b0 | 95% CI excludes 0 | no | yes | no | no | -0.00044 | -0.0011 | 5.58e-05 | -0.0011 | -3.95e-05 | -0.002 | 0.0011 |
+| H2_profiles | recency-a0-b00.2-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0136 | -0.0296 | -0.0052 | -0.0296 | -0.0055 | -0.048 | 0.0208 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | no | no | yes | 0.0083 | 0 | 0.025 | 0 | 0.025 | -0.0275 | 0.0442 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | -1.04e-05 | -3.13e-05 | 5.42e-19 | -3.13e-05 | 3.61e-19 | -5.52e-05 | 3.44e-05 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | se_alpha | 95% CI excludes 0 | yes | yes | yes | yes | -0.000115 | -0.000163 | -7.5e-05 | -0.000163 | -8.56e-05 | -0.000226 | -4.26e-06 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | se_b0 | 95% CI excludes 0 | yes | yes | no | no | -0.0013 | -0.002 | -0.000632 | -0.002 | -0.000801 | -0.003 | 0.000473 |
+| H2_profiles | recency-a0-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0111 | -0.019 | -0.0038 | -0.019 | -0.0061 | -0.03 | 0.0078 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | 0.0025 | -0.0025 | 0.005 | -0.0025 | 0.005 | -0.0083 | 0.0133 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | yes | no | no | -0.0083 | -0.025 | 0 | -0.025 | -9.25e-18 | -0.0442 | 0.0275 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | -0.000167 | -0.002 | 0.000969 | -0.002 | 0.000833 | -0.0042 | 0.0039 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | se_alpha | 95% CI excludes 0 | no | no | no | yes | -3.32e-08 | -0.0014 | 0.000894 | -0.0014 | 0.000749 | -0.003 | 0.003 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | se_b0 | 95% CI excludes 0 | no | no | no | yes | -0.001 | -0.0036 | 0.0018 | -0.0036 | 0.0018 | -0.0078 | 0.0058 |
+| H2_profiles | recency-a0.05-b00.2-Binf-P0 | theta_se_deg | 95% CI excludes 0 | no | no | no | yes | -0.0094 | -0.0152 | 0.0022 | -0.0152 | 0.0022 | -0.0343 | 0.0156 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | width95_alpha | 95% CI excludes 0 | yes | yes | yes | yes | 0.0058 | 0.005 | 0.0075 | 0.005 | 0.0075 | 0.0022 | 0.0094 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | no | no | yes | 0.025 | 0 | 0.05 | 0 | 0.05 | -0.0371 | 0.0871 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | region95_area | 95% CI excludes 0 | yes | yes | no | no | 0.0025 | 0.000313 | 0.0055 | 0.000729 | 0.0055 | -0.0043 | 0.0092 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | se_alpha | 95% CI excludes 0 | no | no | no | yes | 0.0012 | -0.000601 | 0.0033 | -0.000601 | 0.0033 | -0.0036 | 0.006 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | se_b0 | 95% CI excludes 0 | yes | yes | no | no | 0.005 | 0.000748 | 0.0094 | 0.000748 | 0.0094 | -0.0058 | 0.0158 |
+| H2_profiles | recency-a0.05-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | no | yes | no | no | -0.0278 | -0.0604 | 0.000263 | -0.0604 | -0.0076 | -0.1038 | 0.0481 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | -1.85e-17 | -0.01 | 0.01 | -0.01 | 0.01 | -0.0248 | 0.0248 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | width95_b0 | 95% CI excludes 0 | no | no | no | yes | 0.0083 | 0 | 0.025 | 0 | 0.025 | -0.0275 | 0.0442 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | -0.000854 | -0.0043 | 0.0049 | -0.0039 | 0.0049 | -0.0132 | 0.0115 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | se_alpha | 95% CI excludes 0 | no | no | no | yes | -0.001 | -0.0022 | 0.000808 | -0.0021 | 0.000808 | -0.0051 | 0.003 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | se_b0 | 95% CI excludes 0 | no | no | no | yes | -0.0035 | -0.0103 | 0.0012 | -0.0103 | 0.00034 | -0.0186 | 0.0115 |
+| H2_profiles | recency-a0.3-b00.2-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0468 | -0.102 | -0.0131 | -0.102 | -0.0171 | -0.1665 | 0.0729 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | width95_alpha | 95% CI excludes 0 | no | no | no | yes | -0.0033 | -0.01 | 5.55e-17 | -0.01 | 1.85e-17 | -0.0177 | 0.011 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | width95_b0 | 95% CI excludes 0 | yes | yes | yes | yes | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 | 0.025 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | region95_area | 95% CI excludes 0 | no | no | no | yes | -0.002 | -0.005 | 0.0014 | -0.005 | 0.0014 | -0.0099 | 0.006 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | se_alpha | 95% CI excludes 0 | no | no | no | yes | -0.0013 | -0.0022 | 0.000105 | -0.002 | 0.000105 | -0.0043 | 0.0017 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | se_b0 | 95% CI excludes 0 | no | no | no | yes | -0.0048 | -0.01 | 0.0017 | -0.0087 | 0.0017 | -0.0196 | 0.01 |
+| H2_profiles | recency-a0.3-b00.8-Binf-P0 | theta_se_deg | 95% CI excludes 0 | yes | yes | no | no | -0.0521 | -0.1113 | -0.0152 | -0.1113 | -0.0201 | -0.1806 | 0.0764 |

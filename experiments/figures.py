@@ -20,6 +20,7 @@ Figures (PNG, light theme, colour-blind-safe categorical order A blue, B orange,
   recovery_angles.png        reward-recovery angle by estimator (seed dots + mean)
   h2_profiles.png            H2 companion: 1-D profile deviance over alpha and b0, both arms, per cell
   matched_prefix.png         H2 companion: matched-prefix intervention rate by probe round
+  assisted_vs_autonomous.png true belief vs executed (assisted) and autonomous success by round
   likelihood_profiles.png    validation likelihood profiles with / without probes
 
 Usage::
@@ -276,6 +277,39 @@ def fig_intervention_by_round(an: dict, out: Path, label: str) -> Path | None:
     return _save(fig, out / "intervention_by_round.png")
 
 
+# ----------------------------------------------------------------------------- executed vs autonomous
+def fig_assisted_vs_autonomous(an: dict, out: Path, label: str) -> Path | None:
+    """DESIGN §0 condition 3 (exploratory, descriptive): per key cell (H1 primary, recency alpha = 0.05),
+    the mean true belief, executed (assisted) success, autonomous counterfactual success and the
+    checkpoint weight w_k by round (means over seeds, all episodes of the round)."""
+    r = an["sections"].get("assisted_vs_autonomous", {}).get("result", {})
+    cells = [c for c in r.get("key_cells", []) if any(x["cell"] == c for x in r.get("by_round", []))]
+    if not cells:
+        return None
+    fig, axes = plt.subplots(1, len(cells), figsize=(3.2 * len(cells), 3.0), squeeze=False, sharey=True)
+    for k, cell in enumerate(cells):
+        ax = axes[0, k]
+        rs = sorted([x for x in r["by_round"] if x["cell"] == cell], key=lambda x: x["round"])
+        x = [q["round"] for q in rs]
+        ax.plot(x, [q["mean_true_belief"] for q in rs], color=INK, lw=2.0, label="true belief (mean)")
+        ax.plot(x, [q["success_rate"] for q in rs], color=SERIES[0], marker="o", ms=4, label="executed success")
+        ax.plot(x, [q["autonomous_success_rate"] for q in rs], color=SERIES[1], marker="s", ms=4,
+                label="autonomous success")
+        if all(q.get("checkpoint_weight") is not None for q in rs):
+            ax.plot(x, [q["checkpoint_weight"] for q in rs], color=MUTED, lw=1.0, ls="--", label="checkpoint weight w_k")
+        ax.set_title(cell, loc="left", fontsize=7.5)
+        ax.set_xlabel("checkpoint round")
+        ax.set_xticks(range(len(x)))
+        ax.set_ylim(0, 1)
+        if k == 0:
+            ax.set_ylabel("belief / success rate")
+    axes[0, 0].legend(loc="upper left", fontsize=6.5)
+    fig.subplots_adjust(top=0.78)                     # room for the two-line title above the panel titles
+    _suptitle(fig, "[exploratory] True belief vs executed (assisted) and autonomous counterfactual success by round "
+                   "(mean over seeds)", label)
+    return _save(fig, out / "assisted_vs_autonomous.png")
+
+
 # ----------------------------------------------------------------------------- recovery angles
 def fig_recovery_angles(rows: list[dict], out: Path, label: str) -> Path | None:
     cells = _key_cells(sorted({r["cell"] for r in rows if r["fit_group"] == "matched"}))
@@ -362,36 +396,80 @@ def fig_profiles(profile_dir: Path, out: Path, summary_path: Path | None = PROFI
 
 
 # ----------------------------------------------------------------------------- H2 companions (sweep)
+WARN = "#c2362f"   # truncated-panel frame / label
+
+
+def h2_panel_flags(profiles: list[dict]) -> dict[tuple[str, str], dict]:
+    """Per (cell pair, parameter) panel of h2_profiles.png: how many profiles reach a grid edge of
+    that parameter that is an artificial grid TRUNCATION (alpha = 0.6) or a natural parameter
+    BOUNDARY (alpha = 0, b0 = 0, b0 = 1), via ``analysis.profile_edge_flags`` (1-D 95% interval,
+    joint 95% region or minimum on the edge), and how many profiles the nuisance check flags."""
+    out: dict[tuple[str, str], dict] = {}
+    for r in profiles:
+        base = r["cell"][:-3]
+        ef = AN.profile_edge_flags(r)
+        nu = (r.get("optimisation_checks") or {}).get("nuisance") or {}
+        for prm in ("alpha", "b0"):
+            d = out.setdefault((base, prm), {"n": 0, "truncated": 0, "boundary": 0, "nuisance_flagged": 0})
+            es = [e for e in ef["edges"] if e["param"] == prm and e["reached"]]
+            d["n"] += 1
+            d["truncated"] += int(any(e["kind"] == AN.EDGE_TRUNCATED for e in es))
+            d["boundary"] += int(any(e["kind"] == AN.EDGE_BOUNDARY for e in es))
+            d["nuisance_flagged"] += int(bool(nu.get("flag", False)))
+    return out
+
+
 def fig_h2_profiles(profiles: list[dict] | None, out: Path, label: str) -> Path | None:
     """1-D profile deviance (min over the other parameter) per seed, no-probe vs probe arm, for every
-    profiled cell pair; truth markers from the saved records (recency cells only)."""
+    profiled cell pair; truth markers from the saved records (recency cells only). Panels in which
+    any profile's 95% set or minimum reaches the alpha = 0.6 grid edge get a red frame and a
+    "TRUNCATED by grid k/N" label; parameter-boundary contacts (alpha = 0, b0 = 0/1) and
+    nuisance-check flags are counted in the panel (``h2_panel_flags``)."""
     if not profiles:
         return None
     pairs = sorted({r["cell"][:-3] for r in profiles})
+    flags = h2_panel_flags(profiles)
     n = len(pairs)
-    fig, axes = plt.subplots(2, n, figsize=(2.35 * n + 0.6, 5.2), squeeze=False, sharey="row",
-                             gridspec_kw={"hspace": 0.55, "wspace": 0.12})
+    fig, axes = plt.subplots(2, n, figsize=(2.35 * n + 0.6, 5.4), squeeze=False, sharey="row",
+                             gridspec_kw={"hspace": 0.6, "wspace": 0.12})
     for j, base in enumerate(pairs):
-        for i, (gk, pk, name) in enumerate((("alpha_grid", "profile_alpha_dev", "α"), ("b0_grid", "profile_b0_dev", "b0"))):
+        for i, (gk, pk, name, prm) in enumerate((("alpha_grid", "profile_alpha_dev", "α", "alpha"),
+                                                 ("b0_grid", "profile_b0_dev", "b0", "b0"))):
             ax = axes[i, j]
             truth = None
             for r in sorted((r for r in profiles if r["cell"][:-3] == base), key=lambda r: (r["probes"], r["seed"])):
                 ax.plot(r[gk], np.minimum(r[pk], 30.0), color=ARM_COLOR[bool(r["probes"])], lw=1.1, alpha=0.85)
                 truth = r.get("truth") or truth
             ax.axhline(3.841458820694124, color=MUTED, lw=0.9, ls="--")
+            ax.axhline(5.991464547107979, color=MUTED, lw=0.7, ls=(0, (1, 2)))
             if truth is not None:
                 ax.axvline(truth["alpha" if name == "α" else "b0"], color=INK, lw=0.9, ls=":")
             ax.set_ylim(0, 30)
             ax.set_xlabel(name)
+            fl = flags[(base, prm)]
+            notes = []
+            if fl["truncated"]:
+                for sp in ax.spines.values():
+                    sp.set_edgecolor(WARN)
+                    sp.set_linewidth(1.6)
+                notes.append((f"TRUNCATED by grid {fl['truncated']}/{fl['n']}", WARN))
+            if fl["boundary"]:
+                notes.append((f"at parameter boundary {fl['boundary']}/{fl['n']}", INK2))
+            if fl["nuisance_flagged"] and i == 0:
+                notes.append((f"θ-restart > 1e-3: {fl['nuisance_flagged']}/{fl['n']}", INK2))
+            for k, (txt, col) in enumerate(notes):
+                ax.text(0.97, 0.96 - 0.075 * k, txt, transform=ax.transAxes, ha="right", va="top", fontsize=5.6,
+                        color=col)
             if i == 0:
                 ax.set_title(base, loc="left", fontsize=6.5)
             if j == 0:
                 ax.set_ylabel(f"2·ΔNLL profile over {name}")
     axes[0, 0].plot([], [], color=ARM_COLOR[False], label="no probes")
     axes[0, 0].plot([], [], color=ARM_COLOR[True], label="probes")
-    axes[0, 0].legend(loc="upper right", fontsize=6.5)
+    axes[0, 0].legend(loc="center right", fontsize=6.5)
     _suptitle(fig, "[prespecified-estimation] H2 companion: C profile deviance (theta re-optimised), one line per "
-                   "seed; dashed = 3.84, dotted = truth (recency cells)", label)
+                   "seed; dashed = 3.84, dotted = 5.99 (approximate chi-square thresholds, descriptive),\n"
+                   "dotted vertical = truth (recency cells); red frame = some profile TRUNCATED by the grid", label)
     return _save(fig, out / "h2_profiles.png")
 
 
@@ -444,6 +522,7 @@ def make_all(an_path: Path, rows: list[dict], datasets: list[dict], out: Path,
                          ("recovery_angles", lambda: fig_recovery_angles(rows, tmp, label)),
                          ("h2_profiles", lambda: fig_h2_profiles(profiles, tmp, label)),
                          ("matched_prefix", lambda: fig_matched_prefix(an, tmp, label)),
+                         ("assisted_vs_autonomous", lambda: fig_assisted_vs_autonomous(an, tmp, label)),
                          ("likelihood_profiles", lambda: fig_profiles(profile_dir, tmp, profile_summary)
                           if profile_dir else None)):
             r = fn()

@@ -36,6 +36,8 @@ arms. The new streams are ``rng.stream(master_entropy, seed, 'fresh_init', e)`` 
 (seed, 200, e) and (seed, 201, e); these components are registered in ``rng.COMPONENT`` as diagnostic-only
 theory streams and do not collide with any other id. The replica loop is asserted to reproduce
 ``simulate(unit).train`` bit-for-bit for the none and probe arms.
+The fresh_probe / fresh_ord controls and every comparison against them are an ADDITIONAL EXPLORATORY
+ANALYSIS MOTIVATED BY PILOT RESULTS (docs/DESIGN.md §0, condition 7), not part of the prespecified protocol.
 
 Pilot seeds 1000-1009 only; main seeds are refused.
 
@@ -71,6 +73,8 @@ BUDGETS = (None, 3)
 ARMS = ("none", "probe", "fresh_probe", "fresh_ord")
 PARAMS = ("theta", "b0", "alpha")
 FRESH_INIT, FRESH_ROBOT = "fresh_init", "fresh_robot"   # registered rng components (ids 200, 201)
+FRESH_LABEL = "additional exploratory analysis motivated by pilot results"   # DESIGN §0 condition 7
+FRESH_ARMS = ("fresh_probe", "fresh_ord")
 FD_H = 1e-6
 TIE_TOLS = (1e-9, 1e-6, 1e-4)
 REL_RANK_TOL = 1e-10                      # sub-design rank: s_min / s_max above this counts as full rank
@@ -427,7 +431,8 @@ def agg(recs: list[dict]) -> tuple[list[dict], list[dict]]:
     summ = []
     for (a, b0, bud, arm), rs in sorted(cells.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2], ARMS.index(kv[0][3]))):
         col = lambda k: np.array([r[k] for r in rs], dtype=float)
-        s = {"alpha_true": a, "b0_true": b0, "budget": bud, "arm": arm, "n_seeds": len(rs),
+        s = {"alpha_true": a, "b0_true": b0, "budget": bud, "arm": arm,
+             "category": FRESH_LABEL if arm in FRESH_ARMS else "numerical evidence (pilot)", "n_seeds": len(rs),
              "rank_min": int(col("rank").min()), "n_full_rank": int(np.sum(col("rank") == 4)),
              "n_eligible_mean": float(col("n_eligible").mean())}
         for k in ("sv4", "sv1", "cond_G", "cond_G_colnorm", "svn4", "fisher_cond", "corr_cond", "se_theta_deg",
@@ -447,7 +452,8 @@ def agg(recs: list[dict]) -> tuple[list[dict], list[dict]]:
             for bud in (-1, 3):
                 for num, den in comps:
                     seeds = [s for s in C.PILOT_SEEDS if (a, b0, bud, num, s) in idx and (a, b0, bud, den, s) in idx]
-                    row = {"alpha_true": a, "b0_true": b0, "budget": bud, "comparison": f"{num}/{den}", "n": len(seeds)}
+                    row = {"alpha_true": a, "b0_true": b0, "budget": bud, "comparison": f"{num}/{den}", "n": len(seeds),
+                           "category": FRESH_LABEL if "fresh" in num + den else "numerical evidence (pilot)"}
                     for prm, key in zip(PARAMS, ("se_theta_deg", "se_b0", "se_alpha")):
                         rat = np.array([idx[(a, b0, bud, num, s)][key] / idx[(a, b0, bud, den, s)][key] for s in seeds])
                         row[f"{prm}_ratio_median"] = float(np.median(rat))
@@ -475,7 +481,9 @@ def table(rows: list[dict], cols: list[tuple[str, str, str]]) -> str:
 
 def text_report(summ, pairs, comp) -> str:
     out = ["Numerical evidence (pilot seeds 1000-1009). Population quantities at the TRUE parameters with the",
-           "true argmax frozen, conditional on the realised eligible design. Not H1-H3 evidence.", ""]
+           "true argmax frozen, conditional on the realised eligible design. Not H1-H3 evidence.",
+           f"Rows for arms fresh_probe / fresh_ord and comparisons against them: {FRESH_LABEL}",
+           "(docs/DESIGN.md §0, condition 7); not part of the prespecified protocol.", ""]
     out.append("== Rank and conditioning of G = d p / d (v1, v2, b0, alpha) (medians over seeds; min/max where shown) ==")
     out.append(table(summ, [("alpha", "alpha_true", "g"), ("b0", "b0_true", "g"), ("bud", "budget", "d"), ("arm", "arm", "s"),
                             ("rank_min", "rank_min", "d"), ("n_elig", "n_eligible_mean", ".0f"),
@@ -499,7 +507,8 @@ def text_report(summ, pairs, comp) -> str:
                             ("tie<1e-4", "tie_frac_0.0001_median", ".2e"), ("tie<1e-4max", "tie_frac_0.0001_max", ".2e"),
                             ("min_gap", "min_top2_gap_min", ".2e")]))
     out.append("")
-    out.append("== Paired CRB SE ratios (per seed; median [min, max], #seeds ratio<1 of 10) ==")
+    out.append("== Paired CRB SE ratios (per seed; median [min, max], #seeds ratio<1 of 10); comparisons with "
+               f"fresh_probe / fresh_ord: {FRESH_LABEL} ==")
     pr = []
     for p in pairs:
         q = dict(p)
@@ -640,7 +649,12 @@ def main(argv: list[str] | None = None) -> int:
               "tie_frac_1e-6_max": max(r["tie_frac_1e-06"] for r in recs),
               "min_top2_gap": min(r["min_top2_gap"] for r in recs),
               "config_hash_match_all": all(r["config_hash_match"] for r in comp)}
-    write_json({"label": "Numerical evidence (pilot)", "checks": checks, "cells": summ, "paired": pairs,
+    write_json({"label": "Numerical evidence (pilot)",
+                "fresh_state_control": {"arms": list(FRESH_ARMS), "label": FRESH_LABEL,
+                                        "source": "docs/DESIGN.md §0, condition 7",
+                                        "note": "the fresh_probe / fresh_ord arms and every comparison against them "
+                                                "are not part of the prespecified protocol"},
+                "checks": checks, "cells": summ, "paired": pairs,
                 "crb_vs_empirical": comp, "figures": figs, "wall_s": wall}, OUT / "simulator_rank_summary.json")
     write_json(manifest(config_hashes=[r["config_hash"] for r in recs if r["config_hash"]], extra={"script": "experiments/theory/simulator_rank.py", "seeds": args.seeds,
                                "wall_s": wall, "fresh_stream_components": {c: rng.COMPONENT[c] for c in (FRESH_INIT, FRESH_ROBOT)}}),

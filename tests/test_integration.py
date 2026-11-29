@@ -108,6 +108,8 @@ def _perturbed(sim: D.SimResult, *, belief: bool) -> D.SimResult:
                     a_exec=g.integers(0, 6, tr.a_exec.shape), post_intervention=~tr.post_intervention,
                     matched_prefix=~tr.matched_prefix, ep_reached=~tr.ep_reached, ep_contact=~tr.ep_contact,
                     ep_n_interventions=tr.ep_n_interventions + 5, ep_budget_hit=~tr.ep_budget_hit,
+                    ep_autonomous_reached=~tr.ep_autonomous_reached, ep_autonomous_contact=~tr.ep_autonomous_contact,
+                    ep_autonomous_success=~tr.ep_autonomous_success,
                     eval_state=g.standard_normal(tr.eval_state.shape))
     truth = dataclasses.replace(
         tu, theta_star=-tu.theta_star[::-1], beta=1.0, c=3.0, p_train=g.random(tu.p_train.shape),
@@ -129,6 +131,33 @@ def test_fits_invariant_to_trace_truth_and_labels(sim_budget_probe):
         assert fit_json(base[est]) == fit_json(moved[est]), est
     assert fit_json(base["D"]) != fit_json(moved["D"])     # D depends on truth only via belief_train
     assert not np.array_equal(base["D"].theta, moved["D"].theta)
+
+
+@pytest.mark.parametrize("probes", [False, True])
+@pytest.mark.parametrize("kind", ["recency", "betabern", "threshold_fatigue", "lapse"])
+def test_fits_invariant_to_shadow_label_draws(monkeypatch, kind, probes):
+    """DESIGN §0 condition 1: the held-out shadow labels (their label_eval / label_eval_latent
+    uniforms swapped for constants, or every label forced to 1) leave the fitted parameters of A-D
+    bit-identical, for every supervisor kind and both probe arms."""
+    from supervisor_belief_drift import simulate as S
+    from supervisor_belief_drift.supervisors import Decision
+
+    u = tiny(kind=kind, probes=probes)
+    base_sim = simulate(u)
+    base, _ = X.fit_estimators(base_sim, EST, "ABCD", 10.0, 0.5)
+    real = S._uniforms
+    monkeypatch.setattr(S, "_uniforms", lambda unit, comp, *sub: (
+        np.zeros_like(real(unit, comp, *sub)) if comp == "label_eval" else
+        np.ones_like(real(unit, comp, *sub)) if comp == "label_eval_latent" else real(unit, comp, *sub)))
+    swapped = simulate(u)
+    monkeypatch.setattr(S, "_shadow_labels", lambda unit, sup, sh, mu, r, j: Decision(
+        I=np.ones(sh.n, np.int8), p=np.ones(sh.n), cost=np.full(sh.n, sup.cost()), lapse=np.zeros(sh.n, bool)))
+    forced = simulate(u)
+    assert np.all(forced.eval_labels.I == 1) and not np.all(base_sim.eval_labels.I == 1)
+    for sim in (swapped, forced):
+        fits, _ = X.fit_estimators(sim, EST, "ABCD", 10.0, 0.5)
+        for est in "ABCD":
+            assert fit_json(base[est]) == fit_json(fits[est]), (kind, probes, est)
 
 
 def test_estimators_receive_training_data_only(monkeypatch):

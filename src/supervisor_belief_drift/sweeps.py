@@ -10,8 +10,9 @@ optional *profile spec*:
   the assumed/true (beta, c) ratios, ``EstimatorConfig`` overrides (B sigma_gamma, tau smoothing),
   and its reporting category. ``optional`` groups (sensitivity extras) can be skipped at run time.
 * ``ProfileSpec``: the H2 likelihood-profile companion (DESIGN §6.2): profile NLL of estimator C
-  over a fixed (b0, alpha) grid, theta re-optimised at every grid point (``diagnostics.profile_nll``,
-  warm start = the saved C fit's theta), plus the observed-Fisher SEs of that fit, for the H1 cell
+  over a fixed (b0, alpha) grid, theta re-optimised at every grid point from several starts
+  (``diagnostics.profile_nll_continuation``: the saved C fit's theta, Fibonacci seeding, neighbour
+  continuation), plus the observed-Fisher SEs of that fit, for the H1 cell
   and the six unlimited-budget recency cells in both probe arms. It is a separate, resumable stage
   (``run_sweep.py --stage profiles``) computed from the saved raw datasets and fits.
 
@@ -52,7 +53,8 @@ Layout (``root`` = ``<repo>/results``)::
 
 Leakage: estimator inputs are exactly those of ``experiment.fit_estimators`` (A-C: ``sim.train``;
 D: + ``truth.belief_train``). Truth is read here only for evaluation extras (belief-path error,
-feature-gap shift for the directional-bias projection, episode digests, matched-prefix belief).
+feature-gap shift for the directional-bias projection, episode digests, matched-prefix belief), and
+the trace's autonomous counterfactual only for the executed-vs-autonomous round statistics.
 """
 from __future__ import annotations
 
@@ -1026,27 +1028,47 @@ def episode_digests(sim: D.SimResult) -> list[str]:
     return out
 
 
-def round_stats(sim: D.SimResult) -> list[dict]:
+def round_stats(sim: D.SimResult, checkpoint_weights: Sequence[float] | None = None) -> list[dict]:
     """Per checkpoint round: decision counts, eligible intervention rate (all / ordinary / probe
-    episodes), success rate and mean true belief."""
+    episodes), success rate and mean true belief.
+
+    Executed vs autonomous success (DESIGN §0 condition 3; evaluation only): ``success_rate`` is the
+    EXECUTED outcome the supervisor saw (human assistance included); ``autonomous_success_rate`` is
+    the robot-only counterfactual of the same episodes (``trace.ep_autonomous_success``);
+    ``rescued_frac`` = P(executed = 1 and autonomous = 0), ``harmed_frac`` = P(executed = 0 and
+    autonomous = 1). ``*_ordinary`` restrict to non-probe episodes, which run the round's checkpoint
+    policy with weight ``checkpoint_weight`` = w_k (probe episodes run the fixed probe weight)."""
     f, tr = sim.train.features, sim.train
     el = np.asarray(f.eligible, dtype=bool)
     I = np.asarray(tr.I, dtype=np.float64)
     b = np.asarray(sim.truth.belief_train, dtype=np.float64)
+    o = np.asarray(tr.outcome, dtype=bool)
+    au = np.asarray(sim.trace.ep_autonomous_success, dtype=bool)
+    ordinary = ~np.asarray(tr.ep_is_probe, dtype=bool)
     out = []
     for r in range(tr.n_rounds):
         m = f.round == r
         mo, mp = m & ~f.is_probe, m & f.is_probe
         er = np.asarray(tr.ep_round) == r
+        eo = er & ordinary
 
         def rate(mask):
             mm = mask & el
             return float(I[mm].mean()) if mm.any() else float("nan")
 
+        def frac(v, mask):
+            return float(np.mean(v[mask])) if mask.any() else float("nan")
+
         out.append({"round": r, "n_decisions": int(m.sum()), "n_eligible": int((m & el).sum()),
                     "intervention_rate": rate(m), "intervention_rate_ordinary": rate(mo),
                     "intervention_rate_probe": rate(mp), "success_rate": float(np.mean(tr.outcome[er])),
-                    "mean_true_belief": float(np.mean(b[er]))})
+                    "mean_true_belief": float(np.mean(b[er])),
+                    "checkpoint_weight": None if checkpoint_weights is None else float(checkpoint_weights[r]),
+                    "n_episodes": int(er.sum()), "n_ordinary_episodes": int(eo.sum()),
+                    "autonomous_success_rate": frac(au, er), "rescued_frac": frac(o & ~au, er),
+                    "harmed_frac": frac(~o & au, er), "success_rate_ordinary": frac(o, eo),
+                    "autonomous_success_rate_ordinary": frac(au, eo), "rescued_frac_ordinary": frac(o & ~au, eo),
+                    "harmed_frac_ordinary": frac(~o & au, eo)})
     return out
 
 
@@ -1116,8 +1138,9 @@ def dataset_record(task: DataTask, sim: D.SimResult, dhash: str, source: str, se
         "ep_round": np.asarray(tr.ep_round, dtype=int).tolist(),
         "ep_n_interventions": np.asarray(sim.trace.ep_n_interventions, dtype=int).tolist(),
         "ep_budget_hit": np.asarray(sim.trace.ep_budget_hit, dtype=bool).tolist(),
+        "ep_autonomous_success": np.asarray(sim.trace.ep_autonomous_success, dtype=bool).tolist(),
         "episode_digest": episode_digests(sim),
-        "round_stats": round_stats(sim),
+        "round_stats": round_stats(sim, task.unit.env.checkpoint_weights),
         "matched_prefix": matched_prefix_stats(sim),
         "feature_gap": feature_gap_shift(sim, task.unit.protocol.thirds),
         "data_seconds": secs,
@@ -1279,11 +1302,45 @@ def _cell_weights(g: np.ndarray) -> np.ndarray:
     return np.diff(mid)
 
 
+def profile_optimisation_checks(nll: np.ndarray, success: np.ndarray, b0_grid: np.ndarray, alpha_grid: np.ndarray,
+                                fit_nll: float, fit_b0: float, fit_alpha: float, cfg: C.EstimatorConfig) -> dict:
+    """Grid-minimum vs fitted-NLL check and per-grid optimiser success (DESIGN §6.6).
+
+    The profile value at a grid point is the NLL minimised over theta with (b0, alpha) fixed, WITHOUT
+    the belief prior (constant at a fixed point, so it does not affect theta). The fit minimises
+    NLL + prior(b0, alpha) (weak N(0.5, 1) per belief parameter, <= 0.125 nats each) over the
+    continuous box. Hence, if the fit is the global optimum, every grid point g satisfies
+    NLL_g + prior_g >= NLL_fit + prior_fit, i.e. ``grid_min_minus_fit_nll`` >= ``prior_offset`` =
+    prior_fit - prior(grid NLL argmin), which can be negative (down to -0.25 nats). The prior-corrected
+    gap ``penalised_gap_at_grid_min`` = grid_min_minus_fit_nll - prior_offset must be >= -1e-6;
+    ``penalised_gap_min`` is the same over every grid point. A value below -1e-6 means the grid found
+    a lower penalised objective than the selected fit (``grid_below_fit``)."""
+    nll = np.asarray(nll, dtype=np.float64)
+    pri = dg.belief_prior_value(b0_grid[:, None], alpha_grid[None, :], cfg)
+    fit_pri = float(dg.belief_prior_value(fit_b0, fit_alpha, cfg))
+    i, j = np.unravel_index(int(np.argmin(nll)), nll.shape)
+    pen = nll + pri - (fit_nll + fit_pri)
+    k = np.unravel_index(int(np.argmin(pen)), pen.shape)
+    gap = float(nll[i, j] - fit_nll)
+    off = float(fit_pri - pri[i, j])
+    return {"grid_min_minus_fit_nll": gap, "fit_belief_prior": fit_pri, "grid_min_belief_prior": float(pri[i, j]),
+            "prior_offset": off, "penalised_gap_at_grid_min": gap - off,
+            "penalised_gap_min": float(pen[k]), "penalised_gap_argmin": {"b0": float(b0_grid[k[0]]),
+                                                                        "alpha": float(alpha_grid[k[1]])},
+            "grid_below_fit": bool(float(pen[k]) < -1e-6),
+            "frac_success": float(np.mean(success)), "n_grid_points": int(nll.size)}
+
+
 def run_profile_task(task: ProfileTask) -> dict:
     """Worker: profile NLL of ``task.estimator`` (C) over the (b0, alpha) grid on one saved dataset,
-    theta re-optimised at each point from the saved fit's theta (diagnostics.profile_nll), plus the
-    fit's observed-Fisher SEs. Skips when the saved profile has the same job hash, resume key and
-    dataset hash. Writes raw/<out>/profiles/<prof_id>.npz (full grid) and .json (summary)."""
+    theta re-optimised at each point from several starts (``dg.profile_nll_continuation``: the saved
+    fit's theta, Fibonacci-start seeding at the check points, then neighbour continuation until no
+    untried start is left), plus the fit's observed-Fisher SEs, an independent final nuisance check
+    (``dg.profile_nuisance_check`` with ``dg.NUISANCE_FINAL_N_DIRS`` other Fibonacci starts at a
+    deterministic subset of the final surface's grid points; reporting only) and the
+    grid-vs-fit checks (``profile_optimisation_checks``). Skips when the saved profile has the same job
+    hash, resume key and dataset hash. Writes raw/<out>/profiles/<prof_id>.npz (full grid, checked
+    points and their improvements) and .json (summary)."""
     if task.unit.seed in C.MAIN_SEEDS and not task.allow_main_seeds:
         raise PermissionError(f"seed {task.unit.seed} is a main seed (freeze guard not passed)")
     key = resume_key()
@@ -1305,11 +1362,20 @@ def run_profile_task(task: ProfileTask) -> dict:
         raise ProvenanceError(f"fit {task.fit_id} is stale or was fitted on other data; rerun the fit stage")
     fit = res["fits"][task.estimator]
     b0g, ag = np.asarray(task.b0_grid, dtype=np.float64), np.asarray(task.alpha_grid, dtype=np.float64)
-    g = dg.profile_nll(sim.train, float(fit["beta_assumed"]), float(fit["c_assumed"]), task.est_cfg, b0g, ag,
-                       np.asarray(fit["theta"], dtype=np.float64))
+    g = dg.profile_nll_continuation(sim.train, float(fit["beta_assumed"]), float(fit["c_assumed"]), task.est_cfg,
+                                    b0g, ag, np.asarray(fit["theta"], dtype=np.float64))
     nll = np.asarray(g["nll"], dtype=np.float64)
     dev = 2.0 * (nll - nll.min())
     i, j = np.unravel_index(int(np.argmin(nll)), nll.shape)
+    t_grid = time.perf_counter() - t0
+    nc = dg.profile_nuisance_check(sim.train, float(fit["beta_assumed"]), float(fit["c_assumed"]), task.est_cfg,
+                                   b0g, ag, nll, n_dirs=dg.NUISANCE_FINAL_N_DIRS)
+    t_check = time.perf_counter() - t0 - t_grid
+    checks = profile_optimisation_checks(nll, np.asarray(g["success"], dtype=bool), b0g, ag, float(fit["nll"]),
+                                         float(fit["params"]["b0"]), float(fit["params"]["alpha"]), task.est_cfg)
+    checks["nuisance"] = {k: v for k, v in nc.items() if k not in ("points", "improvement")}
+    checks["refinement"] = g["refinement"]
+    checks["seconds_load_and_grid"], checks["seconds_nuisance_check"] = t_grid, t_check
     w = np.outer(_cell_weights(b0g), _cell_weights(ag))
     fisher = fit["diagnostics"]["fisher"]
     eff = fisher.get("belief_efficient")
@@ -1328,6 +1394,7 @@ def run_profile_task(task: ProfileTask) -> dict:
         "profile_b0_dev": dev.min(axis=1).tolist(),        # min over alpha -> function of b0
         "region95_n_points": int(np.sum(dev <= CHI2_2)), "region95_area": float(np.sum(w[dev <= CHI2_2])),
         "frac_success": float(np.mean(g["success"])),
+        "optimisation_checks": checks,
         "fisher": {**fisher_se(fisher),
                    "belief_eff_eigvals": (np.linalg.eigvalsh(0.5 * (effa + effa.T)).tolist() if effa is not None
                                           else None),
@@ -1338,7 +1405,9 @@ def run_profile_task(task: ProfileTask) -> dict:
         "seconds": time.perf_counter() - t0,
     }
     atomic_savez(npz, b0_grid=b0g, alpha_grid=ag, nll=nll, theta=np.asarray(g["theta"]),
-                 success=np.asarray(g["success"]))
+                 success=np.asarray(g["success"]), nll_warm_start=np.asarray(g["nll_warm_start"]),
+                 nuisance_points=nc["points"],
+                 nuisance_improvement=nc["improvement"])
     atomic_write_json(rec, jp)
     return {"prof_id": task.prof_id, "skipped": False, "seconds": rec["seconds"]}
 

@@ -1,5 +1,7 @@
 Numerical evidence (pilot seeds 1000-1009). Population quantities at the TRUE parameters with the
 true argmax frozen, conditional on the realised eligible design. Not H1-H3 evidence.
+Rows for arms fresh_probe / fresh_ord and comparisons against them: additional exploratory analysis motivated by pilot results
+(docs/DESIGN.md §0, condition 7); not part of the prespecified protocol.
 
 == Rank and conditioning of G = d p / d (v1, v2, b0, alpha) (medians over seeds; min/max where shown) ==
   alpha       b0      bud      arm  rank_min   n_elig    s_min  s_min_lo    s_max     cond  cond_max  cond_cn    condF  cond_corr  pairs_fr  fd_rel_max
@@ -154,7 +156,7 @@ true argmax frozen, conditional on the realised eligible design. Not H1-H3 evide
     0.3      0.8        3  fresh_probe  0.00e+00  0.00e+00  0.00e+00     8.53e-04  3.52e-05
     0.3      0.8        3  fresh_ord  0.00e+00  0.00e+00  0.00e+00     8.62e-04  3.52e-05
 
-== Paired CRB SE ratios (per seed; median [min, max], #seeds ratio<1 of 10) ==
+== Paired CRB SE ratios (per seed; median [min, max], #seeds ratio<1 of 10); comparisons with fresh_probe / fresh_ord: additional exploratory analysis motivated by pilot results ==
   alpha       b0      bud  comparison  theta                           b0                              alpha                             s_min
       0      0.2       -1  probe/none           1.007 [1.000,1.035] 0           1.020 [0.993,1.061] 3           0.996 [0.949,1.032] 7    0.985
       0      0.2       -1  fresh_probe/none           1.002 [0.963,1.036] 4           1.011 [0.988,1.033] 3           0.988 [0.942,1.008] 8    0.989

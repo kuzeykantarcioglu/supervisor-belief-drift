@@ -47,7 +47,8 @@ Freeze guard and procedure (DESIGN.md header, §8 M3)
   to overwrite any config that is frozen (marked "frozen": true, named in FROZEN.json
   "config_files", or whose hash FROZEN.json lists).
 
-  Procedure, performed by the researcher (agents must not create FROZEN.json):
+  Procedure, performed by the researcher or on the researcher's explicit instruction (agents must
+  not create FROZEN.json unprompted):
     1. Sign off every [R] item in docs/DESIGN.md (or change it, logging the change in §9) and record
        the sign-off in PROGRESS.md.
     2. If any default changed, regenerate the configs: ``run_sweep.py --write-configs``; review the
@@ -102,7 +103,7 @@ def compact_dataset(rec: dict) -> dict:
     """Dataset record for results/<out>/datasets.json (drops nothing the analysis/figures need)."""
     keep = ("data_id", "cell", "roles", "seed", "master_entropy", "config_hash", "cell_hash", "data_hash",
             "data_source", "unit_config", "summary", "belief_true", "outcome", "ep_is_probe", "ep_round", "ep_n_interventions",
-            "ep_budget_hit", "episode_digest", "round_stats", "matched_prefix", "feature_gap")
+            "ep_budget_hit", "ep_autonomous_success", "episode_digest", "round_stats", "matched_prefix", "feature_gap")
     return {k: rec[k] for k in keep if k in rec}
 
 

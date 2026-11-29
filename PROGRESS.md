@@ -16,12 +16,14 @@ main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main 
   hash recorded here, then the main sweeps run.
 - [~] **M4 Theory.** Two adversarial reviews and a verifier pass are done: no errors remain in any
   stated result, and §9 is corrected. A rank/CRB check on the real simulator is done (pilot). The
-  researcher's own verification and the Rothenberg citation check are pending.
+  Rothenberg (1971) citation (Econometrica 39(3):577-591, doi:10.2307/1913267) is checked:
+  bibliographic details against Crossref, the Econometric Society and RePEc; the statement of
+  Theorem 1 against the abstract and a secondary summary only, not the full text. The researcher's own verification is pending.
 - [ ] **M5 Results.** Figures, tables, failure analysis and manuscript.
 
 ## Reproduce
 ```
-.venv/bin/python -m pytest -q                                      # 150 passed in ~58 s
+.venv/bin/python -m pytest -q                                      # 228 passed in ~2.3 min
 .venv/bin/python experiments/gonogo.py                             # ~22 s, results/pilot/gonogo/
 .venv/bin/python experiments/validate_inference.py all --workers 10   # ~6.5 min, results/pilot/validation/
 .venv/bin/python experiments/profiles.py --workers 10              # ~1 min, results/pilot/validation/profiles/
@@ -34,6 +36,7 @@ main-seed (0-19) dataset has been generated; `experiment.run_unit` refuses main 
 .venv/bin/python experiments/analyze.py --main-sweep configs/sweep_pilot_smoke.json --mismatch-sweep configs/sweep_pilot_smoke_mismatch.json --out results/pilot/smoke/analysis
 .venv/bin/python experiments/figures.py --analysis results/pilot/smoke/analysis --main-sweep configs/sweep_pilot_smoke.json --mismatch-sweep configs/sweep_pilot_smoke_mismatch.json --out results/pilot/smoke/figures
 .venv/bin/python experiments/theory/simulator_rank.py --workers 10   # ~4-5 min, results/pilot/theory/
+.venv/bin/python experiments/visualize_simulator.py                # ~10 s, results/pilot/simulator_viz/
 ```
 ```
 Environment: Python 3.13.11, NumPy 2.5.5, SciPy 1.18.1 on an Apple M3 Pro (macOS 26.5.1). Raw
@@ -131,7 +134,39 @@ independent review is pending.
   - Probes change the CRB SEs by at most ±7%, and the fresh-state control reproduces this. Probes
     add essentially no information beyond the state substitution.
 
-## Open questions for the researcher (needed before M3, not before M1/M2)
+### 2026-11-29 — Researcher conditions, decision 9, profile optimisation fix (pre-freeze)
+- **Sign-off.** Decisions 1-8 (with conditions) and decision 9 (with profile conditions) are approved
+  and recorded in DESIGN §0 (conditions 1-12). The open questions below are therefore answered.
+- **Conditions implemented and adversarially verified** (two independent verifiers, break attempts on
+  pilot seeds 1000-1005, every condition SATISFIED):
+  - shadow labels cannot reach training, beliefs or fits (80/80 attack runs bit-identical);
+  - autonomous counterfactual success (`trace.ep_autonomous_*`, re-derived independently with 0
+    mismatches) reported apart from executed (assisted) success, with the confound discussed;
+  - regret under the true reward;
+  - decision rules, levels, margins, cells and grids unchanged from 8bdf702;
+  - effect sizes (angle difference, Cohen's dz, relative NLL) on the hypothesis's own resamples;
+  - fresh-state control labelled exploratory;
+  - percentile/BCa/t disagreement table;
+  - profile edge flags (grid truncation vs parameter boundary) and likelihood-ratio limitations.
+- **Profile optimisation fix (condition 11).** The verifiers found that the single-warm-start profile
+  missed θ optima: on 42 pilot smoke profiles it was off by up to 0.06 nats at contour or minimum
+  points, the grid minimum was beaten in 3, one joint-95% membership changed, and far points were off
+  by up to 498 nats. It is replaced by a multi-start continuation profile (DESIGN §6.6 and §9). The
+  independent 11-direction final check on the clean smoke rerun gives a largest improvement at
+  contour or minimum points of 4.8e-5 nats over all 42 profiles, and 0 membership changes. Two far
+  points stay flagged: 0.57 nats at deviance 916, and 0.002 nats at deviance 1184.
+- **Clean smoke rerun from empty** (pilot seeds 1000-1002; a pipeline check, not evidence). Main
+  sweep 110 s, mismatch 33 s, profiles 2065 s (462 s per profile), analysis and figures a few
+  seconds. H1 passes on percentile and BCa but not t (fragile). H3 passes.
+- **Pilot simulator illustrations** are in `results/pilot/simulator_viz/` (`experiments/visualize_simulator.py`):
+  trajectories with interventions, frozen-policy probe rounds, a per-step timeline, shadow
+  episodes. While drawing them I found that about 5% of interventions execute WAIT (a limitation,
+  DESIGN §9).
+- `pytest` → `228 passed in 137.24s`.
+- **Re-estimated main run** (10 workers): data about 6.5 min, fits about 7 min, mismatch about 4 min,
+  profiles about 3.6 h (280 × 462 s).
+
+## Open questions for the researcher (answered 2026-11-28/29; DESIGN §0)
 These are the [R] items in DESIGN.md. Each already has a recommended default.
 1. **Held-out construct:** shadow observation-only probe episodes (DESIGN §5.1)?
 2. **H1 primary cell:** Beta-Bernoulli s = 2 with m0 = 0.5 (uniform prior) and the **no-probe**
@@ -148,4 +183,4 @@ These are the [R] items in DESIGN.md. Each already has a recommended default.
    H2 cells, margin-calibration cells, sensitivity scope and the directional-bias definition.
 
 **After sign-off:** freeze (commit FROZEN.json with sweep and code hashes) → main and mismatch sweeps
-(about 62 min) → analysis and figures → manuscript.
+and profiles (about 4 h) → analysis and figures → audit → manuscript.

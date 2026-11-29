@@ -281,6 +281,250 @@ def profile_nll(train: TrainingData, beta: float, c: float, cfg: EstimatorConfig
             "success": ok.tolist(), "n_eligible": P.n}
 
 
+# Nuisance-optimisation check of the (b0, alpha) profile (DESIGN §6.6; reporting only, never changes a
+# profile value). Code constants, not plan parameters: covered by the code hash (sweeps.resume_key).
+PROFILE_CHI2_1, PROFILE_CHI2_2 = 3.841458820694124, 5.991464547107979   # 95% chi-square, 1 and 2 dof
+NUISANCE_N_DIRS = 6          # extra theta starts per checked point: fibonacci_sphere(6), independent of the fit
+NUISANCE_LATTICE_STEP = 8    # fixed sparse lattice: every 8th grid index on both axes, plus the last index
+NUISANCE_TOL = 1e-3          # nats; a checked point improving by more than this flags the profile
+
+
+def belief_prior_value(b0: float | np.ndarray, alpha: float | np.ndarray, cfg: EstimatorConfig):
+    """C's weak N(mean, sd^2) prior penalty on (b0, alpha) (likelihood.penalty_grad), in nats."""
+    prec = 1.0 / float(cfg.belief_prior_sd) ** 2
+    m = float(cfg.belief_prior_mean)
+    return 0.5 * prec * ((np.asarray(b0) - m) ** 2 + (np.asarray(alpha) - m) ** 2)
+
+
+def nuisance_check_points(nll: np.ndarray, lattice_step: int = NUISANCE_LATTICE_STEP) -> dict:
+    """Deterministic subset of (i, j) grid indices (b0 index, alpha index) for the nuisance check.
+
+    Reasons (a point can have several; it is checked once):
+      * ``contour2d``: on/near the joint 95% contour, i.e. a point of the region 2dNLL <= 5.99 with a
+        4-neighbour outside it, or a point outside with a 4-neighbour inside;
+      * ``contour1d``: the end points of each 1-D 95% interval (2dNLL <= 3.84) and the first grid point
+        outside them, each at the other parameter's profile-minimising index;
+      * ``lattice``: every ``lattice_step``-th index on both axes plus the last one;
+      * ``argmin``: the grid minimum."""
+    nll = np.asarray(nll, dtype=np.float64)
+    n0, na = nll.shape
+    dev = 2.0 * (nll - nll.min())
+    inside = dev <= PROFILE_CHI2_2
+    nb = np.zeros_like(inside)                      # some 4-neighbour has the other region status
+    for ax in (0, 1):
+        for sh in (1, -1):
+            other = np.roll(inside, sh, axis=ax)
+            valid = np.ones_like(inside)
+            if ax == 0:
+                valid[0 if sh == 1 else -1, :] = False
+            else:
+                valid[:, 0 if sh == 1 else -1] = False
+            nb |= valid & (other != inside)
+    reasons: dict[tuple[int, int], set[str]] = {}
+
+    def add(i: int, j: int, why: str) -> None:
+        reasons.setdefault((int(i), int(j)), set()).add(why)
+
+    for i, j in zip(*np.nonzero(nb)):
+        add(i, j, "contour2d")
+    for axis, n in ((1, na), (0, n0)):              # axis = profiled parameter (1: alpha, 0: b0)
+        prof = dev.min(axis=1 - axis)
+        arg_other = dev.argmin(axis=1 - axis)
+        idx = np.nonzero(prof <= PROFILE_CHI2_1)[0]
+        lo, hi = int(idx.min()), int(idx.max())
+        for k in {lo, hi, max(lo - 1, 0), min(hi + 1, n - 1)}:
+            add(*((arg_other[k], k) if axis == 1 else (k, arg_other[k])), "contour1d")
+    li = sorted(set(range(0, n0, lattice_step)) | {n0 - 1})
+    lj = sorted(set(range(0, na, lattice_step)) | {na - 1})
+    for i in li:
+        for j in lj:
+            add(i, j, "lattice")
+    add(*np.unravel_index(int(np.argmin(nll)), nll.shape), "argmin")
+    pts = sorted(reasons)
+    counts = {w: sum(w in reasons[p] for p in pts) for w in ("contour2d", "contour1d", "lattice", "argmin")}
+    return {"points": np.array(pts, dtype=np.int64).reshape(-1, 2), "reasons": [sorted(reasons[p]) for p in pts],
+            "counts": counts}
+
+
+def profile_nuisance_check(train: TrainingData, beta: float, c: float, cfg: EstimatorConfig,
+                           b0_grid: Sequence[float], alpha_grid: Sequence[float], nll: np.ndarray, *,
+                           points: np.ndarray | None = None, n_dirs: int = NUISANCE_N_DIRS,
+                           tol: float = NUISANCE_TOL) -> dict:
+    """Is theta properly re-optimised in the warm-started profile ``nll`` (from ``profile_nll``)?
+
+    At each checked point (default ``nuisance_check_points(nll)``) theta is re-optimised with (b0,
+    alpha) fixed from ``n_dirs`` additional deterministic starts (``estimators.fibonacci_sphere``,
+    truth-free, the same for every dataset), with the same objective and optimiser as the profile.
+    improvement = profile NLL - best restart NLL (> 0: the warm-started profile missed a lower theta
+    optimum at that point). Reporting only: the profile values are not replaced. ``flag`` is
+    max improvement > ``tol``; ``flag_near_region`` restricts that to the contour / argmin points
+    (``max_improvement_lattice_only`` covers the far lattice points, where a missed theta mode
+    inflates deviances that are already far above the thresholds). ``n_*_changes`` count grid points
+    (joint region) or grid values (1-D intervals) whose 95% membership would change if the checked
+    points took their restart values (the deviance re-referenced to the corrected minimum)."""
+    from .estimators import fibonacci_sphere
+
+    nll = np.asarray(nll, dtype=np.float64)
+    sel = nuisance_check_points(nll) if points is None else {"points": np.asarray(points, dtype=np.int64),
+                                                             "reasons": None, "counts": None}
+    pts = sel["points"]
+    P = prepare(train)
+    spec = spec_from_config("C", beta, c, cfg, tau=0.0)
+    b0g, ag = np.asarray(b0_grid, dtype=np.float64), np.asarray(alpha_grid, dtype=np.float64)
+    dirs = fibonacci_sphere(n_dirs)
+    free = np.arange(3)
+    best = np.empty(len(pts))
+    n_ok = 0
+    for k, (i, j) in enumerate(pts):
+        vals = []
+        for d in dirs:
+            xx, r = _minimise_subset(np.r_[d, b0g[i], ag[j]], free, P, spec, cfg.maxiter)
+            vals.append(objective(xx, P, spec)[2])
+            n_ok += bool(r.success)
+        best[k] = min(vals)
+    impr = nll[pts[:, 0], pts[:, 1]] - best if len(pts) else np.zeros(0)
+    km = int(np.argmax(impr)) if len(pts) else None
+    mx = float(impr[km]) if km is not None else float("nan")
+    # Would the corrected values change any reported 95% set at the checked points?
+    old_min = float(nll.min())
+    corr = nll.copy()
+    if len(pts):
+        corr[pts[:, 0], pts[:, 1]] = np.minimum(corr[pts[:, 0], pts[:, 1]], best)
+    new_min = float(corr.min())
+    dev_old, dev_new = 2.0 * (nll - old_min), 2.0 * (corr - new_min)
+    prof_a_old, prof_b_old = dev_old.min(axis=0), dev_old.min(axis=1)
+    prof_a_new, prof_b_new = dev_new.min(axis=0), dev_new.min(axis=1)
+    near = (np.array([bool(set(r) & {"contour2d", "contour1d", "argmin"}) for r in sel["reasons"]], dtype=bool)
+            if sel["reasons"] is not None else np.ones(len(pts), dtype=bool))
+    mx_near = float(impr[near].max()) if near.any() else float("nan")
+    mx_far = float(impr[~near].max()) if (~near).any() else float("nan")
+    return {"n_points": int(len(pts)), "n_dirs": int(n_dirs), "tol": float(tol), "point_counts": sel["counts"],
+            "max_improvement": mx, "flag": bool(mx > tol), "n_points_improved": int(np.sum(impr > tol)),
+            "argmax_point": (None if km is None else {"b0": float(b0g[pts[km, 0]]), "alpha": float(ag[pts[km, 1]]),
+                                                       "deviance": float(dev_old[pts[km, 0], pts[km, 1]])}),
+            "max_improvement_near_region": mx_near, "max_improvement_lattice_only": mx_far,
+            "flag_near_region": bool(mx_near > tol),
+            "grid_min_improved": bool(new_min < old_min - tol),
+            "n_joint95_membership_changes": int(np.sum((dev_old <= PROFILE_CHI2_2) != (dev_new <= PROFILE_CHI2_2))),
+            "n_ci95_alpha_changes": int(np.sum((prof_a_old <= PROFILE_CHI2_1) != (prof_a_new <= PROFILE_CHI2_1))),
+            "n_ci95_b0_changes": int(np.sum((prof_b_old <= PROFILE_CHI2_1) != (prof_b_new <= PROFILE_CHI2_1))),
+            "restart_success_frac": float(n_ok / max(1, len(pts) * n_dirs)),
+            "points": pts, "improvement": impr}
+
+
+# Profile with theta properly re-optimised (DESIGN §0 condition 11, §6.6). Code constants (code hash).
+REFINE_MAX_SWEEPS = 25       # neighbour-continuation sweeps (stops earlier when no untried start is left)
+REFINE_TOL = 1e-9            # nats; a start must lower a point's value by more than this to be adopted
+NUISANCE_FINAL_N_DIRS = 11   # independent final check: fibonacci_sphere(11) (not the 6-direction seeding set)
+_NEIGH = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def _restart_best(P: Prepared, spec: ObjectiveSpec, b0g: np.ndarray, ag: np.ndarray, pts: np.ndarray,
+                  dirs: np.ndarray, maxiter: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Best theta re-optimisation from each direction in ``dirs`` at each grid point (i, j) of ``pts``:
+    (best NLL, its theta, its optimiser success, number of successful runs)."""
+    free = np.arange(3)
+    best = np.full(len(pts), np.inf)
+    th = np.zeros((len(pts), 3))
+    ok = np.zeros(len(pts), dtype=bool)
+    n_ok = 0
+    for k, (i, j) in enumerate(pts):
+        for d in dirs:
+            xx, r = _minimise_subset(np.r_[d, b0g[i], ag[j]], free, P, spec, maxiter)
+            v = objective(xx, P, spec)[2]
+            n_ok += bool(r.success)
+            if v < best[k]:
+                best[k], th[k], ok[k] = v, theta_of(xx), bool(r.success)
+    return best, th, ok, n_ok
+
+
+def profile_nll_continuation(train: TrainingData, beta: float, c: float, cfg: EstimatorConfig,
+                             b0_grid: Sequence[float], alpha_grid: Sequence[float], theta_start: np.ndarray, *,
+                             n_seed_dirs: int = NUISANCE_N_DIRS, max_sweeps: int = REFINE_MAX_SWEEPS) -> dict:
+    """Profile NLL of C over (b0, alpha) with theta re-optimised at every point from several starts.
+
+    1. *Warm start*: ``profile_nll`` from ``theta_start`` (the fitted theta) at every point.
+    2. *Seeding*: at ``nuisance_check_points`` of the warm-start surface (contour, interval ends,
+       sparse lattice, minimum), theta is re-optimised from ``n_seed_dirs`` Fibonacci-sphere starts
+       (truth-free, identical for all datasets); the best value is adopted where it is lower. This
+       finds theta modes the single warm start misses, also in far regions where every point sits
+       in the wrong mode.
+    3. *Neighbour continuation*: each point is re-optimised from the current theta of each of its
+       4 grid neighbours; a lower value (by > ``REFINE_TOL``) is adopted. Sweeps alternate forward and
+       reverse row-major order (Gauss-Seidel) and repeat until no (point, neighbour-version) pair is
+       left untried, or ``max_sweeps``. A neighbour's theta is retried only after it changed.
+
+    Every adopted value is the unpenalised NLL at a theta returned by the same L-BFGS-B objective as
+    the fit (the belief prior is constant at a fixed point), so each point's value is the minimum
+    over all its starts and never exceeds the warm-start value. Deterministic and order-fixed."""
+    from .estimators import fibonacci_sphere
+
+    g = profile_nll(train, beta, c, cfg, b0_grid, alpha_grid, theta_start)
+    P = prepare(train)
+    spec = spec_from_config("C", beta, c, cfg, tau=0.0)
+    b0g, ag = np.asarray(b0_grid, dtype=np.float64), np.asarray(alpha_grid, dtype=np.float64)
+    nll0 = np.asarray(g["nll"], dtype=np.float64)
+    nll, th = nll0.copy(), np.asarray(g["theta"], dtype=np.float64).copy()
+    ok = np.asarray(g["success"], dtype=bool).copy()
+    n0, na = nll.shape
+    ver = np.zeros((n0, na), dtype=np.int64)                   # bumped whenever a point's theta changes
+    # seeding
+    pts = nuisance_check_points(nll0)["points"]
+    sv, sth, sok, _ = _restart_best(P, spec, b0g, ag, pts, fibonacci_sphere(n_seed_dirs), cfg.maxiter)
+    seed_gain = nll[pts[:, 0], pts[:, 1]] - sv
+    for k, (i, j) in enumerate(pts):
+        if seed_gain[k] > REFINE_TOL:
+            nll[i, j], th[i, j], ok[i, j] = sv[k], sth[k], sok[k]
+            ver[i, j] += 1
+    # neighbour continuation
+    tried = np.full((n0, na, 4), -1, dtype=np.int64)            # neighbour version last tried as a start
+    free = np.arange(3)
+    order = [(i, j) for i in range(n0) for j in range(na)]
+    sweeps, n_opt, n_impr, last_gain = 0, 0, 0, []
+    for s in range(max_sweeps):
+        opt_this, impr_this, gmax = 0, 0, 0.0
+        for i, j in (order if s % 2 == 0 else order[::-1]):
+            for q, (di, dj) in enumerate(_NEIGH):
+                k, l = i + di, j + dj
+                if not (0 <= k < n0 and 0 <= l < na) or tried[i, j, q] == ver[k, l]:
+                    continue
+                tried[i, j, q] = ver[k, l]
+                xx, r = _minimise_subset(np.r_[th[k, l], b0g[i], ag[j]], free, P, spec, cfg.maxiter)
+                v = objective(xx, P, spec)[2]
+                opt_this += 1
+                if v < nll[i, j] - REFINE_TOL:
+                    gmax = max(gmax, float(nll[i, j] - v))
+                    nll[i, j], th[i, j], ok[i, j] = v, theta_of(xx), bool(r.success)
+                    ver[i, j] += 1
+                    impr_this += 1
+        sweeps += 1
+        n_opt += opt_this
+        n_impr += impr_this
+        last_gain.append(gmax)
+        if opt_this == 0:
+            break
+    converged = bool(sweeps < max_sweeps or (last_gain and last_gain[-1] == 0.0))
+    change = nll0 - nll
+    dev0 = 2.0 * (nll0 - nll0.min())
+    dev1 = 2.0 * (nll - nll.min())
+    stats = {
+        "n_seed_points": int(len(pts)), "n_seed_dirs": int(n_seed_dirs),
+        "n_seed_improved": int(np.sum(seed_gain > REFINE_TOL)),
+        "max_seed_gain": float(seed_gain.max()) if len(pts) else 0.0,
+        "sweeps": int(sweeps), "max_sweeps": int(max_sweeps), "converged": converged,
+        "n_neighbour_opts": int(n_opt), "n_neighbour_improved": int(n_impr),
+        "sweep_max_gain": [float(x) for x in last_gain],
+        "n_points_changed": int(np.sum(change > REFINE_TOL)),
+        "max_change_vs_warm_start": float(change.max()),
+        "max_change_vs_warm_start_near_region": float(change[(dev0 <= 20.0) | (dev1 <= 20.0)].max()),
+        "min_nll_change_vs_warm_start": float(nll0.min() - nll.min()),
+        "n_joint95_membership_changes_vs_warm_start": int(np.sum((dev0 <= PROFILE_CHI2_2) != (dev1 <= PROFILE_CHI2_2))),
+    }
+    return {"b0": b0g.tolist(), "alpha": ag.tolist(), "nll": nll.tolist(), "theta": th.tolist(),
+            "success": ok.tolist(), "n_eligible": g["n_eligible"], "nll_warm_start": nll0.tolist(),
+            "refinement": stats}
+
+
 def profile_theta_great_circle(fit: "FitResult", train: TrainingData, cfg: EstimatorConfig,
                                angles_deg: Sequence[float] = tuple(np.linspace(-20.0, 20.0, 41)),
                                direction: np.ndarray | None = None,
@@ -374,4 +618,6 @@ __all__ = [
     "angle_between_deg", "tangent_basis", "projected_grad_inf", "top2_gap", "near_tie_fraction",
     "at_bound_flags", "start_agreement", "mode_clusters", "clarke_stationarity", "training_calibration",
     "observed_fisher", "profile_nll", "profile_theta_great_circle", "feature_geometry_report",
+    "belief_prior_value", "nuisance_check_points", "profile_nuisance_check", "NUISANCE_N_DIRS",
+    "NUISANCE_LATTICE_STEP", "NUISANCE_TOL",
 ]

@@ -1,0 +1,12 @@
+# category: confirmatory; PILOT SMOKE (pilot seeds; not evidence)
+cell,quantity,mean,cohen_dz,pct_lo,pct_hi,bca_lo,bca_hi,t_lo,t_hi,level,n_seeds_positive,note
+recency-a0-b00.2-Binf-P0,nll,-7.594292149955735e-05,-0.5773510253845593,,,,,,,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.2-Binf-P0,cos,-6.328461794935514e-06,-0.5773608510465869,,,,,,,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.2-Binf-P0,angle_A_minus_C_deg,-0.04540744391601955,-0.5773530296830649,-0.09081481604690704,-7.178513206085313e-08,-0.13622189753416403,-7.178513206085313e-08,-0.17799589144439862,0.0871810036123595,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.2-Binf-P0,rel_nll_improvement_pct,-0.020708226182520034,-0.5773510592795316,-0.041416436039936895,-1.6325103167904362e-08,-0.062124621870201506,-1.6325103167904362e-08,-0.0811758652816776,0.03975941291663754,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.2-Binf-P0,excess_nll_A_minus_C,-4.639389553149723e-05,-0.5773522958711155,-9.278769710259945e-05,-9.396039502007625e-11,-0.00013918136088092448,-9.396039502007625e-11,-0.00018186292596089455,8.90751348979001e-05,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.8-Binf-P0,nll,4.513307275159454e-05,0.576926865585382,,,,,,,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.8-Binf-P0,cos,-4.94065873228126e-06,-0.5783014050356514,,,,,,,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.8-Binf-P0,angle_A_minus_C_deg,-0.0753696600044358,-0.5774666385896974,-0.15072988181887792,-9.438189993697202e-06,-0.22607860214666017,-9.438189993697202e-06,-0.2954036308695198,0.14466431086064824,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.8-Binf-P0,rel_nll_improvement_pct,0.018972997236686977,0.5769946923369058,-1.5538770784874626e-05,0.03796153324415883,-1.5538770784874626e-05,0.056942373844410976,-0.036462022273737016,0.07440801674711098,0.9,1,reported alongside; not part of the prespecified decision
+recency-a0-b00.8-Binf-P0,excess_nll_A_minus_C,-1.0100068414953256e-05,-0.5778549341000647,-2.0194366493383093e-05,-5.770336523417778e-09,-3.0282560850636298e-05,-5.770336523417778e-09,-3.956636590140993e-05,1.9366229071503415e-05,0.9,1,reported alongside; not part of the prespecified decision

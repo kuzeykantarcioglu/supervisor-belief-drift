@@ -59,15 +59,23 @@ def matched_prefix(rates=(0.3, 0.2, 0.1), beliefs=(0.4, 0.6, 0.8)):
             for k, (r, rt, b) in enumerate(zip((1, 4, 8), rates, beliefs))]
 
 
-def make_dataset(cell, seed, *, belief=None, digest=None, roles=("exploratory",), shift=(0.1, 0.2, -0.3), mp=None):
+def make_dataset(cell, seed, *, belief=None, digest=None, roles=("exploratory",), shift=(0.1, 0.2, -0.3), mp=None,
+                 outcome=None, auto=None):
     u = S.main_sweep(seeds=(seed,)).cell(cell).unit(seed)
     K = 200
     b = np.full(K, 0.5) if belief is None else np.asarray(belief, float)
+    o = np.ones(K, int) if outcome is None else np.asarray(outcome, int)
+    au = (np.arange(K) % 2).astype(bool) if auto is None else np.asarray(auto, bool)
     return {"data_id": f"{cell}-seed{seed}", "cell": cell, "seed": seed, "roles": list(roles), "data_hash": "h",
-            "unit_config": C.to_dict(u), "belief_true": b.tolist(), "outcome": [1] * K,
+            "unit_config": C.to_dict(u), "belief_true": b.tolist(), "outcome": o.tolist(),
+            "ep_autonomous_success": au.tolist(),
             "episode_digest": digest or [f"{k:012d}" for k in range(K)],
             "round_stats": [{"round": r, "intervention_rate": 0.3 - 0.02 * r, "intervention_rate_ordinary": 0.3,
-                             "intervention_rate_probe": None, "success_rate": 0.1 * r, "mean_true_belief": 0.5}
+                             "intervention_rate_probe": None, "success_rate": 0.1 * r, "mean_true_belief": 0.5,
+                             "checkpoint_weight": r / 9, "autonomous_success_rate": 0.05 * r, "rescued_frac": 0.05 * r,
+                             "harmed_frac": 0.0, "success_rate_ordinary": 0.1 * r,
+                             "autonomous_success_rate_ordinary": 0.05 * r, "rescued_frac_ordinary": 0.05 * r,
+                             "harmed_frac_ordinary": 0.0}
                             for r in range(10)],
             "feature_gap": {"early": [0, 0, 0], "late": list(shift), "shift": list(shift)},
             "matched_prefix": (mp if mp is not None else (matched_prefix() if cell.endswith("P1") else []))}
@@ -317,7 +325,7 @@ def test_figures_render_from_synthetic_results(tmp_path):
                       profiles=profs)
     names = {Path(p).name for v in man["figures"].values() for p in v}
     assert {"paired_differences.png", "belief_paths.png", "intervention_by_round.png", "recovery_angles.png",
-            "h2_profiles.png", "matched_prefix.png"} <= names
+            "h2_profiles.png", "matched_prefix.png", "assisted_vs_autonomous.png"} <= names
     assert sum(n.startswith("mismatch_") for n in names) == 3
     assert man["skipped_missing_inputs"] == ["likelihood_profiles"]
     assert all((tmp_path / "fig" / n).stat().st_size > 10_000 for n in names)
@@ -442,3 +450,178 @@ def test_validation_profile_truth_comes_from_saved_summary(tmp_path):
     p.write_text(json.dumps({"cell": {"alpha": 0.3, "b0": 0.8}}))
     assert FG.validation_truth(p) == {"alpha": 0.3, "b0": 0.8}
     assert "ALPHA_STAR" not in Path(FG.__file__).read_text()
+
+
+# ----------------------------------------------------------------------------- researcher conditions 3, 6, 9
+def test_effect_sizes_known_answer_and_hypothesis_resamples():
+    rows = h1_rows(d_nll=0.005, d_ang=1.0)
+    r = AN.h1_analysis(rows, S.H1_PRIMARY, family="H1_primary", category="confirmatory", n_boot=NB)
+    eff = r["effect_sizes"]
+    assert eff["note"] == AN.EFFECT_NOTE and eff["level"] == 0.95 and eff["family"] == "H1_primary"
+    e = eff["endpoints"]
+    assert e["angle_A_minus_C_deg"]["mean"] == pytest.approx(1.0)
+    ps = r["per_seed"]
+    d_nll = np.array([p["d_nll"] for p in ps])
+    assert e["nll"]["cohen_dz"] == pytest.approx(d_nll.mean() / d_nll.std(ddof=1))
+    assert e["rel_nll_improvement_pct"]["mean"] == pytest.approx(np.mean(100 * d_nll / np.array([p["nll_A"] for p in ps])))
+    assert e["excess_nll_A_minus_C"]["mean"] == pytest.approx(d_nll.mean())     # excess = nll - const here
+    # the SAME resample indices as the hypothesis: re-bootstrapping the hypothesis endpoint with the
+    # family's index matrix reproduces its interval, and the angle interval uses that matrix too
+    idx = stats.bootstrap_indices(MASTER, len(SEEDS), AN.comparison_id("H1_primary"), NB)
+    hyp = stats.paired_bootstrap(d_nll, idx, 0.95)
+    assert (r["endpoints"]["nll"]["pct_lo"], r["endpoints"]["nll"]["pct_hi"]) == hyp.percentile
+    ang = np.array([p["angle_A"] - p["angle_C"] for p in ps])
+    want = stats.paired_bootstrap(ang, idx, 0.95)
+    assert (e["angle_A_minus_C_deg"]["pct_lo"], e["angle_A_minus_C_deg"]["pct_hi"]) == want.percentile
+    assert (e["angle_A_minus_C_deg"]["bca_lo"], e["angle_A_minus_C_deg"]["t_hi"]) == (want.bca[0], want.t[1])
+    # reporting only: the decision is identical to the stats-level decision
+    assert r["pass"] == stats.h1_decision(
+        np.array([p["nll_A"] for p in ps]), np.array([p["nll_C"] for p in ps]), np.array([p["cos_A"] for p in ps]),
+        np.array([p["cos_C"] for p in ps]), master_entropy=MASTER, comparison_id=AN.comparison_id("H1_primary"),
+        n_boot=NB)["pass"]
+
+
+def test_effect_sizes_h3_level_and_h2_orientation():
+    rows = []
+    for cell in S.H3_CELLS:
+        for s in SEEDS:
+            rows += [make_row(cell, s, "A", nll=0.3 + 1e-4 * (s % 3), cos_angle=1.5),
+                     make_row(cell, s, "C", nll=0.3, cos_angle=1.0)]
+    r = AN.h3_analysis(rows, S.H3_CELLS, family="H3", category="confirmatory", n_boot=NB)
+    for c in S.H3_CELLS:
+        assert r["effect_sizes"][c]["level"] == 0.90
+        assert r["effect_sizes"][c]["endpoints"]["angle_A_minus_C_deg"]["mean"] == pytest.approx(0.5)
+    p0, p1 = S.H1_PRIMARY, S.H1_SECONDARY
+    rows, ds = [], []
+    for s in SEEDS:
+        rows += [make_row(p0, s, "C", nll=0.31, cos_angle=2.0), make_row(p1, s, "C", nll=0.30, cos_angle=1.25)]
+        ds += [make_dataset(p0, s), make_dataset(p1, s)]
+    h2 = AN.h2_analysis(rows, ds, p0, p1, family="H2", category="prespecified-estimation", n_boot=NB)
+    e = h2["effect_sizes"]["endpoints"]
+    assert e["angle_noprobe_minus_probe_deg"]["mean"] == pytest.approx(0.75)    # positive = probes better
+    assert e["rel_nll_improvement_pct"]["mean"] == pytest.approx(100 * 0.01 / 0.31)
+    assert np.isnan(e["angle_noprobe_minus_probe_deg"]["cohen_dz"])               # SD 0 -> undefined, not inf
+
+
+def test_interval_agreement_flags_but_never_changes_decision():
+    rows = h1_rows(d_nll=0.005, d_ang=1.0)
+    r = AN.h1_analysis(rows, S.H1_PRIMARY, family="H1_primary", category="confirmatory", n_boot=NB)
+    clean = AN.interval_agreement({"H1_primary": {"result": r}})
+    assert clean["n_checked"] == 3 and clean["n_disagree"] == 0
+    r2 = json.loads(json.dumps(r))
+    r2["endpoints"]["cos"]["t_lo"] = -1.0          # t interval no longer excludes 0 from below
+    r2["pass_t"] = False
+    ag = AN.interval_agreement({"H1_primary": {"result": r2}})
+    assert ag["n_disagree"] == 2 and {x["endpoint"] for x in ag["disagreements"]} == {"cos", "DECISION (both endpoints)"}
+    dec = next(x for x in ag["all"] if x["endpoint"].startswith("DECISION"))
+    assert dec["pct"] is True and dec["t"] is False and r2["pass"] is True
+
+
+def test_assisted_vs_autonomous_known_answer():
+    cell = S.H1_PRIMARY
+    K = 200
+    b = np.linspace(0.2, 0.9, K)
+    o = (b > 0.5).astype(int)
+    au = (np.arange(K) % 2).astype(bool)
+    ds = [make_dataset(cell, s, belief=b, outcome=o, auto=au) for s in SEEDS[:3]]
+    ds += [make_dataset(S.H3_CELLS[0], s, belief=np.full(K, 0.2), outcome=o, auto=au) for s in SEEDS[:3]]
+    r = AN.assisted_vs_autonomous(ds, [cell, "not-a-cell"])
+    assert r["key_cells"] == [cell] and not r["cells_without_counterfactual"]
+    c = {x["cell"]: x for x in r["by_cell"]}
+    x = c[cell]
+    assert x["r_belief_executed_mean"] == pytest.approx(np.corrcoef(b, o)[0, 1])
+    assert x["r_belief_autonomous_mean"] == pytest.approx(np.corrcoef(b, au)[0, 1])
+    assert x["rescued_frac_mean"] == pytest.approx(np.mean((o == 1) & ~au))
+    assert x["harmed_frac_mean"] == pytest.approx(np.mean((o == 0) & au))
+    assert c[S.H3_CELLS[0]]["r_belief_executed_n_nonfinite"] == 3           # constant belief: r undefined
+    assert {q["round"] for q in r["by_round"] if q["cell"] == cell} == set(range(10))
+
+
+# ----------------------------------------------------------------------------- H2 profile edge flags (truncation)
+AG, BG = np.asarray(S.PROFILE_ALPHA_GRID), np.asarray(S.PROFILE_B0_GRID)     # the real grids: alpha ends at 0.6
+
+
+def real_grid_profile(cell, seed, *, dev_alpha, dev_b0, nuisance=None):
+    """Profile record on the real (b0, alpha) grids with given 1-D deviance curves."""
+    rec = make_profile(cell, seed, s_alpha=0.1, s_b0=0.1)
+    rec.update({"alpha_grid": AG.tolist(), "b0_grid": BG.tolist(), "profile_alpha_dev": list(map(float, dev_alpha)),
+                "profile_b0_dev": list(map(float, dev_b0)),
+                "argmin_alpha": float(AG[int(np.argmin(dev_alpha))]), "argmin_b0": float(BG[int(np.argmin(dev_b0))])})
+    if nuisance is not None:
+        rec["optimisation_checks"] = {"prior_offset": -0.01, "penalised_gap_at_grid_min": 0.02,
+                                      "penalised_gap_min": 0.02, "grid_below_fit": False, "frac_success": 0.99,
+                                      "nuisance": nuisance}
+    return rec
+
+
+def _q(g, centre, s):
+    return ((np.asarray(g) - centre) / s) ** 2
+
+
+def test_profile_edge_flags_distinguish_boundary_from_grid_truncation():
+    interior = AN.profile_edge_flags(real_grid_profile("x", 1, dev_alpha=_q(AG, 0.2, 0.02), dev_b0=_q(BG, 0.5, 0.05)))
+    assert interior["status"] == AN.EDGE_INTERIOR and not interior["truncated"] and interior["labels"] == []
+    # alpha* = 0 style: minimum and interval at alpha = 0 -> natural parameter boundary, not truncation
+    bnd = AN.profile_edge_flags(real_grid_profile("x", 1, dev_alpha=_q(AG, 0.0, 0.01), dev_b0=_q(BG, 1.0, 0.05)))
+    assert bnd["status"] == AN.EDGE_BOUNDARY and bnd["at_parameter_boundary"] and not bnd["truncated"]
+    e = {(x["param"], x["side"]): x for x in bnd["edges"]}
+    assert e[("alpha", "lower")]["kind"] == AN.EDGE_BOUNDARY and e[("alpha", "lower")]["argmin"]
+    assert e[("b0", "upper")]["kind"] == AN.EDGE_BOUNDARY and e[("b0", "upper")]["ci95_1d"]
+    assert e[("alpha", "upper")]["kind"] == AN.EDGE_TRUNCATED and not e[("alpha", "upper")]["reached"]
+    # 1-D 95% interval reaches the alpha = 0.6 grid edge: TRUNCATED by grid
+    tr = AN.profile_edge_flags(real_grid_profile("x", 1, dev_alpha=_q(AG, 0.55, 0.05), dev_b0=_q(BG, 0.5, 0.05)))
+    ea = next(x for x in tr["edges"] if (x["param"], x["side"]) == ("alpha", "upper"))
+    assert tr["status"] == AN.EDGE_TRUNCATED and ea["edge_value"] == 0.6 and ea["ci95_1d"] and ea["joint95"]
+    assert tr["labels"] == ["alpha upper edge 0.6: TRUNCATED by grid (1-D 95%, joint 95%)"]
+    # only the joint region reaches it (3.84 < 2dNLL(0.6) = 5 <= 5.99)
+    jo = AN.profile_edge_flags(real_grid_profile("x", 1, dev_alpha=_q(AG, 0.5, 0.1 / np.sqrt(5.0)),
+                                                 dev_b0=_q(BG, 0.5, 0.05)))
+    ea = next(x for x in jo["edges"] if (x["param"], x["side"]) == ("alpha", "upper"))
+    assert jo["truncated"] and ea["joint95"] and not ea["ci95_1d"] and not ea["argmin"]
+    # monotone profile: the minimum itself lies on the upper grid edge
+    mo = AN.profile_edge_flags(real_grid_profile("x", 1, dev_alpha=200.0 * (0.6 - AG), dev_b0=_q(BG, 0.5, 0.05)))
+    ea = next(x for x in mo["edges"] if (x["param"], x["side"]) == ("alpha", "upper"))
+    assert mo["truncated"] and ea["argmin"] and "minimum" in mo["labels"][0]
+
+
+def test_h2_profiles_counts_truncation_and_nuisance_flags_per_arm(tmp_path):
+    seeds = SEEDS[:4]
+    ok_nu = {"max_improvement": 1e-9, "max_improvement_near_region": 1e-9, "flag": False, "flag_near_region": False,
+             "n_joint95_membership_changes": 0, "n_ci95_alpha_changes": 0, "n_ci95_b0_changes": 0,
+             "grid_min_improved": False, "restart_success_frac": 1.0}
+    bad_nu = dict(ok_nu, max_improvement=0.5, flag=True)
+    profs = []
+    for sd in seeds:
+        profs.append(real_grid_profile(S.H1_PRIMARY, sd, dev_alpha=_q(AG, 0.2, 0.02), dev_b0=_q(BG, 0.5, 0.05),
+                                       nuisance=bad_nu if sd == seeds[0] else ok_nu))
+        trunc = sd in seeds[:2]                           # probe arm: two truncated, two at alpha = 0
+        profs.append(real_grid_profile(S.H1_SECONDARY, sd, dev_alpha=_q(AG, 0.58, 0.05) if trunc else _q(AG, 0.0, 0.01),
+                                       dev_b0=_q(BG, 0.5, 0.05), nuisance=ok_nu))
+    r = AN.h2_profiles(profs, [(S.H1_PRIMARY, S.H1_SECONDARY)], master=MASTER, seeds=seeds, n_boot=NB)[0]
+    p0, p1 = r["profile_checks"]["noprobe"], r["profile_checks"]["probe"]
+    assert (p0["n"], p0["n_truncated_by_grid"], p0["n_at_parameter_boundary"], p0["n_interior"]) == (4, 0, 0, 4)
+    assert (p1["n_truncated_by_grid"], p1["n_at_parameter_boundary"], p1["n_interior"]) == (2, 2, 0)
+    assert p1["n_truncated_ci95_1d"] == 2 and p1["by_edge"]["alpha_upper (0.6)"]["ci95_1d"] == 2
+    assert p1["by_edge"]["alpha_lower (0)"] == {"kind": AN.EDGE_BOUNDARY, "ci95_1d": 2, "joint95": 2, "argmin": 2}
+    assert p1["n_argmin_on_grid_edge"] == 2 and p1["n_argmin_truncated"] == 0
+    assert p0["n_nuisance_flagged"] == 1 and p0["nuisance_max_improvement"] == 0.5 and p1["n_nuisance_flagged"] == 0
+    assert p0["n_missing_optimisation_checks"] == 0 and p0["frac_success_min"] == 1.0
+    assert r["per_seed"][0]["edge_status_probe"] == AN.EDGE_TRUNCATED
+    assert set(r["edge_labels"]["probe"]) == {str(s) for s in seeds}
+    # analysis.json section, report.md and the figure carry the flags and the limitations
+    rows, ds, mm = synthetic_results()
+    res = AN.analyze(rows, ds, mm, ds, n_boot=300, seeds=seeds,
+                     profiles=[q for q in synthetic_profiles(seeds) if q["cell"] not in (S.H1_PRIMARY, S.H1_SECONDARY)]
+                     + profs)
+    sec = res["sections"]["H2_profiles"]
+    assert sec["limitations"] == list(AN.PROFILE_LIMITATIONS)
+    assert any("chi-square mixture" in x for x in sec["limitations"]) and any("pseudo-true" in x for x in sec["limitations"])
+    AN.write_outputs(res, tmp_path / "an")
+    md = (tmp_path / "an" / "report.md").read_text()
+    assert "Profile edge and optimisation flags" in md and "2 TRUNCATED by grid" in md and "sandwich" in md
+    assert (tmp_path / "an" / "tables" / "H2_profiles__edge_flags.csv").exists()
+    fl = FG.h2_panel_flags(profs)
+    base = S.H1_PRIMARY[:-3]
+    assert fl[(base, "alpha")] == {"n": 8, "truncated": 2, "boundary": 2, "nuisance_flagged": 1}
+    assert fl[(base, "b0")]["truncated"] == 0
+    assert FG.fig_h2_profiles(profs, tmp_path / "fig", "PILOT SMOKE").stat().st_size > 10_000

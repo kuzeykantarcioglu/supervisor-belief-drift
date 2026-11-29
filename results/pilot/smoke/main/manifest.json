@@ -1,30 +1,30 @@
 {
- "created_utc": "2026-11-29T06:35:16+00:00",
+ "created_utc": "2026-11-29T10:37:06+00:00",
  "command": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/.venv/bin/python experiments/run_sweep.py configs/sweep_pilot_smoke.json --workers 10",
  "cwd": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift",
- "git_rev": "4182f1b64b76f781b6b002cd4bd76c4a387d059a",
+ "git_rev": "8bdf702dece71c2c84662781f4c7a3d87202a7f1",
  "git_dirty": true,
  "git_dirty_paths": [
+  "docs/DESIGN.md",
   "docs/IDENTIFIABILITY.md",
-  "experiments/theory/README.md",
-  "experiments/theory/verify_identifiability.py",
-  "src/supervisor_belief_drift/experiment.py",
-  "src/supervisor_belief_drift/rng.py",
-  "src/supervisor_belief_drift/stats.py",
-  "configs/sweep_main.json",
-  "configs/sweep_mismatch.json",
-  "configs/sweep_pilot_smoke.json",
-  "configs/sweep_pilot_smoke_mismatch.json",
-  "experiments/analyze.py",
   "experiments/figures.py",
   "experiments/run_sweep.py",
+  "experiments/theory/README.md",
   "experiments/theory/simulator_rank.py",
   "src/supervisor_belief_drift/analysis.py",
+  "src/supervisor_belief_drift/data.py",
+  "src/supervisor_belief_drift/diagnostics.py",
+  "src/supervisor_belief_drift/simulate.py",
   "src/supervisor_belief_drift/sweeps.py",
+  "tests/_synthetic.py",
   "tests/test_analysis.py",
-  "tests/test_sweeps.py"
+  "tests/test_estimators.py",
+  "tests/test_integration.py",
+  "tests/test_simulate.py",
+  "tests/test_sweeps.py",
+  "experiments/visualize_simulator.py"
  ],
- "source_sha256": "6d5c9b89c1dbf971817dbd8ed3db80fba817890e9dbf4ad555e7ee925ab23cf3",
+ "source_sha256": "d8773367369058e21cfae439f886a4e79a6510343f39c6fc5eda4a11b37ae480",
  "python": "3.13.11",
  "numpy": "2.5.5",
  "scipy": "1.18.1",
@@ -205,10 +205,10 @@
  "sweep_hash_expanded_plan": "e7e44154d12de141257ad05e33f852529381c90b6af99d21880bb509be5a376f",
  "main_seeds": false,
  "frozen_file": null,
- "freeze_code_sha256": "117e0f1a86ffabd91684b6bb802737beb97459d648bdd0ffd72aa8eaf7c43dbc",
+ "freeze_code_sha256": "6e36e6764938fd4c4dbe1abbeb6181d1fa955678e4ae87bccac57b8cf199a97b",
  "frozen_git_commit": null,
- "resume_key": "2563bffedac4e24fc1cbe8bb042ec5f72f093490a329a3333b1c35c4176047bf",
- "compute_source_sha256": "8d8ab74aa7fbf0d0025b6163d6af7fb3da1c884bb10c868580078580dc7781d6",
+ "resume_key": "f477e4d96e12c72772b0df2b5fce2b863b09a1e5953cac16c0664c8a19de76f0",
+ "compute_source_sha256": "11be612ba6714e83dae14dbae793a8af23cfcb14fbb46e30d057f2002ad29d15",
  "config_file": "configs/sweep_pilot_smoke.json",
  "config_file_sha256": "70873710c8c39cc7e6454705c4c7621cf30c4811daa1e01f69b569eea498f574",
  "seeds": [
@@ -222,48 +222,48 @@
  "n_fits": 204,
  "n_rows": 696,
  "data_phase": {
-  "wall_s": 51.2547628749744,
+  "wall_s": 51.28327020799043,
   "counts": {
    "simulated": 156
   },
-  "worker_s_new": 494.0397716696025
+  "worker_s_new": 493.96016558876727
  },
  "fit_phase": {
-  "wall_s": 54.16728904197225,
+  "wall_s": 57.47379154199734,
   "ran": 204,
   "skipped": 0,
-  "worker_s_new": 521.083769640245
+  "worker_s_new": 552.8512540757656
  },
  "data_sources": {
   "simulated": 156
  },
  "files": {
-  "rows.json": "ad25c89f4390a0b851133016a573b49680d32e80beb0cafc95112f9d676d3555",
-  "datasets.json": "2b5229a46703891f9e444ab04fd625c7be53f87e4f7256cf82ed3149e286d7a8",
-  "rows.csv": "f6e5f4a2cdf99df136be069ad6e6a5098fb8457616ccda7eef0d581155916fdd"
+  "rows.json": "fa22e7d742ad2493ceeeb27064ee9eadeb63aca5fc8c34ed34b15e09f202b1ee",
+  "datasets.json": "d9f891c6faad3628fad657430bfe1180ed3c1765763ba01465c9099d12c650f1",
+  "rows.csv": "aeb542d399106dd265446849bb0a4f33a4bec13c1a7dad3556426912a93886ab"
  },
  "run_history": [
   {
-   "created_utc": "2026-11-29T06:35:16+00:00",
+   "created_utc": "2026-11-29T10:37:06+00:00",
    "command": "/Users/kuzeykantarcioglu/projects/supervisor-belief-drift/.venv/bin/python experiments/run_sweep.py configs/sweep_pilot_smoke.json --workers 10",
-   "git_rev": "4182f1b64b76f781b6b002cd4bd76c4a387d059a",
+   "git_rev": "8bdf702dece71c2c84662781f4c7a3d87202a7f1",
    "git_dirty": true,
-   "compute_source_sha256": "8d8ab74aa7fbf0d0025b6163d6af7fb3da1c884bb10c868580078580dc7781d6",
-   "resume_key": "2563bffedac4e24fc1cbe8bb042ec5f72f093490a329a3333b1c35c4176047bf",
+   "compute_source_sha256": "11be612ba6714e83dae14dbae793a8af23cfcb14fbb46e30d057f2002ad29d15",
+   "resume_key": "f477e4d96e12c72772b0df2b5fce2b863b09a1e5953cac16c0664c8a19de76f0",
    "sweep_hash_expanded_plan": "e7e44154d12de141257ad05e33f852529381c90b6af99d21880bb509be5a376f",
    "workers": 10,
    "data_phase": {
-    "wall_s": 51.2547628749744,
+    "wall_s": 51.28327020799043,
     "counts": {
      "simulated": 156
     },
-    "worker_s_new": 494.0397716696025
+    "worker_s_new": 493.96016558876727
    },
    "fit_phase": {
-    "wall_s": 54.16728904197225,
+    "wall_s": 57.47379154199734,
     "ran": 204,
     "skipped": 0,
-    "worker_s_new": 521.083769640245
+    "worker_s_new": 552.8512540757656
    }
   }
  ]
