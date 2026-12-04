@@ -19,5 +19,29 @@ submission*.pdf
 *.synctex.gz
 results/raw/
 *.egg-info/
-paper/main.pdf
-paper/supplement.pdf
+
+# Local editor settings and environments
+/.idea/
+/.vscode/
+/.claude/
+/.codex/
+/venv/
+*.swp
+*.swo
+
+# Local credential files
+/credentials.json
+*.p12
+*.pfx
+
+# Local manuscript drafts, submission archives and generated outputs
+/*.pdf
+/*.zip
+/*.bundle
+/*.tar.gz
+/*.tgz
+/paper/*.pdf
+/paper/drafts/
+/submission/
+/scratch/
+/results/reproduced/
