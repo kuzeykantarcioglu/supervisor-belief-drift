@@ -60,13 +60,13 @@ Analysis, figures, verification and manuscript numbers, from the saved results a
 .venv/bin/python experiments/paper_numbers.py --analysis results/main/reporting_r2/analysis \
     --mechanism results/main/reporting_r2/mechanism.json --out paper/generated
 .venv/bin/python experiments/visualize_simulator.py                                         # appendix illustration
-cd paper && tectonic main.tex && tectonic supplement.tex   # any LaTeX engine; put the official neurips_2025.sty in paper/ first
+cd paper && tectonic main.tex                                                        # writes the combined paper/main.pdf
 ```
 - Analysis and figures take seconds. They re-verify every input's sha256, and they refuse to
   overwrite the historical `results/main/analysis` and `results/main/figures`.
-- Every result number in the manuscript (apart from design constants cited to docs/) is a macro in `paper/generated/numbers.tex` produced by
-  `paper_numbers.py`. Every figure is produced by `figures.py`. The appendix simulator illustration
-  is produced by `experiments/visualize_simulator.py` (pilot seed).
+- Main-run result numbers in the manuscript use macros in `paper/generated/numbers.tex` produced by
+  `paper_numbers.py`. `figures.py` regenerates the main-run figures, and
+  `experiments/visualize_simulator.py` generates the pilot illustrations.
 - Two outputs need the gitignored `results/raw/` directory, which the main runs regenerate:
   - the joint-region panels of `likelihood_profiles.png` (120 grids, 12 MB of
     `results/raw/main/profiles/*.npz`; without them the panel is omitted and the figure manifest says
@@ -74,9 +74,9 @@ cd paper && tectonic main.tex && tectonic supplement.tex   # any LaTeX engine; p
   - `mechanism_diagnostics.py` (raw training arrays).
   Each raw file is verified against the committed hashes before it is used. To let graders rebuild
   the figure, ship `results/raw/main/profiles/` in the code .zip.
-- The manuscript uses the official `neurips_2025.sty` if it is placed in `paper/`. Otherwise it
-  falls back to `paper/neurips_layout_check.sty`, a local stand-in with the same geometry that is
-  for page checks only.
+- The combined manuscript uses the bundled official NeurIPS 2025 style. A standard TeX installation
+  should include the `environ` and `trimspaces` packages. The one PDF includes references, disclosures
+  and Appendices A--C.
 
 ## Reporting revisions R1 and R2
 R1 is recorded in `configs/REPORTING_REVISION_R1.json` and logged in DESIGN §9. After the post-freeze

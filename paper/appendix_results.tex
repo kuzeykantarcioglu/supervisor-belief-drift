@@ -1,0 +1,56 @@
+\section{Extended experimental results and reproducibility}
+\label{app:extended-results}
+
+\subsection{Parameter recovery under the known choice model}
+\label{app:recovery}
+
+Table~\ref{tab:app-recovery} reports all six unlimited-budget, no-probe recency configurations on the 10 pilot seeds. The recency law and choice parameters are correctly specified in this check, so error in $\hat b_0$ and $\hat\alpha$ has a well-defined target. In the primary Beta--Bernoulli condition, C instead fits a constant-rate approximation to a changing-rate belief path. The mean angular errors from the main simulation are shown by estimator in Fig.~\ref{fig:app-recovery}. Reward recovery in the pilot can be precise even when initial belief is estimated less precisely, especially at $\alpha^*=0.30$ where early outcomes quickly discount the initial belief.
+
+\begin{table}[!htbp]
+\centering
+\caption{Pilot recovery for C, with matched recency supervision, unlimited budgets and no probes. Each row uses seeds 1000--1009. Angle is the mean error from the true reward direction. RMSE is computed across seeds.}
+\label{tab:app-recovery}
+\begin{tabular}{rrccrrr}
+\toprule
+$\alpha^*$ & $b_0^*$ & Mean $\hat\alpha$ & Mean $\hat b_0$ & RMSE $\hat\alpha$ & RMSE $\hat b_0$ & Mean angle \\
+\midrule
+0    & 0.2 & 0.0003 & 0.1961 & 0.0004 & 0.0227 & $1.028^\circ$ \\
+0    & 0.8 & 0.0004 & 0.8182 & 0.0007 & 0.0259 & $1.001^\circ$ \\
+0.05 & 0.2 & 0.0491 & 0.2080 & 0.0102 & 0.0237 & $1.267^\circ$ \\
+0.05 & 0.8 & 0.0530 & 0.7942 & 0.0133 & 0.0729 & $1.249^\circ$ \\
+0.30 & 0.2 & 0.2922 & 0.1777 & 0.0276 & 0.0940 & $0.911^\circ$ \\
+0.30 & 0.8 & 0.2922 & 0.7718 & 0.0277 & 0.1411 & $0.962^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{recovery_angles.png}
+\caption{Reward-direction error by estimator across representative main-run conditions. Smaller angles indicate closer recovery of $\theta^*$. The underlying cell-level values are in the reporting tables.}
+\label{fig:app-recovery}
+\end{figure}
+
+\subsection{Robustness and sensitivity}
+\label{app:robustness}
+
+\paragraph{Intervention budgets and generator deviations.}
+In the $\CvaBudN$ drifting recency cells with finite budgets, the paired held-out NLL interval favours C over A in $\CvaBudNllPos$ cells. Eligibility can fall to $\BudgetEligMin\%$, and forced non-interventions after budget exhaustion are excluded from fitting. Under the fatigue-dependent threshold, C improves over the belief oracle D by $\CvdFatigueCI$ nats per decision (95\% interval). This comparison indicates that a fitted belief path can absorb a changing threshold. The main report also records the lapse cells and per-budget estimates in \path{C_vs_A_all_cells__table.csv} and \path{budget__table.csv}.
+
+\paragraph{Cost and choice noise.}
+The mismatch sweep uses identical data for all nine combinations of assumed-to-true $(\beta,c)$ ratios within each cell. Across the three cells, C collapses to A in all 20 seeds in $\MmCollapseCells$ of the $\MmMismatchedCells$ mismatched combinations. The full grid, including the second Beta--Bernoulli arm and the constant-belief control, is in \path{mismatch__grid.csv}. Table~\ref{tab:mm} gives the primary-cell decision and recovery metrics. Section~\ref{sec:discussion} explains the scope of the mechanism.
+
+\paragraph{Optimisation and intervals.}
+The main sensitivity refits cover $\SensCells$ designated cells. The largest single-fit reward-angle change reported for the smoothing check is $\SensTau^\circ$; for B's ridge-prior check it is $\SensSigma^\circ$. The pilot initialization check compares 16 and 64 starts on the same hard-max objective. The main sweep retains all $\ConvNotAll$ flagged fits among $\ConvFits$ matched fits, including $\ConvNotC$ for C. Across $\AgreeN$ comparisons, percentile, BCa and $t$ intervals disagree about inclusion of the relevant boundary $\AgreeDis$ times, with $\AgreeDecisionDis$ disagreements on the confirmatory decision rows. The boundary and misspecification limitations of the profile intervals are given in Section~\ref{sec:h2} and Fig.~\ref{fig:app-profiles}. Full details are in \path{sensitivity__table.csv}, \path{convergence__table.csv} and \path{R1_interval_agreement_complete__all.csv}.
+
+\subsection{Reproduction and provenance}
+\label{app:reproducibility}
+
+\paragraph{Inputs and runs.}
+All data are synthetic. \path{configs/FROZEN.json} pins the source and sweep configurations used before any main-seed data were generated. The main and mismatch sweeps use seeds 0--19. The separate pilot uses seeds 1000--1009. Reproduce the simulations and fits at the frozen revision \texttt{89496dc} using \path{experiments/run_sweep.py} and the commands in \path{README.md}. The pinned Python environment is in \path{requirements-lock.txt}. With ten workers on a laptop CPU, the main and mismatch sweeps took 753\,s and 218\,s respectively, and the profile stage took about 4.5\,h. The design and deviations are recorded in \path{docs/DESIGN.md}.
+
+\paragraph{Tables and figures.}
+At the reporting revision, \path{experiments/analyze.py}, \path{experiments/figures.py}, \path{experiments/mechanism_diagnostics.py} and \path{experiments/paper_numbers.py} read the saved outputs to rebuild the result tables, macros and figures. \path{experiments/visualize_simulator.py} generates the pilot illustrations in Figs.~\ref{fig:sim} and \ref{fig:app-episodes}. Figure~\ref{fig:app-profiles} uses the saved profile grids under \path{results/raw/main/profiles/}. Recomputing the mechanism diagnostic also requires verified raw datasets. The CSVs cited in Appendix~\ref{app:robustness} are under \path{results/main/reporting_r2/analysis/tables/}. Table~\ref{tab:app-recovery} records values from the saved pilot validation report, \path{results/pilot/validation/recovery/tables.txt}.
+
+\paragraph{Verification.}
+The post-freeze audit in \path{docs/AUDIT.md} checked fit and dataset reproducibility, seed pairing and isolation of held-out data. Reporting revisions R1--R2 reused the original experimental outputs. They add label and grid-resolution diagnostics, secondary summaries and the cost mechanism analysis. The verification in \path{results/main/reporting_r2/VERIFY.md} records exact agreement for 53{,}578 frozen analysis values and byte-level agreement for all 39 frozen CSVs. The reporting and verification commands are in \path{README.md}.

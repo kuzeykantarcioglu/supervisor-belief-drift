@@ -1,31 +1,7 @@
-\documentclass{article}
-% Supplementary material for main.tex (proofs and additional figures), kept separate so that the
-% manuscript itself has at most 8 pages of non-reference content.
-\IfFileExists{neurips_2025.sty}{\usepackage[final]{neurips_2025}}{\usepackage{neurips_layout_check}}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage{hyperref,url,booktabs,amsfonts,amsmath,amssymb,amsthm,microtype,graphicx}
-\usepackage[font=small,labelfont=bf]{caption}
-\graphicspath{{../results/main/reporting_r2/figures/}{../results/pilot/simulator_viz/}}
-\input{generated/numbers.tex}
-\renewcommand{\thesection}{S\arabic{section}}
-\renewcommand{\thefigure}{S\arabic{figure}}
-\newtheorem{theorem}{Theorem}
-\renewcommand{\thetheorem}{S\arabic{theorem}}
-\newtheorem{lemma}{Lemma}
-\renewcommand{\thelemma}{S\arabic{lemma}}
-\newcommand{\thetastar}{\theta^{*}}
-\setlength{\emergencystretch}{2.5em}
-
-\title{Supplementary Material:\\ Learning from Human Interventions under Changing Supervisor Beliefs}
-\author{Kuzey Kantarc{\i}o\u{g}lu\\ Stanford University}
-
-\begin{document}
-\maketitle
-
-\section{Proofs}
-\label{s:proofs}
-Notation and assumptions A0--A3 are as in \S4 of the main paper: $\theta=(\cos\varphi,\sin\varphi)$, $\theta_\perp=d\theta/d\varphi$, $\eta=(\varphi,b_0,\alpha)\in\Theta=S^1\times[0,1]^2$, $g=\psi(s,a^*)-m_N$, $h=m_C-m_N$, $x_i=\theta_\perp^\top(g_i-b_{k_i}h_i)$, $y_i=\theta^\top h_i$.
+\section{Mathematical proofs and additional identifiability results}
+\label{app:proofs}
+\subsection{Local and global identification}
+Notation and assumptions A0--A3 are as in Section~\ref{sec:theory}: $\theta=(\cos\varphi,\sin\varphi)$, $\theta_\perp=d\theta/d\varphi$, $\eta=(\varphi,b_0,\alpha)\in\Theta=S^1\times[0,1]^2$, $g=\psi(s,a^*)-m_N$, $h=m_C-m_N$, $x_i=\theta_\perp^\top(g_i-b_{k_i}h_i)$, $y_i=\theta^\top h_i$.
 
 \begin{lemma}[belief path]\label{lem:path}
 $b_k=(1-\alpha)^kb_0+\alpha\sum_{j<k}(1-\alpha)^{k-1-j}o_j$ and $\partial b_k/\partial b_0=(1-\alpha)^k$. The derivative $d_k=\partial b_k/\partial\alpha$ satisfies $d_0=0$ and $d_{k+1}=(1-\alpha)d_k+(o_k-b_k)$.
@@ -53,15 +29,17 @@ On a neighbourhood where the maximiser $a_i^*$ is fixed (A3 and continuity), $\D
 Full rank does not imply global identification (Theorem~\ref{thm:global}(c)). Rank deficiency does not imply non-identification either; see \texttt{docs/IDENTIFIABILITY.md}, Proposition~2(c).
 Rothenberg's information-matrix criterion assumes an open parameter space. Lemma~\ref{lem:rank}(b) covers boundary truths through the smooth extension.
 
-\paragraph{Proof of Theorem 1 (main paper).} Let $a=(1-\alpha)^k$ and $d=d_k$. By Lemma~\ref{lem:path}, $a_{k+1}=(1-\alpha)a$ and $d_{k+1}=(1-\alpha)d+(o_k-b_k)$. The three rows are
-\[
+\paragraph{Proof of Theorem~\ref{thm:local}.} Let $a=(1-\alpha)^k$ and $d=d_k$. By Lemma~\ref{lem:path}, $a_{k+1}=(1-\alpha)a$ and $d_{k+1}=(1-\alpha)d+(o_k-b_k)$. The three rows are
+\begin{equation}
+\label{eq:rank-rows}
 r_A=(x_A,-y_Aa,-y_Ad),\qquad r_P=(x_P,-y_Pa,-y_Pd),\qquad r_Q=(x_Q,-y_Q(1-\alpha)a,-y_Qd_{k+1}).
-\]
-If $y_P\neq0$, then $r_A-(y_A/y_P)r_P=((x_Ay_P-x_Py_A)/y_P,0,0)$. Expanding along the first column gives
-\[
+\end{equation}
+If $y_P\neq0$, the row operation in \eqref{eq:rank-rows} gives $r_A-(y_A/y_P)r_P=((x_Ay_P-x_Py_A)/y_P,0,0)$. Expanding along the first column gives
+\begin{equation}
+\label{eq:rank-minor}
 \det=\frac{x_Ay_P-x_Py_A}{y_P}\,y_Py_Q\,\big(a\,d_{k+1}-(1-\alpha)a\,d\big)=(x_Ay_P-x_Py_A)\,y_Q\,a\,(o_k-b_k).
-\]
-Both sides are polynomials in $(x_\cdot,y_\cdot,a,d,1-\alpha,o_k-b_k)$ that agree on the dense set $y_P\neq0$, so the identity holds everywhere. Under C1--C4 every factor is nonzero; now apply Lemma~\ref{lem:rank}(b). If $h(s_A)=0$, then $y_A=0$ and $r_A=(x_A,0,0)$ in every episode. $\qquad\blacksquare$
+\end{equation}
+Both sides are polynomials in $(x_\cdot,y_\cdot,a,d,1-\alpha,o_k-b_k)$ that agree on the dense set $y_P\neq0$, so the identity holds everywhere. Under C1--C4 every factor in \eqref{eq:rank-minor} is nonzero; now apply Lemma~\ref{lem:rank}(b). If $h(s_A)=0$, then $y_A=0$ and $r_A=(x_A,0,0)$ in every episode. $\qquad\blacksquare$
 
 \begin{theorem}[global identifiability for the explicit design]\label{thm:global}
 \textbf{Design.} State $s_A$ has actions with features $\{v,0\}$, $v=(1,0)$, and both reference policies put all their mass on action $0$, so $h_A=0$. State $s_P$ has actions $\{u,0\}$, $u=(0,1)$, with $\pi_C$ on $u$ and $\pi_N$ on $0$. $s_A$ is observed in some episode, and $s_P$ in consecutive episodes $k$ and $k{+}1$; the outcome history is arbitrary.
@@ -75,7 +53,7 @@ Both sides are polynomials in $(x_\cdot,y_\cdot,a,d,1-\alpha,o_k-b_k)$ that agre
 (d) Adding a calibration state with actions $\{(0,1),0\}$, with both reference policies on action $0$ (so $h=0$), restores global identifiability for every admissible $\alpha^*$.
 \end{theorem}
 \begin{proof}
-$\beta$ is known, so the probabilities determine $\Delta$. By Lemma~\ref{lem:path} and the hypotheses, $b_k^*\in(0,1)$, so $o_k\neq b_k^*$.
+Both $\beta$ and $c$ are known, so the probabilities determine $\Delta$. By Lemma~\ref{lem:path} and the hypotheses, $b_k^*\in(0,1)$, so $o_k\neq b_k^*$.
 
 Since $\Delta_A=\max(\cos\varphi',0)=\cos\varphi^*>0$, we must have $\varphi'=\pm\varphi^*$.
 
@@ -86,7 +64,10 @@ Since $\Delta_A=\max(\cos\varphi',0)=\cos\varphi^*>0$, we must have $\varphi'=\p
 \emph{Part (d).} The extra state gives $\Delta_{A2}=\max(\sin\varphi',0)=\sin\varphi^*>0$, which excludes $\varphi'=-\varphi^*$.
 \end{proof}
 
-\paragraph{Probe accounting.} Hold the outcome history fixed. Fisher information is additive over conditionally independent cells, so a budget-matched swap of cells $R$ for probe cells $P$ gives $I-I_R+I_P$. If $I_P\succeq I_R$, every Cram\'er--Rao variance weakly decreases. If $I_R\succeq I_P$, every one weakly increases. Otherwise the effect depends on direction.
+\subsection{Probe designs and unknown choice parameters}
+\label{app:probe-theory}
+
+\paragraph{Probe accounting.} Hold the outcome history fixed. Fisher information is additive over conditionally independent cells, so a budget-matched swap of cells $R$ for probe cells $P$ gives $I-I_R+I_P$. When both information matrices are positive definite, if $I_P\succeq I_R$, every Cram\'er--Rao variance weakly decreases. If $I_R\succeq I_P$, every one weakly increases. Otherwise the effect depends on direction.
 
 Counterexample: in the full-rank design $\{A@0,P@0,Q@1\}$, replace $Q@1$ with a frozen-policy repeat $A@1$ of the calibration state. Since $h_A=0$, $\alpha$ no longer enters $P_D$.
 
@@ -98,27 +79,9 @@ Under correct specification, repetition has no special identifying role. It does
 \item If $\beta$ and $c$ are both unknown, $\alpha^*=0$ and $g_i=h_i$ everywhere, the logit is $\beta(1-b_0)\theta^\top g_i-\beta c$, so $(\beta,b_0,c)$ is confounded along a one-dimensional family.
 \end{itemize}
 
+\subsection{Three-feature extension}
+\label{app:three-feature}
+
 \paragraph{Three features (the simulator's dimension).} Take $\theta\in S^2$, an orthonormal frame $(e_1,e_2)$ of the tangent plane at $\thetastar$, three cells in episode $k$ and one belief-sensitive cell $(s_Q,k{+}1)$. Let $M$ be the matrix with rows $(e_1^\top w_i,\,e_2^\top w_i,\,y_i)$, where $w_i=g_i-b_kh_i$. The corresponding $4\times4$ minor is $(1-\alpha^*)^k(o_k-b_k^*)\,y_Q\det M$. So $\det M\neq0$ together with C2--C4 gives local identifiability (\texttt{docs/IDENTIFIABILITY.md}, Theorem~3).
 
 On all 480 realised pilot designs of the matched recency supervisor, the eligible-decision Jacobian has rank 4 at the truth. The median Cram\'er--Rao SE of $\theta$ is $1.3$--$1.5^\circ$ with an unlimited budget and about $1.8^\circ$ at budget 3 (\texttt{experiments/theory/simulator\_rank.py}).
-
-\section{Additional figures}
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{likelihood_profiles.png}
-\caption{Main-run likelihood profiles of C (no probes: blue; probes: orange; 20 seeds each) for three key cells. Left: joint 95\% regions ($2\Delta\text{NLL}\leq5.99$). Centre and right: 1-D profile deviance over $\alpha$ and $b_0$, with grid points marked. Row (c): at $\alpha^*{=}0$ the 95\% $\alpha$ interval is a single grid point in all 40 profiles of this cell ($\ProfAzeroWidthZero$ of $\ProfAzeroN$ across both $\alpha^*{=}0$ cells), so its width is below grid resolution and cannot be interpreted. The thresholds are large-sample approximations that are invalid at boundary truths and under misspecification (row a); we use them only descriptively.}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.85\linewidth]{belief_paths.png}
-\caption{True supervisor belief per training episode (grey: individual seeds; black: mean), with the belief paths implied by estimators C and A.}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.8\linewidth]{episodes.png}
-\caption{More simulator episodes (pilot seed; for illustration only).}
-\end{figure}
-
-\end{document}

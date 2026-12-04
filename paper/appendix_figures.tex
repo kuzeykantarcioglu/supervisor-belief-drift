@@ -1,0 +1,27 @@
+\section{Likelihood profiles, belief trajectories and simulator visualizations}
+\label{app:diagnostic-figures}
+
+Figure~\ref{fig:app-profiles} shows the profile surfaces behind Section~\ref{sec:h2}.
+Figure~\ref{fig:app-beliefs} compares the fitted paths with the generating paths.
+Figure~\ref{fig:app-episodes} illustrates the simulated state and action dynamics in representative pilot episodes.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{likelihood_profiles.png}
+\caption{Main-run likelihood profiles of C (no probes: blue; probes: orange; 20 seeds each) for three key cells. Left: joint 95\% regions ($2\Delta\text{NLL}\leq5.99$). Centre and right: 1-D profile deviance over $\alpha$ and $b_0$, with grid points marked. Row (c): at $\alpha^*{=}0$ the 95\% $\alpha$ interval is a single grid point in all 40 profiles of this cell ($\ProfAzeroWidthZero$ of $\ProfAzeroN$ across both $\alpha^*{=}0$ cells), so its width is below grid resolution and cannot be interpreted. The thresholds are large-sample approximations that are invalid at boundary truths and under misspecification (row a); we use them only descriptively.}
+\label{fig:app-profiles}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{belief_paths.png}
+\caption{True supervisor belief per training episode (grey: individual seeds; black: mean), with the belief paths implied by estimators C and A.}
+\label{fig:app-beliefs}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{episodes.png}
+\caption{More simulator episodes (pilot seed; for illustration only).}
+\label{fig:app-episodes}
+\end{figure}
